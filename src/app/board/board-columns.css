@@ -40,7 +40,7 @@
 /* Columns stay on a solid surface, so text keeps its contrast over any background. */
 .column {
   padding: 0.75rem;
-  border-radius: 0.75rem;
+  border-radius: 0.25rem;
   background: var(--color-surface-muted);
 }
 
@@ -112,7 +112,9 @@
   }
 
   /* Up to six columns: below about 13rem each the board scrolls sideways. */
+  /* Columns side by side all reach the height of the longest one. */
   .board {
+    align-items: stretch;
     grid-template-columns: repeat(var(--columns, 4), minmax(13rem, 1fr));
     overflow-x: auto;
   }
