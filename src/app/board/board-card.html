@@ -41,6 +41,17 @@
         <span class="card__source-text"><span class="visually-hidden">Fonte: </span>{{ s }}</span>
       </span>
     }
+    @if (openQuestions() > 0) {
+      <span class="card__questions">
+        <svg lucideCircleQuestionMark class="card__notes-icon" aria-hidden="true"></svg>
+        {{ openQuestions() }} {{ openQuestions() === 1 ? 'domanda aperta' : 'domande aperte' }}
+      </span>
+    } @else if (hasNotes()) {
+      <span class="card__notes">
+        <svg lucideFileText class="card__notes-icon" aria-hidden="true"></svg>
+        note
+      </span>
+    }
     <span class="card__signals">
       @if (task().blocksOthers) {
         <svg lucideKeyRound class="signal" aria-hidden="true"></svg>

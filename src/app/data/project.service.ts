@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import type { ProjectScope } from './priorities.service';
+import { NO_CLOSE_NOTES, readCloseNotes, type CloseNotes } from './close-notes';
 import { readSource, type RequestSource } from './request-source';
 import { SUPABASE } from './supabase.client';
 
@@ -42,6 +43,8 @@ export interface ProjectTask {
   createdAt: string;
   /** Where the request came from (issue #67). */
   source: RequestSource;
+  /** The close notes (issue #68); read for done tasks only, empty for the others. */
+  closeNotes: CloseNotes;
   /** From `v_priorities`: null when the project is not active (no priorities). */
   priorityRank: number | null;
 }
@@ -108,7 +111,7 @@ const PROJECT_COLUMNS = 'id, name, scope, status, color, weekly_hours';
 const TASK_COLUMNS =
   'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, manual_rank, source_channel, source_person, source_date, source_note';
 const DONE_TASK_COLUMNS =
-  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, completed_at, manual_rank, source_channel, source_person, source_date, source_note';
+  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, completed_at, manual_rank, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -243,6 +246,7 @@ export class ProjectService {
         manualRank: row.manual_rank,
         createdAt: row.created_at ?? '',
         source: readSource(row),
+        closeNotes: NO_CLOSE_NOTES,
         priorityRank: ranks.get(row.id) ?? null,
       });
     }
@@ -271,6 +275,7 @@ export class ProjectService {
         manualRank: row.manual_rank,
         createdAt: row.created_at ?? '',
         source: readSource(row),
+        closeNotes: readCloseNotes(row),
         completedAt: row.completed_at,
       });
     }
@@ -299,6 +304,7 @@ export class ProjectService {
         manualRank: row.manual_rank,
         createdAt: row.created_at ?? '',
         source: readSource(row),
+        closeNotes: NO_CLOSE_NOTES,
       });
     }
 

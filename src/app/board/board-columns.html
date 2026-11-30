@@ -31,18 +31,37 @@
       [attr.aria-labelledby]="'column-' + column.key"
     >
       <h2 class="column__header" [id]="'column-' + column.key">
-        <span class="column__label">{{ column.label }}</span>&ngsp;<span class="column__count"
-          >{{ column.tasks.length }} task</span
-        >
+        <span class="column__label">{{ column.label }}</span>&ngsp;<span class="column__count">{{
+          column.tasks.length === column.total
+            ? column.total + ' task'
+            : column.tasks.length + ' di ' + column.total + ' task'
+        }}</span>
       </h2>
-      @if (column.tasks.length > 0) {
-        <app-grouping-menu
-          [columnKey]="column.key"
-          [columnLabel]="column.label"
-          [levels]="levelsOf(column.key)"
-          [available]="availableLevels()"
-          (changed)="setLevels(column.key, $event)"
-        />
+      @if (column.total > 0) {
+        <div class="column__tools">
+          @if (column.key === 'done') {
+            <button
+              type="button"
+              class="done-today"
+              [attr.aria-pressed]="doneTodayOnly()"
+              (click)="toggleDoneToday()"
+            >
+              @if (doneTodayOnly()) {
+                <svg lucideCheck class="done-today__icon" aria-hidden="true"></svg>
+              }
+              Solo chiusi oggi
+            </button>
+          }
+          @if (column.tasks.length > 0) {
+            <app-grouping-menu
+              [columnKey]="column.key"
+              [columnLabel]="column.label"
+              [levels]="levelsOf(column.key)"
+              [available]="availableLevels()"
+              (changed)="setLevels(column.key, $event)"
+            />
+          }
+        </div>
       }
 
       <div
@@ -125,6 +144,8 @@
           <p class="column__empty">
             Niente in corso. Il prossimo da iniziare: <strong>{{ next.title }}</strong>
           </p>
+        } @else if (column.key === 'done' && column.total > 0) {
+          <p class="column__empty">Nessun task chiuso oggi.</p>
         } @else if (column.key !== 'on_hold' || pausedProjects().length === 0) {
           <p class="column__empty">Nessun task.</p>
         }

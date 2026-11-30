@@ -443,6 +443,9 @@ export type Database = {
       tasks: {
         Row: {
           checkpoint_id: string | null
+          close_open_questions: string | null
+          close_request: string | null
+          close_solution: string | null
           completed_at: string | null
           created_at: string
           description: string | null
@@ -469,6 +472,9 @@ export type Database = {
         }
         Insert: {
           checkpoint_id?: string | null
+          close_open_questions?: string | null
+          close_request?: string | null
+          close_solution?: string | null
           completed_at?: string | null
           created_at?: string
           description?: string | null
@@ -495,6 +501,9 @@ export type Database = {
         }
         Update: {
           checkpoint_id?: string | null
+          close_open_questions?: string | null
+          close_request?: string | null
+          close_solution?: string | null
           completed_at?: string | null
           created_at?: string
           description?: string | null
@@ -612,7 +621,7 @@ export type Database = {
         Row: {
           board_columns: string[] | null
           column_grouping: Json | null
-          grouped_columns: string[] | null
+          done_today_only: boolean
           theme: string
           updated_at: string
           user_id: string
@@ -620,7 +629,7 @@ export type Database = {
         Insert: {
           board_columns?: string[] | null
           column_grouping?: Json | null
-          grouped_columns?: string[] | null
+          done_today_only?: boolean
           theme?: string
           updated_at?: string
           user_id?: string
@@ -628,7 +637,7 @@ export type Database = {
         Update: {
           board_columns?: string[] | null
           column_grouping?: Json | null
-          grouped_columns?: string[] | null
+          done_today_only?: boolean
           theme?: string
           updated_at?: string
           user_id?: string
@@ -714,6 +723,9 @@ export type Database = {
           checkpoint_due_date: string | null
           checkpoint_id: string | null
           checkpoint_name: string | null
+          close_open_questions: string | null
+          close_request: string | null
+          close_solution: string | null
           completed_at: string | null
           created_at: string | null
           description: string | null
@@ -779,6 +791,9 @@ export type Database = {
           checkpoint_due_date: string | null
           checkpoint_id: string | null
           checkpoint_name: string | null
+          close_open_questions: string | null
+          close_request: string | null
+          close_solution: string | null
           completed_at: string | null
           created_at: string | null
           description: string | null

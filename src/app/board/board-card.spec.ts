@@ -89,3 +89,40 @@ describe('BoardCard', () => {
     expect(element.querySelector('.badge')!.classList).toContain('badge--plain');
   });
 });
+
+describe('BoardCard close notes (issue #68)', () => {
+  const done = (openQuestions: string | null, solution: string | null = null) =>
+    boardTask({
+      status: 'done',
+      completedAt: '2026-11-25T08:00:00Z',
+      priorityRank: null,
+      closeNotes: { request: null, solution, openQuestions },
+    });
+
+  it('shows the open questions in amber, counted by line', async () => {
+    const { element } = await render(done('Servono gli annullati?\n\nVa bene il limite?'));
+    expect(
+      element.querySelector('.card__questions')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('2 domande aperte');
+    expect(element.querySelector('.card__notes')).toBeNull();
+  });
+
+  it('says "1 domanda aperta" for one question', async () => {
+    const { element } = await render(done('Servono gli annullati?'));
+    expect(
+      element.querySelector('.card__questions')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('1 domanda aperta');
+  });
+
+  it('shows a quiet "note" mark when there are notes but no open question', async () => {
+    const { element } = await render(done(null, 'Bottone Esporta CSV'));
+    expect(element.querySelector('.card__questions')).toBeNull();
+    expect(element.querySelector('.card__notes')?.textContent?.trim()).toBe('note');
+  });
+
+  it('shows nothing without notes', async () => {
+    const { element } = await render(done(null));
+    expect(element.querySelector('.card__questions')).toBeNull();
+    expect(element.querySelector('.card__notes')).toBeNull();
+  });
+});

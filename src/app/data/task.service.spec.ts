@@ -158,6 +158,21 @@ describe('TaskService', () => {
       expect(calls).toContainEqual(['eq', 'id', 't1']);
     });
 
+    it('writes the three close notes together, blanks as null (issue #68)', async () => {
+      const { service, calls } = setup({ data: [{ id: 't1' }], error: null });
+
+      await service.update(
+        't1',
+        { closeNotes: { request: ' Export ', solution: '  ', openQuestions: 'A?\n\nB?' } },
+        false,
+      );
+
+      expect(calls).toContainEqual([
+        'update',
+        { close_request: 'Export', close_solution: null, close_open_questions: 'A?\nB?' },
+      ]);
+    });
+
     it('never sends the title of a GitHub task', async () => {
       const { service, calls } = setup({ data: [{ id: 'g1' }], error: null });
 

@@ -23,6 +23,8 @@ interface Preferences {
   saveBoardColumns: (columns: readonly BoardColumnKey[]) => Promise<void>;
   loadColumnGrouping?: () => Promise<ColumnGrouping | null>;
   saveColumnGrouping?: (grouping: ColumnGrouping) => Promise<void>;
+  loadDoneTodayOnly?: () => Promise<boolean>;
+  saveDoneTodayOnly?: (value: boolean) => Promise<void>;
 }
 
 async function render(
@@ -50,6 +52,8 @@ async function render(
         useValue: {
           loadColumnGrouping: () => Promise.resolve(null),
           saveColumnGrouping: () => Promise.resolve(),
+          loadDoneTodayOnly: () => Promise.resolve(false),
+          saveDoneTodayOnly: () => Promise.resolve(),
           ...preferences,
         },
       },
@@ -110,6 +114,7 @@ function detailOf(task: BoardTask): TaskDetail {
     waiting: [],
     hours: 0,
     source: task.source,
+    closeNotes: task.closeNotes,
   };
 }
 
@@ -663,3 +668,70 @@ function headers(column: Element): string[] {
     (g.textContent ?? '').replace(/\s+/g, ' ').trim(),
   );
 }
+
+describe('BoardColumns "Solo chiusi oggi" (issue #68)', () => {
+  const tasks = () => [
+    boardTask({
+      id: 'today',
+      title: 'Chiuso oggi',
+      status: 'done',
+      priorityRank: null,
+      completedAt: new Date(2026, 10, 25, 8, 0).toISOString(),
+    }),
+    boardTask({
+      id: 'yesterday',
+      title: 'Chiuso ieri',
+      status: 'done',
+      priorityRank: null,
+      completedAt: new Date(2026, 10, 24, 16, 0).toISOString(),
+    }),
+  ];
+  const count = (element: HTMLElement) =>
+    element.querySelector('[data-column="done"] .column__count')?.textContent?.trim();
+  const toggle = (element: HTMLElement) =>
+    element.querySelector<HTMLButtonElement>('[data-column="done"] .done-today')!;
+
+  it('shows only the tasks closed today, says how many of all, and saves the choice', async () => {
+    const saveDoneTodayOnly = vi.fn(() => Promise.resolve());
+    const { fixture, element } = await render(tasks(), undefined, {
+      loadBoardColumns: () => Promise.resolve(null),
+      saveBoardColumns: () => Promise.resolve(),
+      loadColumnGrouping: () => Promise.resolve<ColumnGrouping>({}),
+      saveDoneTodayOnly,
+    });
+
+    expect(column(element, 'done')).toEqual(['Chiuso oggi', 'Chiuso ieri']);
+    expect(count(element)).toBe('2 task');
+    expect(toggle(element).getAttribute('aria-pressed')).toBe('false');
+
+    toggle(element).click();
+    await fixture.whenStable();
+
+    expect(column(element, 'done')).toEqual(['Chiuso oggi']);
+    expect(count(element)).toBe('1 di 2 task');
+    expect(toggle(element).getAttribute('aria-pressed')).toBe('true');
+    expect(saveDoneTodayOnly).toHaveBeenCalledWith(true);
+  });
+
+  it('starts from the saved choice and says when nothing was closed today', async () => {
+    const { element } = await render([tasks()[1]], undefined, {
+      loadBoardColumns: () => Promise.resolve(null),
+      saveBoardColumns: () => Promise.resolve(),
+      loadColumnGrouping: () => Promise.resolve<ColumnGrouping>({}),
+      loadDoneTodayOnly: () => Promise.resolve(true),
+    });
+
+    expect(column(element, 'done')).toEqual([]);
+    expect(count(element)).toBe('0 di 1 task');
+    expect(element.querySelector('[data-column="done"] .column__empty')?.textContent).toBe(
+      'Nessun task chiuso oggi.',
+    );
+    // The toggle stays, to turn the filter off.
+    expect(toggle(element).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('has the toggle only on Fatto', async () => {
+    const { element } = await render([boardTask({ id: 'a', title: 'A' }), ...tasks()]);
+    expect(element.querySelectorAll('.done-today')).toHaveLength(1);
+  });
+});

@@ -29,6 +29,8 @@ const providers: Provider[] = [
       saveBoardColumns: () => Promise.resolve(),
       loadColumnGrouping: () => Promise.resolve(null),
       saveColumnGrouping: () => Promise.resolve(),
+      loadDoneTodayOnly: () => Promise.resolve(false),
+      saveDoneTodayOnly: () => Promise.resolve(),
     },
   },
 ];

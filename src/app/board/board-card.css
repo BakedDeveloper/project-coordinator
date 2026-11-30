@@ -123,6 +123,40 @@
   white-space: nowrap;
 }
 
+/* Close notes (issue #68): amber when questions are open, a quiet mark otherwise. */
+.card__questions,
+.card__notes {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.card__questions {
+  padding: 0.0625rem 0.4375rem;
+  border-radius: 0.375rem;
+  background: var(--color-warning-surface);
+  color: var(--color-warning-text);
+  font-weight: 600;
+}
+
+.card__notes {
+  color: var(--color-text-secondary);
+}
+
+.card__notes-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.card__questions + .card__signals,
+.card__notes + .card__signals {
+  margin-left: 0;
+}
+
 .card__signals {
   display: inline-flex;
   gap: 0.375rem;
