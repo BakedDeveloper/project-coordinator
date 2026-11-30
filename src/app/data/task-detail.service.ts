@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 
+import { readSource, type RequestSource } from './request-source';
 import { SUPABASE } from './supabase.client';
 import type { TaskImpact } from './task.service';
 
@@ -41,6 +42,8 @@ export interface TaskDetail {
   waiting: TaskWaiting[];
   /** Hours logged on the task. */
   hours: number;
+  /** Where the request came from (issue #67). */
+  source: RequestSource;
 }
 
 /** Raised when the details cannot be read. It carries no database data. */
@@ -54,7 +57,7 @@ export class TaskDetailUnavailableError extends Error {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const DETAIL_COLUMNS =
-  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name';
+  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name, source_channel, source_person, source_date, source_note';
 
 /** Reads the details of one task for the popup. Read only; writes go through TaskService. */
 @Injectable({ providedIn: 'root' })
@@ -168,7 +171,34 @@ export class TaskDetailService {
         askBy: w.ask_by,
       })),
       hours: hours.data.reduce((sum, h) => sum + Number(h.hours), 0),
+      source: readSource(row),
     };
+  }
+
+  /**
+   * The people already named as a source, by name, for the suggestions of the "Chi l'ha
+   * chiesto" field. Empty when they cannot be read: the field still works without.
+   */
+  async sourcePeople(): Promise<string[]> {
+    const result = await this.supabase
+      .from('tasks')
+      .select('source_person')
+      .not('source_person', 'is', null)
+      .then(
+        (r) => r,
+        () => null,
+      );
+    if (result === null || result.error) {
+      return [];
+    }
+    const names = new Map<string, string>();
+    for (const row of result.data) {
+      const name = row.source_person?.trim();
+      if (name) {
+        names.set(name.toLocaleLowerCase('it'), name);
+      }
+    }
+    return [...names.values()].sort((a, b) => a.localeCompare(b, 'it'));
   }
 }
 

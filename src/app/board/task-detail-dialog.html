@@ -55,6 +55,32 @@
               ></textarea>
             </label>
 
+            <section class="source" aria-labelledby="detail-source">
+              <h3 class="source__title" id="detail-source">Fonte della richiesta</h3>
+              @if (editingSource()) {
+                <app-source-fields idPrefix="detail-source" [(source)]="source" />
+              } @else {
+                <div class="source__summary" [class.source__summary--empty]="summary() === null">
+                  @if (source().channel; as channel) {
+                    <span class="source__icon"><app-channel-icon [channel]="channel" /></span>
+                  }
+                  <span class="source__text">
+                    @if (summary(); as text) {
+                      <span class="source__main">{{ text }}</span>
+                    } @else if (!source().note) {
+                      <span class="source__main">Nessuna fonte indicata</span>
+                    }
+                    @if (source().note; as note) {
+                      <span class="source__note">{{ note }}</span>
+                    }
+                  </span>
+                  <button type="button" class="source__edit" (click)="editingSource.set(true)">
+                    {{ summary() === null && !source().note ? 'Aggiungi la fonte' : 'Modifica' }}
+                  </button>
+                </div>
+              }
+            </section>
+
             <div class="detail__row">
               <label class="field">
                 <span class="field__label">Scadenza</span>

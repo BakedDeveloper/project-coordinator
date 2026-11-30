@@ -53,9 +53,10 @@ describe('NewTask', () => {
       o.textContent?.trim(),
     );
     expect(options).toEqual(['Scegli un progetto', 'Reply - Fleet']);
-    // Every field has a label.
+    // Every field has a label, pointing to it or around it.
     for (const field of element.querySelectorAll('input, select')) {
-      expect(element.querySelector(`label[for="${field.id}"]`)).not.toBeNull();
+      const label = field.closest('label') ?? element.querySelector(`label[for="${field.id}"]`);
+      expect(label).not.toBeNull();
     }
 
     type('new-task-project', 'p1');

@@ -25,6 +25,12 @@ const DETAIL: TaskDetail = {
     { person: 'Marco', description: 'I numeri', kind: 'material', asked: false, askBy: null },
   ],
   hours: 2,
+  source: {
+    channel: 'teams',
+    person: 'Alfredo',
+    date: '2026-11-12',
+    note: 'nella call del 12',
+  },
 };
 
 async function render(
@@ -35,7 +41,13 @@ async function render(
   await TestBed.configureTestingModule({
     imports: [TaskDetailDialog],
     providers: [
-      { provide: TaskDetailService, useValue: { load: () => Promise.resolve(detail) } },
+      {
+        provide: TaskDetailService,
+        useValue: {
+          load: () => Promise.resolve(detail),
+          sourcePeople: () => Promise.resolve(['Alfredo', 'Andrea']),
+        },
+      },
       { provide: TaskService, useValue: { update } },
     ],
   }).compileComponents();
@@ -68,6 +80,84 @@ async function render(
 }
 
 describe('TaskDetailDialog', () => {
+  describe('source of the request (issue #67)', () => {
+    it('shows the source on one line, with the note', async () => {
+      const { element } = await render(boardTask({ id: 't1' }));
+
+      const summary = element.querySelector('.source__summary')!;
+      expect(summary.querySelector('.source__main')?.textContent?.trim()).toBe(
+        'Alfredo via Teams · 12 nov',
+      );
+      expect(summary.querySelector('.source__note')?.textContent).toBe('nella call del 12');
+      expect(summary.querySelector('button')?.textContent?.trim()).toBe('Modifica');
+      expect(element.querySelector('app-source-fields')).toBeNull();
+    });
+
+    it('offers to add one when there is none', async () => {
+      const { element } = await render(boardTask({ id: 't1' }), {
+        ...DETAIL,
+        source: { channel: null, person: null, date: null, note: null },
+      });
+
+      expect(element.querySelector('.source__main')?.textContent?.trim()).toBe(
+        'Nessuna fonte indicata',
+      );
+      expect(element.querySelector('.source__edit')?.textContent?.trim()).toBe('Aggiungi la fonte');
+    });
+
+    it('edits the source with Modifica and saves its four fields together', async () => {
+      const { fixture, element, update, type, save } = await render(boardTask({ id: 't1' }));
+
+      element.querySelector<HTMLButtonElement>('.source__edit')!.click();
+      await fixture.whenStable();
+      const channels = [...element.querySelectorAll<HTMLButtonElement>('.channel')];
+      expect(channels.map((c) => c.textContent?.trim())).toEqual([
+        'Email',
+        'Teams',
+        'Chiamata',
+        'Riunione',
+        'Di persona',
+        'Altro',
+      ]);
+      expect(channels[1].getAttribute('aria-pressed')).toBe('true');
+      // The names already used are suggested.
+      expect(
+        [...element.querySelectorAll('datalist option')].map((o) => o.getAttribute('value')),
+      ).toEqual(['Alfredo', 'Andrea']);
+
+      channels[0].click();
+      type("Chi l'ha chiesto", 'Cliente Reply');
+      type('Quando', '2026-04-11');
+      type('Nota', '');
+      await save();
+
+      expect(update).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({
+          source: { channel: 'email', person: 'Cliente Reply', date: '2026-04-11', note: null },
+        }),
+        false,
+      );
+    });
+
+    it('clears the channel when the chosen one is clicked again', async () => {
+      const { fixture, element, update, save } = await render(boardTask({ id: 't1' }));
+
+      element.querySelector<HTMLButtonElement>('.source__edit')!.click();
+      await fixture.whenStable();
+      element.querySelectorAll<HTMLButtonElement>('.channel')[1].click();
+      await fixture.whenStable();
+      expect(element.querySelectorAll('.channel[aria-pressed="true"]').length).toBe(0);
+      await save();
+
+      expect(update).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ source: expect.objectContaining({ channel: null }) }),
+        false,
+      );
+    });
+  });
+
   it('shows every detail, with waiting items, blocks and hours', async () => {
     const { element, field } = await render(boardTask({ id: 't1' }));
 
@@ -105,6 +195,84 @@ describe('TaskDetailDialog', () => {
       false,
     );
     expect(saved).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the source as one line, and writes it only when it changes (issue #67)', async () => {
+    const { fixture, element, update, save, type } = await render(boardTask({ id: 't1' }));
+
+    const summary = element.querySelector('.source__summary')!;
+    expect(summary.querySelector('.source__main')?.textContent?.trim()).toBe(
+      'Alfredo via Teams · 12 nov',
+    );
+    expect(summary.querySelector('.source__note')?.textContent).toBe('nella call del 12');
+
+    // Unchanged: the source is not sent.
+    await save();
+    expect(update).toHaveBeenLastCalledWith(
+      't1',
+      expect.not.objectContaining({ source: expect.anything() }),
+      false,
+    );
+
+    const edit = [...summary.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Modifica'),
+    )!;
+    edit.click();
+    await fixture.whenStable();
+    // Names already used are suggested.
+    const options = [...element.querySelectorAll('#detail-source-people option')].map((o) =>
+      o.getAttribute('value'),
+    );
+    expect(options).toEqual(['Alfredo', 'Andrea']);
+    const email = [...element.querySelectorAll<HTMLButtonElement>('.channel')].find((b) =>
+      b.textContent?.includes('Email'),
+    )!;
+    email.click();
+    type("Chi l'ha chiesto", 'Andrea');
+    type('Quando', '2026-04-11');
+    await save();
+
+    expect(update).toHaveBeenLastCalledWith(
+      't1',
+      expect.objectContaining({
+        source: {
+          channel: 'email',
+          person: 'Andrea',
+          date: '2026-04-11',
+          note: 'nella call del 12',
+        },
+      }),
+      false,
+    );
+  });
+
+  it('offers to add a source when there is none, and clears a channel picked twice', async () => {
+    const { fixture, element, update, save } = await render(boardTask({ id: 't1' }), {
+      ...DETAIL,
+      source: { channel: null, person: null, date: null, note: null },
+    });
+
+    const add = element.querySelector<HTMLButtonElement>('.source__edit')!;
+    expect(add.textContent?.trim()).toBe('Aggiungi la fonte');
+    expect(element.querySelector('.source__main')?.textContent).toBe('Nessuna fonte indicata');
+    add.click();
+    await fixture.whenStable();
+
+    const call = [...element.querySelectorAll<HTMLButtonElement>('.channel')].find((b) =>
+      b.textContent?.includes('Chiamata'),
+    )!;
+    call.click();
+    await fixture.whenStable();
+    expect(call.getAttribute('aria-pressed')).toBe('true');
+    call.click();
+    await fixture.whenStable();
+    expect(call.getAttribute('aria-pressed')).toBe('false');
+    await save();
+    expect(update).toHaveBeenLastCalledWith(
+      't1',
+      expect.not.objectContaining({ source: expect.anything() }),
+      false,
+    );
   });
 
   it('keeps the title of a GitHub task read-only and says why', async () => {

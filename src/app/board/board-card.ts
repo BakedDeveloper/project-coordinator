@@ -13,7 +13,9 @@ import {
   toIsoDate,
 } from '../all-projects/all-projects.model';
 import type { BoardTask } from '../data/board.service';
+import { ChannelIcon } from '../shared/channel-icon';
 import { ProjectBadge } from '../shared/project-badge';
+import { sourceShort } from '../shared/source-labels';
 
 /**
  * The compact card of the board (issues #57 and #66): project badge and priority number, title
@@ -24,6 +26,7 @@ import { ProjectBadge } from '../shared/project-badge';
   selector: 'app-board-card',
   imports: [
     ProjectBadge,
+    ChannelIcon,
     LucideHourglass,
     LucideKeyRound,
     LucideLock,
@@ -60,4 +63,6 @@ export class BoardCard {
     }
     return dueLabel(task.effectiveDueDate, this.today());
   });
+  /** Who asked and how, "Alfredo · Teams" (issue #67); null without a source. */
+  protected readonly source = computed(() => sourceShort(this.task().source));
 }

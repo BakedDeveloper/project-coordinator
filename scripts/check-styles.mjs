@@ -97,6 +97,10 @@ const PAIRS = [
   ['--color-text', '--color-sidebar'],
   ['--color-text-secondary', '--color-sidebar'],
   ['--color-nav-active-text', '--color-nav-active'],
+  // Source summary and grouping menu (issue #67).
+  ['--color-text', '--color-nav-active'],
+  ['--color-text-secondary', '--color-nav-active'],
+  ['--color-nav-active-text', '--color-surface'],
 ];
 
 for (const [name, tokens] of [

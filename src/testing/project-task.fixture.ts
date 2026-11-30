@@ -1,4 +1,5 @@
 import type { DoneProjectTask, ProjectTask } from '../app/data/project.service';
+import { NO_SOURCE } from '../app/data/request-source';
 
 /** An open task of a project for tests: neutral values, override what the test is about. */
 export function projectTask(overrides: Partial<ProjectTask> = {}): ProjectTask {
@@ -19,6 +20,7 @@ export function projectTask(overrides: Partial<ProjectTask> = {}): ProjectTask {
     waitingOn: null,
     fromGithub: false,
     manualRank: null,
+    source: NO_SOURCE,
     createdAt: '2026-11-01T09:00:00Z',
     priorityRank: 1,
     ...overrides,
@@ -44,6 +46,7 @@ export function doneProjectTask(overrides: Partial<DoneProjectTask> = {}): DoneP
     waitingOn: null,
     fromGithub: false,
     manualRank: null,
+    source: NO_SOURCE,
     createdAt: '2026-11-01T09:00:00Z',
     completedAt: '2026-11-24T16:00:00Z',
     ...overrides,

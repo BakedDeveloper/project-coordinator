@@ -115,30 +115,32 @@ export class PreferencesService {
     }
   }
 
-  /** The board columns grouped by project, in board order; null when never chosen. */
-  async loadGroupedColumns(): Promise<BoardColumnKey[] | null> {
+  /**
+   * How each board column is grouped (issue #67): the levels in order. A column left out is a
+   * plain list. Null when never chosen (the default applies).
+   */
+  async loadColumnGrouping(): Promise<ColumnGrouping | null> {
     let result;
     try {
-      result = await this.supabase.from('user_preferences').select('grouped_columns').maybeSingle();
+      result = await this.supabase.from('user_preferences').select('column_grouping').maybeSingle();
     } catch {
       throw new PreferencesUnavailableError();
     }
     if (result.error) {
       throw new PreferencesUnavailableError();
     }
-    const saved = result.data?.grouped_columns ?? null;
-    // Empty is a choice too: no column grouped.
-    return saved === null ? null : BOARD_COLUMN_KEYS.filter((key) => saved.includes(key));
+    const saved = result.data?.column_grouping ?? null;
+    return saved === null ? null : toColumnGrouping(saved);
   }
 
-  /** Saves the board columns grouped by project (possibly none), in board order. */
-  async saveGroupedColumns(columns: readonly BoardColumnKey[]): Promise<void> {
-    const keys = BOARD_COLUMN_KEYS.filter((key) => columns.includes(key));
+  /** Saves how every column is grouped; columns without levels are left out. */
+  async saveColumnGrouping(grouping: ColumnGrouping): Promise<void> {
+    const clean = toColumnGrouping(grouping);
     let result;
     try {
       result = await this.supabase
         .from('user_preferences')
-        .upsert({ grouped_columns: keys }, { onConflict: 'user_id' });
+        .upsert({ column_grouping: clean }, { onConflict: 'user_id' });
     } catch {
       throw new PreferencesUnavailableError();
     }
@@ -146,4 +148,37 @@ export class PreferencesService {
       throw new PreferencesUnavailableError();
     }
   }
+}
+
+/** A grouping level of a board column (issue #67). `source`: channel + date + person. */
+export type GroupLevel = 'project' | 'channel' | 'source';
+
+export const GROUP_LEVELS: readonly GroupLevel[] = ['project', 'channel', 'source'];
+
+/** Per column, the grouping levels in order. */
+export type ColumnGrouping = Partial<Record<BoardColumnKey, GroupLevel[]>>;
+
+/**
+ * Keeps only known columns and levels, each level once, and drops columns without levels:
+ * what the database check accepts.
+ */
+export function toColumnGrouping(value: unknown): ColumnGrouping {
+  const grouping: ColumnGrouping = {};
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return grouping;
+  }
+  const saved = value as Record<string, unknown>;
+  for (const key of BOARD_COLUMN_KEYS) {
+    const levels = saved[key];
+    if (!Array.isArray(levels)) {
+      continue;
+    }
+    const known = [...new Set(levels)].filter((l): l is GroupLevel =>
+      GROUP_LEVELS.includes(l as GroupLevel),
+    );
+    if (known.length > 0) {
+      grouping[key] = known;
+    }
+  }
+  return grouping;
 }

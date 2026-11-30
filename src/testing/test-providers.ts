@@ -16,7 +16,10 @@ import { TaskService } from '../app/data/task.service';
 const providers: Provider[] = [
   { provide: BadgeService, useValue: { badges: () => Promise.resolve(new Map()) } },
   { provide: TaskService, useValue: { setStatus: () => Promise.resolve() } },
-  { provide: TaskDetailService, useValue: { load: () => Promise.resolve(null) } },
+  {
+    provide: TaskDetailService,
+    useValue: { load: () => Promise.resolve(null), sourcePeople: () => Promise.resolve([]) },
+  },
   {
     provide: PreferencesService,
     useValue: {
@@ -24,8 +27,8 @@ const providers: Provider[] = [
       saveTheme: () => Promise.resolve(),
       loadBoardColumns: () => Promise.resolve(null),
       saveBoardColumns: () => Promise.resolve(),
-      loadGroupedColumns: () => Promise.resolve(null),
-      saveGroupedColumns: () => Promise.resolve(),
+      loadColumnGrouping: () => Promise.resolve(null),
+      saveColumnGrouping: () => Promise.resolve(),
     },
   },
 ];

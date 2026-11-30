@@ -11,7 +11,9 @@ import {
 } from '@angular/core';
 
 import { ProjectService, type ProjectLink } from '../data/project.service';
+import { hasSource, NO_SOURCE, type RequestSource } from '../data/request-source';
 import { TaskService, type StartStatus, type TaskImpact } from '../data/task.service';
+import { SourceFields } from './source-fields';
 
 export const START_COLUMNS: readonly { value: StartStatus; label: string }[] = [
   { value: 'todo', label: 'Da fare' },
@@ -31,6 +33,7 @@ export const IMPACTS: readonly { value: TaskImpact; label: string }[] = [
  */
 @Component({
   selector: 'app-new-task',
+  imports: [SourceFields],
   templateUrl: './new-task.html',
   styleUrl: './new-task.css',
 })
@@ -57,6 +60,8 @@ export class NewTask {
   protected readonly impact = signal<TaskImpact>('medium');
   protected readonly nextAction = signal('');
   protected readonly dueDate = signal('');
+  /** Where the request came from (issue #67); optional. */
+  protected readonly source = signal<RequestSource>(NO_SOURCE);
 
   /** Field errors show only after a first attempt to save. */
   protected readonly tried = signal(false);
@@ -117,6 +122,7 @@ export class NewTask {
         impact: this.impact(),
         nextAction: this.nextAction(),
         dueDate: this.dueDate() === '' ? null : this.dueDate(),
+        ...(hasSource(this.source()) ? { source: this.source() } : {}),
       });
       this.created.emit();
       this.close();
@@ -145,6 +151,7 @@ export class NewTask {
     this.impact.set('medium');
     this.nextAction.set('');
     this.dueDate.set('');
+    this.source.set(NO_SOURCE);
     this.tried.set(false);
     this.error.set(null);
   }

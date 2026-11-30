@@ -1,0 +1,29 @@
+<button
+  type="button"
+  class="group"
+  [class.group--project]="group().level === 'project'"
+  [class.group--empty]="group().empty"
+  [attr.aria-expanded]="expanded()"
+  (click)="toggled.emit()"
+>
+  @if (expanded()) {
+    <svg lucideChevronDown class="group__chevron" aria-hidden="true"></svg>
+  } @else {
+    <svg lucideChevronRight class="group__chevron" aria-hidden="true"></svg>
+  }
+  @if (group().project; as project) {
+    <app-project-badge
+      [projectId]="project.id"
+      [name]="project.name"
+      [color]="projectColor(project.id, project.color)"
+    />&ngsp;
+  } @else {
+    <span class="group__label">
+      @if (group().channel; as channel) {
+        <app-channel-icon [channel]="channel" />
+      }
+      {{ group().label }}
+    </span>
+  }
+  <span class="group__count">{{ count() }}</span>
+</button>

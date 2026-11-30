@@ -459,6 +459,10 @@ export type Database = {
           origin: string
           position: number | null
           project_id: string
+          source_channel: string | null
+          source_date: string | null
+          source_note: string | null
+          source_person: string | null
           status: string
           title: string
           updated_at: string
@@ -481,6 +485,10 @@ export type Database = {
           origin?: string
           position?: number | null
           project_id: string
+          source_channel?: string | null
+          source_date?: string | null
+          source_note?: string | null
+          source_person?: string | null
           status?: string
           title: string
           updated_at?: string
@@ -503,6 +511,10 @@ export type Database = {
           origin?: string
           position?: number | null
           project_id?: string
+          source_channel?: string | null
+          source_date?: string | null
+          source_note?: string | null
+          source_person?: string | null
           status?: string
           title?: string
           updated_at?: string
@@ -599,6 +611,7 @@ export type Database = {
       user_preferences: {
         Row: {
           board_columns: string[] | null
+          column_grouping: Json | null
           grouped_columns: string[] | null
           theme: string
           updated_at: string
@@ -606,6 +619,7 @@ export type Database = {
         }
         Insert: {
           board_columns?: string[] | null
+          column_grouping?: Json | null
           grouped_columns?: string[] | null
           theme?: string
           updated_at?: string
@@ -613,6 +627,7 @@ export type Database = {
         }
         Update: {
           board_columns?: string[] | null
+          column_grouping?: Json | null
           grouped_columns?: string[] | null
           theme?: string
           updated_at?: string
@@ -725,6 +740,10 @@ export type Database = {
           project_name: string | null
           project_scope: string | null
           project_status: string | null
+          source_channel: string | null
+          source_date: string | null
+          source_note: string | null
+          source_person: string | null
           status: string | null
           title: string | null
           updated_at: string | null
@@ -784,6 +803,10 @@ export type Database = {
           project_name: string | null
           project_scope: string | null
           project_status: string | null
+          source_channel: string | null
+          source_date: string | null
+          source_note: string | null
+          source_person: string | null
           status: string | null
           title: string | null
           updated_at: string | null
@@ -817,6 +840,10 @@ export type Database = {
     Functions: {
       app_source: { Args: never; Returns: string }
       is_coordinator_owner: { Args: never; Returns: boolean }
+      is_valid_column_grouping: {
+        Args: { levels_by_column: Json }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

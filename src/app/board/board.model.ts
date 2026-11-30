@@ -1,7 +1,14 @@
 import type { BoardTask } from '../data/board.service';
-import type { BoardColumnKey } from '../data/preferences.service';
+import {
+  GROUP_LEVELS,
+  type BoardColumnKey,
+  type ColumnGrouping,
+  type GroupLevel,
+} from '../data/preferences.service';
 import type { ProjectDetail } from '../data/project.service';
+import type { SourceChannel } from '../data/request-source';
 import type { ScopeFilter } from '../all-projects/all-projects.model';
+import { CHANNEL_LABELS, specificSourceLabel } from '../shared/source-labels';
 
 export type ColumnKey = BoardColumnKey;
 
@@ -20,8 +27,15 @@ export const DEFAULT_VISIBLE_COLUMNS: readonly ColumnKey[] = BOARD_COLUMNS.map((
   (key) => key !== 'cancelled',
 );
 
-/** The columns grouped by project until Simone chooses: Fatto only. */
-export const DEFAULT_GROUPED_COLUMNS: readonly ColumnKey[] = ['done'];
+/** How the columns are grouped until Simone chooses: Fatto by project. */
+export const DEFAULT_COLUMN_GROUPING: ColumnGrouping = { done: ['project'] };
+
+/** The grouping levels as the interface names them. */
+export const GROUP_LEVEL_LABELS: Record<GroupLevel, string> = {
+  project: 'Progetto',
+  channel: 'Canale',
+  source: 'Fonte specifica',
+};
 
 /** Fatto shows the tasks completed today and in the 13 days before. */
 export const DONE_DAYS = 14;
@@ -38,13 +52,26 @@ export interface BoardColumn {
   tasks: BoardTask[];
 }
 
-/** The tasks of one project inside a column. */
+/**
+ * A group inside a column (issue #67): the tasks sharing a project, a channel or a specific
+ * source. With more levels, `children` holds the groups of the next level and `tasks` all the
+ * tasks under this one; on the last level `children` is empty.
+ */
 export interface TaskGroup {
-  projectId: string;
-  projectName: string;
-  /** `projects.color`; null when the project has none. */
-  projectColor: string | null;
+  /** Unique in the column: the keys of the groups above, then this one. */
+  key: string;
+  level: GroupLevel;
+  /** 0 for the first level. */
+  depth: number;
+  label: string;
+  /** Set on project groups. */
+  project: { id: string; name: string; color: string | null } | null;
+  /** Set on channel groups that have one. */
+  channel: SourceChannel | null;
+  /** The group of the tasks without a project, channel or source: shown last. */
+  empty: boolean;
   tasks: BoardTask[];
+  children: TaskGroup[];
 }
 
 export interface ProjectOption {
@@ -181,26 +208,77 @@ export function buildColumns(
 }
 
 /**
- * The tasks of a column by project. A group comes where its first task is, so the groups keep
- * the order of the column (latest completion in Fatto, best rank in the open columns), and
- * so do the tasks inside a group.
+ * The tasks of a column grouped by the given levels, one inside the other (issue #67). A group
+ * comes where its first task is, so the groups keep the order of the column (latest
+ * completion in Fatto, best rank in the open columns), and so do the tasks inside a group.
+ * The tasks without a channel or a source go to a last group of their own.
  */
-export function groupByProject(tasks: readonly BoardTask[]): TaskGroup[] {
+export function groupTasks(
+  tasks: readonly BoardTask[],
+  levels: readonly GroupLevel[],
+  depth = 0,
+  parentKey = '',
+): TaskGroup[] {
+  const [level, ...rest] = levels;
+  if (level === undefined) {
+    return [];
+  }
   const groups = new Map<string, TaskGroup>();
   for (const task of tasks) {
-    let group = groups.get(task.projectId);
+    const id = groupId(task, level);
+    let group = groups.get(id.key);
     if (!group) {
       group = {
-        projectId: task.projectId,
-        projectName: task.projectName,
-        projectColor: task.projectColor,
+        key: `${parentKey}/${level}:${id.key}`,
+        level,
+        depth,
+        label: id.label,
+        project:
+          level === 'project'
+            ? { id: task.projectId, name: task.projectName, color: task.projectColor }
+            : null,
+        channel: level === 'channel' ? task.source.channel : null,
+        empty: id.empty,
         tasks: [],
+        children: [],
       };
-      groups.set(task.projectId, group);
+      groups.set(id.key, group);
     }
     group.tasks.push(task);
   }
-  return [...groups.values()];
+  const ordered = [...groups.values()].sort((a, b) => Number(a.empty) - Number(b.empty));
+  for (const group of ordered) {
+    group.children = groupTasks(group.tasks, rest, depth + 1, group.key);
+  }
+  return ordered;
+}
+
+/** What puts a task in a group of the level, and the group's name. */
+function groupId(
+  task: BoardTask,
+  level: GroupLevel,
+): { key: string; label: string; empty: boolean } {
+  if (level === 'project') {
+    return { key: task.projectId, label: task.projectName, empty: false };
+  }
+  const { channel } = task.source;
+  if (level === 'channel') {
+    return channel === null
+      ? { key: '', label: 'Senza canale', empty: true }
+      : { key: channel, label: CHANNEL_LABELS[channel], empty: false };
+  }
+  const label = specificSourceLabel(task.source);
+  if (label === null) {
+    return { key: '', label: 'Senza fonte', empty: true };
+  }
+  // Same channel, day and person (ignoring case and spaces around): the same request.
+  const person = task.source.person?.trim().toLocaleLowerCase('it') ?? '';
+  return { key: `${channel ?? ''}|${task.source.date ?? ''}|${person}`, label, empty: false };
+}
+
+/** The levels a column can be grouped by: by project only where cards of several projects meet. */
+export function availableLevels(showProject: boolean): GroupLevel[] {
+  return GROUP_LEVELS.filter((level) => showProject || level !== 'project');
 }
 
 /** The projects that have tasks on the board within the scope, by name. */

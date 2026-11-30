@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import { ProjectService, ProjectUnavailableError, ProjectUpdateError } from './project.service';
+import { NO_SOURCE } from './request-source';
 import { SUPABASE } from './supabase.client';
 
 interface Result {
@@ -125,6 +126,7 @@ describe('ProjectService', () => {
           waitingOn: null,
           fromGithub: false,
           createdAt: '2026-11-20T10:00:00Z',
+          source: NO_SOURCE,
           priorityRank: 4,
         },
       ],
@@ -147,6 +149,7 @@ describe('ProjectService', () => {
           fromGithub: true,
           createdAt: '2026-11-20T10:00:00Z',
           completedAt: '2026-11-24T16:00:00Z',
+          source: NO_SOURCE,
         },
       ],
       parkedTasks: [],

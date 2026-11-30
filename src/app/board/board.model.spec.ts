@@ -1,11 +1,14 @@
 import { boardTask } from '../../testing/board-task.fixture';
 import { doneProjectTask, projectTask } from '../../testing/project-task.fixture';
+import { NO_SOURCE, type SourceChannel } from '../data/request-source';
 import {
   DEFAULT_VISIBLE_COLUMNS,
+  availableLevels,
   buildColumns,
   columnOf,
   doneSince,
-  groupByProject,
+  groupTasks,
+  type TaskGroup,
   moveInColumn,
   withOrder,
   moveTargets,
@@ -81,15 +84,121 @@ describe('board model', () => {
   });
 
   it('groups the tasks of a column by project, keeping the column order', () => {
-    const groups = groupByProject([
-      boardTask({ id: 'b1', projectId: 'pb', projectName: 'Beta' }),
-      boardTask({ id: 'a1', projectId: 'pa', projectName: 'Alfa' }),
-      boardTask({ id: 'b2', projectId: 'pb', projectName: 'Beta' }),
-    ]);
-    expect(groups.map((g) => [g.projectName, g.tasks.map((t) => t.id)])).toEqual([
+    const groups = groupTasks(
+      [
+        boardTask({ id: 'b1', projectId: 'pb', projectName: 'Beta' }),
+        boardTask({ id: 'a1', projectId: 'pa', projectName: 'Alfa' }),
+        boardTask({ id: 'b2', projectId: 'pb', projectName: 'Beta' }),
+      ],
+      ['project'],
+    );
+    expect(groups.map((g) => [g.label, g.tasks.map((t) => t.id)])).toEqual([
       ['Beta', ['b1', 'b2']],
       ['Alfa', ['a1']],
     ]);
+    expect(groups[0].project).toEqual({ id: 'pb', name: 'Beta', color: '#2f5f93' });
+    expect(groups.every((g) => g.children.length === 0)).toBe(true);
+  });
+
+  describe('grouping by source (issue #67)', () => {
+    const src = (
+      channel: SourceChannel | null,
+      date: string | null = null,
+      person: string | null = null,
+    ) => ({ ...NO_SOURCE, channel, date, person });
+
+    const TASKS_BY_SOURCE = [
+      boardTask({ id: 'none', projectId: 'pa', projectName: 'Alfa', source: NO_SOURCE }),
+      boardTask({
+        id: 'mail-1',
+        projectId: 'pa',
+        projectName: 'Alfa',
+        source: src('email', '2026-04-11', 'Alfredo'),
+      }),
+      boardTask({
+        id: 'teams',
+        projectId: 'pb',
+        projectName: 'Beta',
+        source: src('teams', '2026-11-12', 'Alfredo'),
+      }),
+      boardTask({
+        id: 'mail-2',
+        projectId: 'pa',
+        projectName: 'Alfa',
+        source: src('email', '2026-04-11', ' alfredo '),
+      }),
+      boardTask({
+        id: 'mail-3',
+        projectId: 'pa',
+        projectName: 'Alfa',
+        source: src('email', '2026-04-11', 'Andrea'),
+      }),
+    ];
+
+    it('groups by channel, the tasks without one last', () => {
+      const groups = groupTasks(TASKS_BY_SOURCE, ['channel']);
+      expect(groups.map((g) => [g.label, g.channel, g.empty, g.tasks.map((t) => t.id)])).toEqual([
+        ['Email', 'email', false, ['mail-1', 'mail-2', 'mail-3']],
+        ['Teams', 'teams', false, ['teams']],
+        ['Senza canale', null, true, ['none']],
+      ]);
+    });
+
+    it('tells specific sources apart by channel, day and person, ignoring case and spaces', () => {
+      const groups = groupTasks(TASKS_BY_SOURCE, ['source']);
+      expect(groups.map((g) => [g.label, g.tasks.map((t) => t.id)])).toEqual([
+        ['Email del 11/04 · Alfredo', ['mail-1', 'mail-2']],
+        ['Teams del 12/11 · Alfredo', ['teams']],
+        ['Email del 11/04 · Andrea', ['mail-3']],
+        ['Senza fonte', ['none']],
+      ]);
+    });
+
+    it('stacks the levels in the order given', () => {
+      const groups = groupTasks(TASKS_BY_SOURCE, ['project', 'channel', 'source']);
+      const tree = (list: TaskGroup[]): unknown =>
+        list.map((g) =>
+          g.children.length > 0
+            ? [g.label, g.depth, tree(g.children)]
+            : [g.label, g.depth, g.tasks.map((t) => t.id)],
+        );
+      expect(tree(groups)).toEqual([
+        [
+          'Alfa',
+          0,
+          [
+            [
+              'Email',
+              1,
+              [
+                ['Email del 11/04 · Alfredo', 2, ['mail-1', 'mail-2']],
+                ['Email del 11/04 · Andrea', 2, ['mail-3']],
+              ],
+            ],
+            // Its first task has no channel, but the empty group still goes last.
+            ['Senza canale', 1, [['Senza fonte', 2, ['none']]]],
+          ],
+        ],
+        ['Beta', 0, [['Teams', 1, [['Teams del 12/11 · Alfredo', 2, ['teams']]]]]],
+      ]);
+    });
+
+    it('gives every group a key unique in the column, built from the groups above', () => {
+      const keys: string[] = [];
+      const walk = (list: TaskGroup[]) =>
+        list.forEach((g) => {
+          keys.push(g.key);
+          walk(g.children);
+        });
+      walk(groupTasks(TASKS_BY_SOURCE, ['channel', 'project']));
+      expect(new Set(keys).size).toBe(keys.length);
+      expect(keys).toContain('/channel:email/project:pa');
+    });
+
+    it('offers the project level only where cards of several projects meet', () => {
+      expect(availableLevels(true)).toEqual(['project', 'channel', 'source']);
+      expect(availableLevels(false)).toEqual(['channel', 'source']);
+    });
   });
 
   it('shows every column but Annullato until Simone chooses', () => {
