@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 
-import { PreferencesService, PreferencesUnavailableError } from './preferences.service';
+import {
+  PreferencesService,
+  PreferencesUnavailableError,
+  toColumnGrouping,
+} from './preferences.service';
 import { SUPABASE } from './supabase.client';
 
 interface Result {
@@ -118,29 +122,47 @@ describe('PreferencesService', () => {
     });
   });
 
-  describe('grouped columns', () => {
-    it('reads the grouped columns in board order; an empty choice stays empty', async () => {
+  describe('column grouping (issue #67)', () => {
+    it('reads the levels of each column in their order; an empty choice stays empty', async () => {
       const { service, select } = setup({
-        data: { grouped_columns: ['done', 'todo'] },
+        data: { column_grouping: { todo: ['channel', 'project'], done: ['project'] } },
         error: null,
       });
-      await expect(service.loadGroupedColumns()).resolves.toEqual(['todo', 'done']);
-      expect(select).toHaveBeenCalledWith('grouped_columns');
+      await expect(service.loadColumnGrouping()).resolves.toEqual({
+        todo: ['channel', 'project'],
+        done: ['project'],
+      });
+      expect(select).toHaveBeenCalledWith('column_grouping');
 
       TestBed.resetTestingModule();
       await expect(
-        setup({ data: { grouped_columns: [] }, error: null }).service.loadGroupedColumns(),
-      ).resolves.toEqual([]);
+        setup({ data: { column_grouping: {} }, error: null }).service.loadColumnGrouping(),
+      ).resolves.toEqual({});
       TestBed.resetTestingModule();
       await expect(
-        setup({ data: null, error: null }).service.loadGroupedColumns(),
+        setup({ data: null, error: null }).service.loadColumnGrouping(),
       ).resolves.toBeNull();
     });
 
-    it('upserts only grouped_columns, possibly empty', async () => {
+    it('upserts only column_grouping, without empty columns', async () => {
       const { service, upsert } = setup({ error: null });
-      await service.saveGroupedColumns([]);
-      expect(upsert).toHaveBeenCalledWith({ grouped_columns: [] }, { onConflict: 'user_id' });
+      await service.saveColumnGrouping({ todo: ['source', 'channel'], done: [] });
+      expect(upsert).toHaveBeenCalledWith(
+        { column_grouping: { todo: ['source', 'channel'] } },
+        { onConflict: 'user_id' },
+      );
+    });
+
+    it('keeps only known columns and levels, each level once', () => {
+      expect(
+        toColumnGrouping({
+          todo: ['project', 'project', 'person', 'channel'],
+          nope: ['project'],
+          done: 'project',
+        }),
+      ).toEqual({ todo: ['project', 'channel'] });
+      expect(toColumnGrouping(['project'])).toEqual({});
+      expect(toColumnGrouping(null)).toEqual({});
     });
   });
 });

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import type { ProjectScope } from './priorities.service';
+import { readSource, type RequestSource, type SourceRow } from './request-source';
 import { SUPABASE } from './supabase.client';
 
 export type BoardTaskStatus = 'todo' | 'in_progress' | 'on_hold' | 'done' | 'cancelled';
@@ -35,6 +36,8 @@ export interface BoardTask {
   manualRank: number | null;
   /** ISO timestamp; set only for done tasks. */
   completedAt: string | null;
+  /** Where the request came from (issue #67). */
+  source: RequestSource;
 }
 
 /** A suspended project (`status = 'paused'`): one entry on the board instead of its tasks. */
@@ -58,11 +61,11 @@ export class BoardUnavailableError extends Error {
 
 // Literal strings: supabase-js derives the row types from them.
 const OPEN_COLUMNS =
-  'id, title, next_action, status, project_id, project_name, project_scope, priority_rank, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, manual_rank';
+  'id, title, next_action, status, project_id, project_name, project_scope, priority_rank, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, manual_rank, source_channel, source_person, source_date, source_note';
 const PARKED_COLUMNS =
-  'id, title, next_action, status, project_id, project_name, project_scope, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin';
+  'id, title, next_action, status, project_id, project_name, project_scope, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, source_channel, source_person, source_date, source_note';
 const DONE_COLUMNS =
-  'id, title, next_action, status, project_id, project_name, project_scope, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, completed_at';
+  'id, title, next_action, status, project_id, project_name, project_scope, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, completed_at, source_channel, source_person, source_date, source_note';
 
 /**
  * Reads the shared board: the open tasks of the active projects in `priority_rank` order
@@ -203,7 +206,7 @@ export class BoardService {
   }
 }
 
-interface CommonRow {
+interface CommonRow extends SourceRow {
   title: string | null;
   next_action: string | null;
   project_name: string | null;
@@ -240,6 +243,7 @@ function common(
     hasQuestionToAsk: row.has_question_to_ask ?? false,
     waitingOn: row.waiting_on,
     fromGithub: row.origin === 'github',
+    source: readSource(row),
   };
 }
 

@@ -107,6 +107,22 @@
   font-weight: 600;
 }
 
+/* Who asked and how (issue #67): cut short so the card keeps its height. */
+.card__source {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.card__source-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .card__signals {
   display: inline-flex;
   gap: 0.375rem;

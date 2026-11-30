@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import type { ProjectScope } from './priorities.service';
+import { readSource, type RequestSource } from './request-source';
 import { SUPABASE } from './supabase.client';
 
 export type ProjectStatus = 'active' | 'paused' | 'closed';
@@ -39,6 +40,8 @@ export interface ProjectTask {
   /** `tasks.manual_rank`: the place Simone gave it by hand (1 = top); null = automatic. */
   manualRank: number | null;
   createdAt: string;
+  /** Where the request came from (issue #67). */
+  source: RequestSource;
   /** From `v_priorities`: null when the project is not active (no priorities). */
   priorityRank: number | null;
 }
@@ -103,9 +106,9 @@ export class ProjectUpdateError extends Error {
 // Literal strings: supabase-js derives the row types from them.
 const PROJECT_COLUMNS = 'id, name, scope, status, color, weekly_hours';
 const TASK_COLUMNS =
-  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, manual_rank';
+  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, manual_rank, source_channel, source_person, source_date, source_note';
 const DONE_TASK_COLUMNS =
-  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, completed_at, manual_rank';
+  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, completed_at, manual_rank, source_channel, source_person, source_date, source_note';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -239,6 +242,7 @@ export class ProjectService {
         fromGithub: row.origin === 'github',
         manualRank: row.manual_rank,
         createdAt: row.created_at ?? '',
+        source: readSource(row),
         priorityRank: ranks.get(row.id) ?? null,
       });
     }
@@ -266,6 +270,7 @@ export class ProjectService {
         fromGithub: row.origin === 'github',
         manualRank: row.manual_rank,
         createdAt: row.created_at ?? '',
+        source: readSource(row),
         completedAt: row.completed_at,
       });
     }
@@ -293,6 +298,7 @@ export class ProjectService {
         fromGithub: row.origin === 'github',
         manualRank: row.manual_rank,
         createdAt: row.created_at ?? '',
+        source: readSource(row),
       });
     }
 

@@ -1,0 +1,56 @@
+<button
+  #trigger
+  type="button"
+  class="grouping-trigger"
+  [class.grouping-trigger--on]="levels().length > 0"
+  [attr.aria-controls]="'grouping-' + columnKey()"
+  [attr.aria-expanded]="open()"
+  (click)="open.set(!open())"
+>
+  <svg lucideListTree class="grouping-trigger__icon" aria-hidden="true"></svg>
+  {{ summary() }}<span class="visually-hidden"> in {{ columnLabel() }}</span>
+</button>
+@if (open()) {
+  <fieldset class="grouping" [id]="'grouping-' + columnKey()">
+    <legend class="grouping__legend">Raggruppa {{ columnLabel() }} per</legend>
+    @for (row of rows(); track row.level) {
+      <div class="grouping__row" [class.grouping__row--on]="row.on">
+        <label class="grouping__option">
+          <input
+            type="checkbox"
+            [checked]="row.on"
+            (change)="toggle(row.level, $any($event.target).checked)"
+          />
+          {{ labels[row.level] }}
+        </label>
+        @if (row.level === 'source') {
+          <span class="grouping__hint">canale + data + chi</span>
+        }
+        @if (row.on) {
+          <span class="grouping__position">{{ row.position }}°</span>
+          <button
+            type="button"
+            class="grouping__move"
+            [disabled]="row.first"
+            (click)="move(row.level, -1)"
+          >
+            <svg lucideArrowUp aria-hidden="true"></svg>
+            <span class="visually-hidden">Sposta {{ labels[row.level] }} su</span>
+          </button>
+          <button
+            type="button"
+            class="grouping__move"
+            [disabled]="row.last"
+            (click)="move(row.level, 1)"
+          >
+            <svg lucideArrowDown aria-hidden="true"></svg>
+            <span class="visually-hidden">Sposta {{ labels[row.level] }} giù</span>
+          </button>
+        }
+      </div>
+    }
+    <p class="grouping__note">
+      I livelli si sommano nell'ordine scelto. Nessuno: elenco semplice, ordinabile a mano.
+    </p>
+  </fieldset>
+}

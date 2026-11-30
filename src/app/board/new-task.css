@@ -91,3 +91,16 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Source of the request (issue #67): folded, it is optional. */
+.new-task__source {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.new-task__source-summary {
+  min-height: 2.5rem;
+  padding: 0.5rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}

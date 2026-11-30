@@ -1,4 +1,13 @@
-import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 import { formatShortDate } from '../all-projects/all-projects.model';
 import type { BoardTask } from '../data/board.service';
@@ -6,6 +15,10 @@ import { TaskDetailService, type TaskDetail, type TaskStatus } from '../data/tas
 import { TaskService, type TaskImpact } from '../data/task.service';
 import { IMPACTS } from './new-task';
 import { BOARD_COLUMNS, moveTargets, type TargetColumn } from './board.model';
+import { NO_SOURCE, type RequestSource } from '../data/request-source';
+import { ChannelIcon } from '../shared/channel-icon';
+import { sourceSummary } from '../shared/source-labels';
+import { SourceFields } from './source-fields';
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
   todo: 'Da fare',
@@ -24,6 +37,7 @@ const COLUMN_LABELS = new Map(BOARD_COLUMNS.map((c) => [c.key, c.label]));
  */
 @Component({
   selector: 'app-task-detail-dialog',
+  imports: [ChannelIcon, SourceFields],
   templateUrl: './task-detail-dialog.html',
   styleUrl: './task-detail-dialog.css',
 })
@@ -57,6 +71,10 @@ export class TaskDetailDialog {
   protected readonly description = signal('');
   protected readonly dueDate = signal('');
   protected readonly impact = signal<TaskImpact>('medium');
+  /** The source being edited (issue #67), and whether its fields are open. */
+  protected readonly source = signal<RequestSource>(NO_SOURCE);
+  protected readonly editingSource = signal(false);
+  protected readonly summary = computed(() => sourceSummary(this.source()));
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -127,6 +145,8 @@ export class TaskDetailDialog {
           description: this.description(),
           dueDate: this.dueDate() === '' ? null : this.dueDate(),
           impact: this.impact(),
+          // Written only when changed: the four columns go together.
+          ...(sameSource(this.source(), detail.source) ? {} : { source: this.source() }),
         },
         detail.fromGithub,
       );
@@ -160,9 +180,22 @@ export class TaskDetailDialog {
       this.description.set(detail.description ?? '');
       this.dueDate.set(detail.dueDate ?? '');
       this.impact.set(detail.impact);
+      this.source.set(detail.source);
+      this.editingSource.set(false);
       this.state.set('ready');
     } catch {
       this.state.set('error');
     }
   }
+}
+
+/** Same source, ignoring spaces around the text and blank versus empty. */
+function sameSource(a: RequestSource, b: RequestSource): boolean {
+  const text = (value: string | null) => value?.trim() || null;
+  return (
+    a.channel === b.channel &&
+    text(a.person) === text(b.person) &&
+    (a.date || null) === (b.date || null) &&
+    text(a.note) === text(b.note)
+  );
 }

@@ -1,0 +1,121 @@
+:host {
+  display: block;
+  margin: -0.25rem 0 0.75rem;
+}
+
+.grouping-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.grouping-trigger--on {
+  border-color: var(--color-accent);
+  background: var(--color-nav-active);
+  color: var(--color-nav-active-text);
+  font-weight: 600;
+}
+
+.grouping-trigger__icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.grouping {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+}
+
+.grouping__legend {
+  padding: 0 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.grouping__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  padding: 0 0.375rem;
+  border-radius: 0.375rem;
+}
+
+.grouping__row--on {
+  background: var(--color-nav-active);
+  color: var(--color-nav-active-text);
+}
+
+.grouping__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.grouping__hint {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.grouping__position {
+  margin-inline-start: auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.grouping__move {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.grouping__move svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.grouping__move:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.grouping__note {
+  margin: 0.25rem 0.25rem 0;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

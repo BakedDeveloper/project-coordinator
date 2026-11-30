@@ -3,7 +3,11 @@ import { provideRouter } from '@angular/router';
 
 import { boardTask } from '../../testing/board-task.fixture';
 import type { BoardTask } from '../data/board.service';
-import { PreferencesService, type BoardColumnKey } from '../data/preferences.service';
+import {
+  PreferencesService,
+  type BoardColumnKey,
+  type ColumnGrouping,
+} from '../data/preferences.service';
 import { ProjectService } from '../data/project.service';
 import { TaskHasHoursError, TaskService } from '../data/task.service';
 import { TaskDetailService, type TaskDetail } from '../data/task-detail.service';
@@ -17,8 +21,8 @@ const NOW = new Date(2026, 10, 25, 9, 0);
 interface Preferences {
   loadBoardColumns: () => Promise<BoardColumnKey[] | null>;
   saveBoardColumns: (columns: readonly BoardColumnKey[]) => Promise<void>;
-  loadGroupedColumns?: () => Promise<BoardColumnKey[] | null>;
-  saveGroupedColumns?: (columns: readonly BoardColumnKey[]) => Promise<void>;
+  loadColumnGrouping?: () => Promise<ColumnGrouping | null>;
+  saveColumnGrouping?: (grouping: ColumnGrouping) => Promise<void>;
 }
 
 async function render(
@@ -44,8 +48,8 @@ async function render(
       {
         provide: PreferencesService,
         useValue: {
-          loadGroupedColumns: () => Promise.resolve(null),
-          saveGroupedColumns: () => Promise.resolve(),
+          loadColumnGrouping: () => Promise.resolve(null),
+          saveColumnGrouping: () => Promise.resolve(),
           ...preferences,
         },
       },
@@ -105,6 +109,7 @@ function detailOf(task: BoardTask): TaskDetail {
     blocks: [],
     waiting: [],
     hours: 0,
+    source: task.source,
   };
 }
 
@@ -304,34 +309,95 @@ describe('BoardColumns', () => {
     await fixture.whenStable();
     expect(beta.getAttribute('aria-expanded')).toBe('true');
     expect(column(element, 'done')).toEqual(['Fatto B', 'Fatto B2']);
-    expect(done.querySelector('.column__group')!.getAttribute('aria-pressed')).toBe('true');
+    expect(trigger(element, 'done').textContent).toContain('Progetto');
 
     const todo = element.querySelector('[data-column="todo"]')!;
     expect(todo.querySelector('.group')).toBeNull();
-    expect(todo.querySelector('.column__group')!.getAttribute('aria-pressed')).toBe('false');
+    expect(trigger(element, 'todo').textContent).toContain('Raggruppa');
   });
 
   it('groups a column on request and saves the choice', async () => {
-    const saveGroupedColumns = vi.fn(() => Promise.resolve());
+    const saveColumnGrouping = vi.fn(() => Promise.resolve());
     const { fixture, element } = await render(
       [boardTask({ id: 'a', title: 'A1', projectId: 'pa', projectName: 'Alfa' })],
       undefined,
       {
         loadBoardColumns: () => Promise.resolve(null),
         saveBoardColumns: () => Promise.resolve(),
-        loadGroupedColumns: () => Promise.resolve<BoardColumnKey[]>([]),
-        saveGroupedColumns,
+        loadColumnGrouping: () => Promise.resolve<ColumnGrouping>({}),
+        saveColumnGrouping,
       },
     );
 
-    const toggle = element.querySelector<HTMLButtonElement>('[data-column="todo"] .column__group')!;
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
-    toggle.click();
+    await openGrouping(fixture, element, 'todo');
+    expect(levelOptions(element, 'todo')).toEqual(['Progetto', 'Canale', 'Fonte specifica']);
+    level(element, 'todo', 'Progetto').click();
     await fixture.whenStable();
 
-    expect(saveGroupedColumns).toHaveBeenCalledWith(['todo']);
-    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(saveColumnGrouping).toHaveBeenCalledWith({ todo: ['project'] });
+    expect(trigger(element, 'todo').textContent).toContain('Progetto');
     expect(element.querySelector('[data-column="todo"] .group')?.textContent).toContain('Alfa');
+    // The groups start closed: no card until one is opened.
+    expect(element.querySelector('[data-column="todo"] .item')).toBeNull();
+  });
+
+  it('stacks the levels: project, then channel, then the cards', async () => {
+    const saveColumnGrouping = vi.fn(() => Promise.resolve());
+    const { fixture, element } = await render(
+      [
+        boardTask({
+          id: 'a',
+          title: 'Export CSV',
+          projectId: 'pa',
+          projectName: 'Alfa',
+          source: { channel: 'email', person: 'Alfredo', date: '2026-04-11', note: null },
+        }),
+        boardTask({ id: 'b', title: 'Senza', projectId: 'pa', projectName: 'Alfa' }),
+      ],
+      undefined,
+      {
+        loadBoardColumns: () => Promise.resolve(null),
+        saveBoardColumns: () => Promise.resolve(),
+        loadColumnGrouping: () => Promise.resolve<ColumnGrouping>({ todo: ['project'] }),
+        saveColumnGrouping,
+      },
+    );
+
+    await openGrouping(fixture, element, 'todo');
+    level(element, 'todo', 'Canale').click();
+    await fixture.whenStable();
+    expect(saveColumnGrouping).toHaveBeenCalledWith({ todo: ['project', 'channel'] });
+    expect(trigger(element, 'todo').textContent).toContain('Progetto › Canale');
+
+    const todo = element.querySelector('[data-column="todo"]')!;
+    todo.querySelector<HTMLButtonElement>('.group')!.click();
+    await fixture.whenStable();
+    expect(headers(todo)).toEqual(['Alfa 2 task', 'Email 1 task', 'Senza canale 1 task']);
+    expect(column(element, 'todo')).toEqual([]);
+
+    [...todo.querySelectorAll<HTMLButtonElement>('.group')][1].click();
+    await fixture.whenStable();
+    expect(column(element, 'todo')).toEqual(['Export CSV']);
+  });
+
+  it('puts a level first with its up button', async () => {
+    const saveColumnGrouping = vi.fn(() => Promise.resolve());
+    const { fixture, element } = await render([boardTask({ id: 'a', title: 'A1' })], undefined, {
+      loadBoardColumns: () => Promise.resolve(null),
+      saveBoardColumns: () => Promise.resolve(),
+      loadColumnGrouping: () => Promise.resolve<ColumnGrouping>({ todo: ['project', 'source'] }),
+      saveColumnGrouping,
+    });
+
+    await openGrouping(fixture, element, 'todo');
+    // The ticked levels come first, in their order.
+    expect(levelOptions(element, 'todo')).toEqual(['Progetto', 'Fonte specifica', 'Canale']);
+    const up = [...element.querySelectorAll<HTMLButtonElement>('.grouping__move')].find((b) =>
+      b.textContent?.includes('Sposta Fonte specifica su'),
+    )!;
+    up.click();
+    await fixture.whenStable();
+    expect(saveColumnGrouping).toHaveBeenCalledWith({ todo: ['source', 'project'] });
   });
 
   it('never groups on a project board', async () => {
@@ -346,8 +412,10 @@ describe('BoardColumns', () => {
     fixture.componentRef.setInput('showProject', false);
     await fixture.whenStable();
 
-    expect(element.querySelector('.column__group')).toBeNull();
+    // Fatto is grouped by project by default, which a project board does not offer.
     expect(element.querySelector('.group')).toBeNull();
+    await openGrouping(fixture, element, 'done');
+    expect(levelOptions(element, 'done')).toEqual(['Canale', 'Fonte specifica']);
   });
 
   it('offers no move to another column and no delete for a GitHub task, and says why', async () => {
@@ -563,3 +631,35 @@ describe('BoardColumns', () => {
     expect(element.querySelector('.detail__order')).toBeNull();
   });
 });
+
+function trigger(element: HTMLElement, key: string): HTMLButtonElement {
+  return element.querySelector<HTMLButtonElement>(`[data-column="${key}"] .grouping-trigger`)!;
+}
+
+async function openGrouping(
+  fixture: { whenStable: () => Promise<unknown> },
+  element: HTMLElement,
+  key: string,
+): Promise<void> {
+  trigger(element, key).click();
+  await fixture.whenStable();
+}
+
+function levelOptions(element: HTMLElement, key: string): string[] {
+  return [...element.querySelectorAll(`[data-column="${key}"] .grouping__option`)].map(
+    (o) => o.textContent?.trim() ?? '',
+  );
+}
+
+function level(element: HTMLElement, key: string, label: string): HTMLInputElement {
+  const option = [
+    ...element.querySelectorAll<HTMLLabelElement>(`[data-column="${key}"] .grouping__option`),
+  ].find((o) => o.textContent?.trim() === label)!;
+  return option.querySelector('input')!;
+}
+
+function headers(column: Element): string[] {
+  return [...column.querySelectorAll('.group')].map((g) =>
+    (g.textContent ?? '').replace(/\s+/g, ' ').trim(),
+  );
+}

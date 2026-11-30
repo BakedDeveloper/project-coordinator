@@ -34,15 +34,16 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - In Da fare, In corso e Bloccato si trascina una scheda **in alto o in basso** per cambiarne la priorità (issue #55); da tastiera, nel popup, i bottoni **Su** e **Giù**.
 - Il nuovo ordine si salva in `tasks.manual_rank` per le schede della colonna (1 = in alto). `v_priorities` mette prima i task ordinati a mano, nel loro ordine, poi gli altri con la regola automatica: l'app continua a leggere solo `priority_rank`.
 - **"Torna automatico"** nel popup toglie l'ordine a mano a un task.
-- Con la colonna raggruppata per progetto non si riordina. Fatto, Sospeso e Annullato non hanno priorità: lì non si riordina.
+- Con la colonna raggruppata non si riordina. Fatto, Sospeso e Annullato non hanno priorità: lì non si riordina.
 - Anche i task GitHub si riordinano: l'ordine è del coordinatore. Gli account dei progetti non scrivono mai `manual_rank`.
 
-### Raggruppare per progetto
+### Raggruppare le colonne
 
-- Ogni colonna della board condivisa ha il bottone **"Raggruppa per progetto"** (`aria-pressed`, issue #52). Raggruppata, la colonna mostra **una scheda per progetto** (badge e numero di task), chiusa: si apre con un clic o da tastiera e mostra i task di quel progetto.
-- Le schede seguono l'ordine della colonna: in Fatto prima il progetto con il task finito più di recente, nelle colonne aperte prima quello con la priorità più alta.
-- Di base è raggruppata solo **Fatto**; le altre colonne partono con le card una per una. La scelta si salva in `user_preferences.grouped_columns` e vale su ogni dispositivo; le schede aperte no.
-- Sulla board di un progetto non c'è niente da raggruppare: il bottone non compare.
+- Ogni colonna ha il bottone **"Raggruppa"** (issue #67, bozza del 28/11/2026), che dice i livelli in uso ("Progetto › Canale"). Apre un pannello con tre livelli da spuntare: **Progetto**, **Canale** e **Fonte specifica** (canale + data + chi, "Email del 11/04 · Alfredo"). I livelli **si sommano** nell'ordine scelto, che si cambia con Su e Giù. Esc chiude il pannello.
+- Raggruppata, la colonna mostra i gruppi uno dentro l'altro, ognuno con il numero di task; sono chiusi e si aprono con un clic o da tastiera. Il progetto è una scheda con il badge, canale e fonte sono intestazioni più leggere con l'icona del canale; ogni livello rientra un po'.
+- I gruppi seguono l'ordine della colonna: in Fatto prima quello con il task finito più di recente, nelle colonne aperte prima quello con la priorità più alta. I task senza canale o senza fonte vanno in fondo, in "Senza canale" e "Senza fonte". Due richieste sono la stessa fonte se hanno canale, giorno e persona uguali (maiuscole e spazi non contano).
+- Di base è raggruppata solo **Fatto**, per progetto. La scelta si salva in `user_preferences.column_grouping` e vale su ogni dispositivo; i gruppi aperti no.
+- Sulla board di un progetto il livello Progetto non c'è: restano Canale e Fonte specifica.
 
 ### Spostare i task
 
@@ -66,6 +67,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - L'app scrive solo questi campi: `origin = 'coordinator'`, le date e `last_changed_by = 'manual'` li mette il database. Dopo il salvataggio la board si rilegge.
 - Se il salvataggio non riesce, il modulo resta compilato e un messaggio lo dice.
 - I progetti lavorano questi task come gli altri (istruzione `manual_tasks` in `agent_instructions`).
+- In fondo, richiusa, la **fonte della richiesta** (facoltativa), con gli stessi campi del popup.
 
 ### Eliminare un task
 
@@ -78,6 +80,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 
 - Sulla board la scheda è **compatta** e tutte hanno la stessa altezza (issue #57): badge del progetto (solo sulla board condivisa), titolo su due righe al massimo, data ("scade 24 nov", in rosso "scaduto il 24 nov"; in Fatto "fatto il 24 nov") e piccole icone per "sblocca altri", "aspetta qualcuno", "domanda da fare" e "bloccato", con il testo per i lettori di schermo.
 - Stile scelto il 28/11/2026 dalle bozze (issue #66): scheda bianca con il **bordo nel colore del progetto** e il nome del progetto scritto nel suo colore, accanto al riquadro colorato con il logo o l'icona. Le tonalità del bordo e del nome vengono dal tema (`--project-*` in `src/styles.css`), così restano leggibili in chiaro e in scuro. I task bloccati hanno il bordo tratteggiato.
+- Nel piede, accanto alla data, **chi ha chiesto e come** ("Alfredo · Teams", con l'icona del canale), tagliato se lungo.
 - In alto a destra il **numero di priorità** (`#3`, da `priority_rank`), che si nasconde da Personalizzazione o dal menu "Colonne".
 - In Personalizzazione si può scegliere anche lo stile **Pulita**: bordo neutro, il colore solo nel riquadro del logo.
 - Tutta la scheda è un bottone: apre il **popup di dettaglio**. Il trascinamento resta sulla scheda.
@@ -88,6 +91,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - Una finestra `<dialog>` modale al centro, a tutto schermo sul telefono; Chiudi o Esc la chiudono e il focus torna alla scheda.
 - Mostra stato, checkpoint, attese aperte, blocchi (cosa aspetta e cosa blocca) e ore registrate.
 - **Si modificano** titolo, prossima azione, descrizione, scadenza e importanza, con "Salva": l'app scrive solo questi campi. Il titolo di un task GitHub non si cambia, e il popup dice perché.
+- **Fonte della richiesta** (issue #67, bozza B): una riga riassunto con l'icona del canale ("Alfredo via Teams · 12 nov") e la nota sotto, più il bottone **Modifica**; senza fonte, "Nessuna fonte indicata" e **Aggiungi la fonte**. Modifica apre i campi: canale (bottoni Email, Teams, Chiamata, Riunione, Di persona, Altro; un secondo clic lo toglie), chi l'ha chiesto (propone i nomi già usati), quando e nota. Le quattro colonne `source_*` si scrivono solo se la fonte è cambiata. Gli account dei progetti la compilano quando la sanno (istruzione `request_source`).
 - In fondo "Sposta in" (le colonne permesse) ed "Elimina", con le stesse regole di prima.
 
 ### Icona del progetto

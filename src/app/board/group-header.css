@@ -1,0 +1,62 @@
+:host {
+  display: block;
+  /* Each level under the first moves a step to the right. */
+  padding-inline-start: calc(var(--depth, 0) * 0.875rem);
+}
+
+/* A project group: a card with the badge, as before (issue #52). */
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Channel and specific source: a lighter heading, so the levels read apart. */
+.group:not(.group--project) {
+  border-color: transparent;
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.group:not(.group--project):hover {
+  background: var(--color-surface);
+}
+
+.group[aria-expanded='true'].group--project {
+  border-color: var(--color-accent);
+}
+
+.group--empty .group__label {
+  color: var(--color-text-secondary);
+}
+
+.group__chevron {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-text-secondary);
+}
+
+.group__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.group__count {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}

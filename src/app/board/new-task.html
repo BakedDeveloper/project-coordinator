@@ -115,6 +115,11 @@
       />
     </div>
 
+    <details class="new-task__source">
+      <summary class="new-task__source-summary">Fonte della richiesta (facoltativa)</summary>
+      <app-source-fields idPrefix="new-task-source" [(source)]="source" />
+    </details>
+
     @if (error(); as message) {
       <p class="new-task__error" role="alert">{{ message }}</p>
     }

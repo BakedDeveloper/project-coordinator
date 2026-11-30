@@ -1,4 +1,5 @@
 import type { BoardTask } from '../app/data/board.service';
+import { NO_SOURCE } from '../app/data/request-source';
 
 /** A board task for tests: an open task with neutral values, override what the test is about. */
 export function boardTask(overrides: Partial<BoardTask> = {}): BoardTask {
@@ -21,6 +22,7 @@ export function boardTask(overrides: Partial<BoardTask> = {}): BoardTask {
     waitingOn: null,
     fromGithub: false,
     manualRank: null,
+    source: NO_SOURCE,
     completedAt: null,
     ...overrides,
   };

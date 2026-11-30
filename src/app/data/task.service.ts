@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 
+import { sourceColumns, type RequestSource } from './request-source';
 import { SUPABASE } from './supabase.client';
 
 /** The statuses a task can be moved to on the board. */
@@ -19,6 +20,8 @@ export interface NewTask {
   nextAction: string | null;
   /** ISO date (`YYYY-MM-DD`). */
   dueDate: string | null;
+  /** Where the request came from; left out when Simone did not fill it in. */
+  source?: RequestSource;
 }
 
 /** The fields the detail popup edits. Only the ones present are written. */
@@ -29,6 +32,8 @@ export interface TaskEdit {
   /** ISO date (`YYYY-MM-DD`) or null. */
   dueDate?: string | null;
   impact?: TaskImpact;
+  /** The whole source: its four columns are written together. */
+  source?: RequestSource;
 }
 
 /** Raised when a task cannot be updated. It carries no database data. */
@@ -103,6 +108,10 @@ export class TaskService {
       description?: string | null;
       due_date?: string | null;
       impact?: TaskImpact;
+      source_channel?: RequestSource['channel'];
+      source_person?: string | null;
+      source_date?: string | null;
+      source_note?: string | null;
     } = {};
     if (edit.title !== undefined && !fromGithub) {
       const title = edit.title.trim();
@@ -122,6 +131,9 @@ export class TaskService {
     }
     if (edit.impact !== undefined) {
       changes.impact = edit.impact;
+    }
+    if (edit.source !== undefined) {
+      Object.assign(changes, sourceColumns(edit.source));
     }
     if (Object.keys(changes).length === 0) {
       return;
@@ -194,6 +206,7 @@ export class TaskService {
         impact: task.impact,
         next_action: emptyToNull(task.nextAction),
         due_date: task.dueDate,
+        ...(task.source ? sourceColumns(task.source) : {}),
       })
       .select('id')
       .single()

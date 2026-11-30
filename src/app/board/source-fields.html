@@ -1,0 +1,57 @@
+<div class="source-fields">
+  <div class="field">
+    <span class="field__label" [id]="idPrefix() + '-channel'">Canale</span>
+    <div class="channels" role="group" [attr.aria-labelledby]="idPrefix() + '-channel'">
+      @for (c of channels; track c.key) {
+        <button
+          type="button"
+          class="channel"
+          [attr.aria-pressed]="source().channel === c.key"
+          (click)="pickChannel(c.key)"
+        >
+          <app-channel-icon [channel]="c.key" />{{ c.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="source-fields__row">
+    <label class="field">
+      <span class="field__label">Chi l'ha chiesto</span>
+      <input
+        class="field__input"
+        type="text"
+        maxlength="120"
+        autocomplete="off"
+        [attr.list]="idPrefix() + '-people'"
+        [value]="source().person ?? ''"
+        (input)="set('person', $event)"
+      />
+      <datalist [id]="idPrefix() + '-people'">
+        @for (name of people(); track name) {
+          <option [value]="name"></option>
+        }
+      </datalist>
+    </label>
+    <label class="field">
+      <span class="field__label">Quando</span>
+      <input
+        class="field__input"
+        type="date"
+        [value]="source().date ?? ''"
+        (input)="set('date', $event)"
+      />
+    </label>
+  </div>
+
+  <label class="field">
+    <span class="field__label">Nota</span>
+    <input
+      class="field__input"
+      type="text"
+      maxlength="500"
+      [value]="source().note ?? ''"
+      (input)="set('note', $event)"
+    />
+  </label>
+</div>

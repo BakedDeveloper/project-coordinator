@@ -19,23 +19,31 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { NgTemplateOutlet } from '@angular/common';
+
 import { BoardCard } from './board-card';
 import { ColumnsMenu } from './columns-menu';
 import { DeleteDialog } from './delete-dialog';
+import { GroupHeader } from './group-header';
+import { GroupingMenu } from './grouping-menu';
 import { PausedProjectEntry } from './paused-project';
-import { ProjectGroup } from './project-group';
 import { TaskDetailDialog } from './task-detail-dialog';
 import type { BoardTask, PausedProject } from '../data/board.service';
 import { ProjectService } from '../data/project.service';
 import { LocalSettings } from '../shared/local-settings';
-import { PreferencesService } from '../data/preferences.service';
+import {
+  PreferencesService,
+  type ColumnGrouping,
+  type GroupLevel,
+} from '../data/preferences.service';
 import { TaskHasHoursError, TaskService } from '../data/task.service';
 import { CLOCK } from '../shared/clock';
 import {
+  availableLevels,
   BOARD_COLUMNS,
-  DEFAULT_GROUPED_COLUMNS,
+  DEFAULT_COLUMN_GROUPING,
   DEFAULT_VISIBLE_COLUMNS,
-  groupByProject,
+  groupTasks,
   moveTargets,
   REORDERABLE_COLUMNS,
   columnOf,
@@ -47,13 +55,6 @@ import {
   type TargetColumn,
   type TaskGroup,
 } from './board.model';
-
-/** A list inside a column: all its tasks, or the tasks of one project. */
-interface Section {
-  key: string;
-  group: TaskGroup | null;
-  tasks: BoardTask[];
-}
 
 /**
  * The board columns (docs/viste.md, "Colonne"), shared by the shared board and the
@@ -74,7 +75,9 @@ interface Section {
     DeleteDialog,
     PausedProjectEntry,
     ColumnsMenu,
-    ProjectGroup,
+    GroupHeader,
+    GroupingMenu,
+    NgTemplateOutlet,
   ],
   templateUrl: './board-columns.html',
   styleUrl: './board-columns.css',
@@ -101,10 +104,13 @@ export class BoardColumns {
   /** The columns to show, in board order. */
   protected readonly visible = signal<readonly ColumnKey[]>(DEFAULT_VISIBLE_COLUMNS);
 
-  /** The columns grouped by project (only on the shared board). */
-  protected readonly grouped = signal<readonly ColumnKey[]>(DEFAULT_GROUPED_COLUMNS);
+  /** How each column is grouped: the levels in order (issue #67). */
+  private readonly grouping = signal<ColumnGrouping>(DEFAULT_COLUMN_GROUPING);
 
-  /** The open project cards of the grouped columns, as `column:project`. Closed by default. */
+  /** The levels this board offers: by project only where cards of several projects meet. */
+  protected readonly availableLevels = computed(() => availableLevels(this.showProject()));
+
+  /** The open groups of the grouped columns, as `column:group key`. Closed by default. */
   private readonly expanded = signal<ReadonlySet<string>>(new Set());
 
   /** The column chosen on a phone, where only one fits. */
@@ -175,53 +181,60 @@ export class BoardColumns {
       // No saved choice can be read: the default columns stay.
       () => undefined,
     );
-    this.preferences.loadGroupedColumns().then(
+    this.preferences.loadColumnGrouping().then(
       (saved) => {
         if (saved !== null) {
-          this.grouped.set(saved);
+          this.grouping.set(saved);
         }
       },
       () => undefined,
     );
   }
 
-  protected isGrouped(key: ColumnKey): boolean {
-    return this.grouped().includes(key);
+  /** The levels a column is grouped by, among those this board offers. */
+  protected levelsOf(key: ColumnKey): GroupLevel[] {
+    const available = this.availableLevels();
+    return (this.grouping()[key] ?? []).filter((level) => available.includes(level));
   }
 
-  protected toggleGrouped(key: ColumnKey): void {
-    const next = BOARD_COLUMNS.map((c) => c.key).filter((k) =>
-      k === key ? !this.isGrouped(key) : this.isGrouped(k),
-    );
-    this.grouped.set(next);
-    this.preferences.saveGroupedColumns(next).then(
+  protected isGrouped(key: ColumnKey): boolean {
+    return this.levelsOf(key).length > 0;
+  }
+
+  protected setLevels(key: ColumnKey, levels: GroupLevel[]): void {
+    const next: ColumnGrouping = { ...this.grouping(), [key]: levels };
+    if (levels.length === 0) {
+      delete next[key];
+    }
+    this.grouping.set(next);
+    this.preferences.saveColumnGrouping(next).then(
       () => this.error.set(null),
       () => this.error.set('Non sono riuscito a salvare il raggruppamento. Riprova.'),
     );
   }
 
-  /**
-   * The lists of a column: when it is grouped (only on the shared board, where cards of
-   * several projects meet) one card per project, closed until Simone opens it; else a single
-   * list.
-   */
-  protected sections(column: BoardColumn): Section[] {
-    if (!this.showProject() || !this.isGrouped(column.key)) {
-      return [{ key: column.key, group: null, tasks: column.tasks }];
+  /** The groups of every grouped column, closed until Simone opens them. */
+  private readonly groups = computed(() => {
+    const groups = new Map<ColumnKey, TaskGroup[]>();
+    for (const column of this.displayed()) {
+      const levels = this.levelsOf(column.key);
+      if (levels.length > 0) {
+        groups.set(column.key, groupTasks(column.tasks, levels));
+      }
     }
-    return groupByProject(column.tasks).map((group) => ({
-      key: group.projectId,
-      group,
-      tasks: group.tasks,
-    }));
+    return groups;
+  });
+
+  protected groupsOf(column: BoardColumn): TaskGroup[] {
+    return this.groups().get(column.key) ?? [];
   }
 
-  protected isExpanded(column: ColumnKey, projectId: string): boolean {
-    return this.expanded().has(`${column}:${projectId}`);
+  protected isExpanded(column: ColumnKey, groupKey: string): boolean {
+    return this.expanded().has(`${column}:${groupKey}`);
   }
 
-  protected toggleExpanded(column: ColumnKey, projectId: string): void {
-    const key = `${column}:${projectId}`;
+  protected toggleExpanded(column: ColumnKey, groupKey: string): void {
+    const key = `${column}:${groupKey}`;
     this.expanded.update((open) => {
       const next = new Set(open);
       if (!next.delete(key)) {
@@ -264,10 +277,7 @@ export class BoardColumns {
 
   /** Cards are put in order by hand in the columns with a priority, when not grouped. */
   protected canReorder(column: BoardColumn): boolean {
-    return (
-      REORDERABLE_COLUMNS.includes(column.key) &&
-      !(this.showProject() && this.isGrouped(column.key))
-    );
+    return REORDERABLE_COLUMNS.includes(column.key) && !this.isGrouped(column.key);
   }
 
   /** A card may enter its own column (to go back) or one of its targets. */
