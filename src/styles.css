@@ -55,6 +55,11 @@
   --color-status-blocked: #b42328;
   --color-status-on-hold: #1c656d;
 
+  /* Open questions of the close notes (issue #68): amber label and box. */
+  --color-warning-text: #855800;
+  --color-warning-surface: #fff2d6;
+  --color-warning-border: #e6c98a;
+
   /* Horizontal lines of the project views: today and the checkpoints. */
   --color-line-today: #6b3fa0;
   --color-line-checkpoint: #b42328;
@@ -97,6 +102,10 @@
     --color-status-blocked: #ff8a8e;
     --color-status-on-hold: #6cc9d2;
 
+    --color-warning-text: #f5c26b;
+    --color-warning-surface: #3a3122;
+    --color-warning-border: #6b5528;
+
     --color-line-today: #c4a5ff;
     --color-line-checkpoint: #ff8a8e;
 
@@ -134,6 +143,10 @@
   --color-status-todo: #8aabf7;
   --color-status-blocked: #ff8a8e;
   --color-status-on-hold: #6cc9d2;
+
+  --color-warning-text: #f5c26b;
+  --color-warning-surface: #3a3122;
+  --color-warning-border: #6b5528;
 
   --color-line-today: #c4a5ff;
   --color-line-checkpoint: #ff8a8e;

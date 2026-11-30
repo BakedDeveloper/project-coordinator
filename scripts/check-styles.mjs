@@ -101,6 +101,10 @@ const PAIRS = [
   ['--color-text', '--color-nav-active'],
   ['--color-text-secondary', '--color-nav-active'],
   ['--color-nav-active-text', '--color-surface'],
+  // Close notes: open questions on the card and in the popup (issue #68).
+  ['--color-warning-text', '--color-warning-surface'],
+  ['--color-warning-text', '--color-surface'],
+  ['--color-text', '--color-warning-surface'],
 ];
 
 for (const [name, tokens] of [

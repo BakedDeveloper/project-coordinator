@@ -16,6 +16,14 @@ import { TaskService, type TaskImpact } from '../data/task.service';
 import { IMPACTS } from './new-task';
 import { BOARD_COLUMNS, moveTargets, type TargetColumn } from './board.model';
 import { NO_SOURCE, type RequestSource } from '../data/request-source';
+import {
+  NO_CLOSE_NOTES,
+  hasCloseNotes,
+  openQuestionLines,
+  sameCloseNotes,
+  type CloseNotes,
+} from '../data/close-notes';
+import { LucideCircleQuestionMark } from '@lucide/angular';
 import { ChannelIcon } from '../shared/channel-icon';
 import { sourceSummary } from '../shared/source-labels';
 import { SourceFields } from './source-fields';
@@ -37,7 +45,7 @@ const COLUMN_LABELS = new Map(BOARD_COLUMNS.map((c) => [c.key, c.label]));
  */
 @Component({
   selector: 'app-task-detail-dialog',
-  imports: [ChannelIcon, SourceFields],
+  imports: [ChannelIcon, SourceFields, LucideCircleQuestionMark],
   templateUrl: './task-detail-dialog.html',
   styleUrl: './task-detail-dialog.css',
 })
@@ -75,6 +83,11 @@ export class TaskDetailDialog {
   protected readonly source = signal<RequestSource>(NO_SOURCE);
   protected readonly editingSource = signal(false);
   protected readonly summary = computed(() => sourceSummary(this.source()));
+  /** The close notes of a done task (issue #68), and whether their fields are open. */
+  protected readonly notes = signal<CloseNotes>(NO_CLOSE_NOTES);
+  protected readonly editingNotes = signal(false);
+  protected readonly hasNotes = computed(() => hasCloseNotes(this.notes()));
+  protected readonly questionLines = computed(() => openQuestionLines(this.notes().openQuestions));
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -120,6 +133,11 @@ export class TaskDetailDialog {
       : moveTargets(task).map((key) => ({ key, label: COLUMN_LABELS.get(key) ?? key }));
   }
 
+  protected setNote(field: keyof CloseNotes, event: Event): void {
+    const text = this.value(event);
+    this.notes.update((notes) => ({ ...notes, [field]: text }));
+  }
+
   protected value(event: Event): string {
     return (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value;
   }
@@ -147,6 +165,7 @@ export class TaskDetailDialog {
           impact: this.impact(),
           // Written only when changed: the four columns go together.
           ...(sameSource(this.source(), detail.source) ? {} : { source: this.source() }),
+          ...(sameCloseNotes(this.notes(), detail.closeNotes) ? {} : { closeNotes: this.notes() }),
         },
         detail.fromGithub,
       );
@@ -182,6 +201,8 @@ export class TaskDetailDialog {
       this.impact.set(detail.impact);
       this.source.set(detail.source);
       this.editingSource.set(false);
+      this.notes.set(detail.closeNotes);
+      this.editingNotes.set(false);
       this.state.set('ready');
     } catch {
       this.state.set('error');

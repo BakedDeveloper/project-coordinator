@@ -136,6 +136,71 @@
 }
 
 /* Source of the request (issue #67, sketch B): one summary line, fields on "Modifica". */
+/* Close notes of a done task (issue #68, sketch A): three boxes, open questions in amber. */
+.notes {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.notes__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.notes__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.notes__box {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+}
+
+.notes__box--questions {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-surface);
+}
+
+.notes__label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.notes__box--questions .notes__label {
+  color: var(--color-warning-text);
+}
+
+.notes__icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.notes__text,
+.notes__list {
+  margin: 0;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.notes__list {
+  padding-left: 1.25rem;
+}
+
 .source {
   display: grid;
   gap: 0.5rem;

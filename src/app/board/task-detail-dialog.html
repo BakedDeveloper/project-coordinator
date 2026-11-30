@@ -34,6 +34,81 @@
               </p>
             }
 
+            @if (d.status === 'done') {
+              <section class="notes" aria-labelledby="detail-notes">
+                <div class="notes__head">
+                  <h3 class="notes__title" id="detail-notes">Note di chiusura</h3>
+                  @if (!editingNotes()) {
+                    <button type="button" class="source__edit" (click)="editingNotes.set(true)">
+                      {{ hasNotes() ? 'Modifica' : 'Aggiungi le note' }}
+                    </button>
+                  }
+                </div>
+                @if (editingNotes()) {
+                  <label class="field">
+                    <span class="field__label">Richiesta</span>
+                    <textarea
+                      class="field__input"
+                      rows="2"
+                      maxlength="4000"
+                      [value]="notes().request ?? ''"
+                      (input)="setNote('request', $event)"
+                    ></textarea>
+                  </label>
+                  <label class="field">
+                    <span class="field__label">Soluzione</span>
+                    <textarea
+                      class="field__input"
+                      rows="3"
+                      maxlength="4000"
+                      [value]="notes().solution ?? ''"
+                      (input)="setNote('solution', $event)"
+                    ></textarea>
+                  </label>
+                  <label class="field">
+                    <span class="field__label">Domande aperte</span>
+                    <textarea
+                      class="field__input"
+                      rows="3"
+                      maxlength="4000"
+                      aria-describedby="detail-questions-hint"
+                      [value]="notes().openQuestions ?? ''"
+                      (input)="setNote('openQuestions', $event)"
+                    ></textarea>
+                  </label>
+                  <p class="field__hint" id="detail-questions-hint">Una domanda per riga.</p>
+                } @else if (hasNotes()) {
+                  @if (notes().request?.trim(); as request) {
+                    <div class="notes__box">
+                      <h4 class="notes__label">Richiesta</h4>
+                      <p class="notes__text">{{ request }}</p>
+                    </div>
+                  }
+                  @if (notes().solution?.trim(); as solution) {
+                    <div class="notes__box">
+                      <h4 class="notes__label">Soluzione</h4>
+                      <p class="notes__text">{{ solution }}</p>
+                    </div>
+                  }
+                  @if (questionLines().length > 0) {
+                    <div class="notes__box notes__box--questions">
+                      <h4 class="notes__label">
+                        <svg lucideCircleQuestionMark class="notes__icon" aria-hidden="true"></svg>
+                        Domande aperte
+                      </h4>
+                      <ul class="notes__list">
+                        @for (q of questionLines(); track $index) {
+                          <li>{{ q }}</li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                } @else {
+                  <p class="field__hint">Nessuna nota.</p>
+                }
+              </section>
+            }
+
             <label class="field">
               <span class="field__label">Prossima azione</span>
               <input

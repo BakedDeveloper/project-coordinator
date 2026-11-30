@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 
+import { readCloseNotes, type CloseNotes } from './close-notes';
 import { readSource, type RequestSource } from './request-source';
 import { SUPABASE } from './supabase.client';
 import type { TaskImpact } from './task.service';
@@ -44,6 +45,8 @@ export interface TaskDetail {
   hours: number;
   /** Where the request came from (issue #67). */
   source: RequestSource;
+  /** The close notes (issue #68). */
+  closeNotes: CloseNotes;
 }
 
 /** Raised when the details cannot be read. It carries no database data. */
@@ -57,7 +60,7 @@ export class TaskDetailUnavailableError extends Error {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const DETAIL_COLUMNS =
-  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name, source_channel, source_person, source_date, source_note';
+  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions';
 
 /** Reads the details of one task for the popup. Read only; writes go through TaskService. */
 @Injectable({ providedIn: 'root' })
@@ -172,6 +175,7 @@ export class TaskDetailService {
       })),
       hours: hours.data.reduce((sum, h) => sum + Number(h.hours), 0),
       source: readSource(row),
+      closeNotes: readCloseNotes(row),
     };
   }
 

@@ -79,6 +79,19 @@ export interface ProjectOption {
   name: string;
 }
 
+/** The task was closed on the same local day as `now` ("Solo chiusi oggi", issue #68). */
+export function closedToday(task: BoardTask, now: Date): boolean {
+  if (task.completedAt === null) {
+    return false;
+  }
+  const done = new Date(task.completedAt);
+  return (
+    done.getFullYear() === now.getFullYear() &&
+    done.getMonth() === now.getMonth() &&
+    done.getDate() === now.getDate()
+  );
+}
+
 /** Start of the first day shown in Fatto, local time. */
 export function doneSince(now: Date): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() - (DONE_DAYS - 1));

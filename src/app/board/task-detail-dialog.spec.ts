@@ -31,6 +31,7 @@ const DETAIL: TaskDetail = {
     date: '2026-11-12',
     note: 'nella call del 12',
   },
+  closeNotes: { request: null, solution: null, openQuestions: null },
 };
 
 async function render(
@@ -305,5 +306,92 @@ describe('TaskDetailDialog', () => {
       'Non sono riuscito a salvare',
     );
     expect(field('Prossima azione').value).toBe('Telefonare');
+  });
+});
+
+describe('TaskDetailDialog close notes (issue #68)', () => {
+  const doneTask = boardTask({
+    id: 't1',
+    status: 'done',
+    priorityRank: null,
+    completedAt: '2026-11-27T10:00:00Z',
+  });
+  const NOTES = {
+    request: 'Scaricare i viaggi del mese',
+    solution: 'Bottone "Esporta CSV"',
+    openQuestions: 'Servono gli annullati?\nVa bene il limite di 5.000 righe?',
+  };
+
+  it('shows request, solution and open questions in three boxes on a done task', async () => {
+    const { element } = await render(doneTask, {
+      ...DETAIL,
+      status: 'done',
+      closeNotes: NOTES,
+    });
+
+    const boxes = [...element.querySelectorAll('.notes__box')];
+    expect(boxes.map((b) => b.querySelector('.notes__label')?.textContent?.trim())).toEqual([
+      'Richiesta',
+      'Soluzione',
+      'Domande aperte',
+    ]);
+    expect(boxes[1].querySelector('.notes__text')?.textContent).toBe('Bottone "Esporta CSV"');
+    expect(boxes[2].classList).toContain('notes__box--questions');
+    expect([...boxes[2].querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+      'Servono gli annullati?',
+      'Va bene il limite di 5.000 righe?',
+    ]);
+    expect(element.querySelector('.notes .source__edit')?.textContent?.trim()).toBe('Modifica');
+  });
+
+  it('leaves out an empty box, and has no notes on a task not done', async () => {
+    const first = await render(doneTask, {
+      ...DETAIL,
+      status: 'done',
+      closeNotes: { request: null, solution: 'Fatto', openQuestions: null },
+    });
+    expect(first.element.querySelectorAll('.notes__box')).toHaveLength(1);
+    TestBed.resetTestingModule();
+
+    const open = await render(boardTask({ id: 't1' }));
+    expect(open.element.querySelector('.notes')).toBeNull();
+  });
+
+  it('edits the notes with Modifica and saves the three together', async () => {
+    const { fixture, element, update, type, save } = await render(doneTask, {
+      ...DETAIL,
+      status: 'done',
+      closeNotes: { request: null, solution: null, openQuestions: null },
+    });
+
+    const add = element.querySelector<HTMLButtonElement>('.notes .source__edit')!;
+    expect(add.textContent?.trim()).toBe('Aggiungi le note');
+    add.click();
+    await fixture.whenStable();
+    type('Richiesta', 'Export CSV');
+    type('Domande aperte', 'Prima?\n\nSeconda?');
+    await save();
+
+    expect(update).toHaveBeenCalledWith(
+      't1',
+      expect.objectContaining({
+        closeNotes: { request: 'Export CSV', solution: null, openQuestions: 'Prima?\n\nSeconda?' },
+      }),
+      false,
+    );
+  });
+
+  it('does not write the notes when they did not change', async () => {
+    const { update, save } = await render(doneTask, {
+      ...DETAIL,
+      status: 'done',
+      closeNotes: NOTES,
+    });
+    await save();
+    expect(update).toHaveBeenCalledWith(
+      't1',
+      expect.not.objectContaining({ closeNotes: expect.anything() }),
+      false,
+    );
   });
 });

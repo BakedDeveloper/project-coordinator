@@ -5,6 +5,7 @@ import {
   DEFAULT_VISIBLE_COLUMNS,
   availableLevels,
   buildColumns,
+  closedToday,
   columnOf,
   doneSince,
   groupTasks,
@@ -388,5 +389,18 @@ describe('board model', () => {
     );
     const ordered = withOrder(columns, 'todo', ['b', 'a']);
     expect(columnIds(ordered)).toMatchObject({ todo: ['b', 'a'], in_progress: ['p'] });
+  });
+});
+
+describe('closedToday (issue #68)', () => {
+  const now = new Date(2026, 10, 25, 9, 0);
+  it('is true only for a task closed on the same local day', () => {
+    expect(
+      closedToday(boardTask({ completedAt: new Date(2026, 10, 25, 0, 5).toISOString() }), now),
+    ).toBe(true);
+    expect(
+      closedToday(boardTask({ completedAt: new Date(2026, 10, 24, 23, 55).toISOString() }), now),
+    ).toBe(false);
+    expect(closedToday(boardTask({ completedAt: null }), now)).toBe(false);
   });
 });

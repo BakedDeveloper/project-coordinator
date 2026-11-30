@@ -45,6 +45,11 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - Di base è raggruppata solo **Fatto**, per progetto. La scelta si salva in `user_preferences.column_grouping` e vale su ogni dispositivo; i gruppi aperti no.
 - Sulla board di un progetto il livello Progetto non c'è: restano Canale e Fonte specifica.
 
+### Solo chiusi oggi
+
+- In cima a **Fatto**, accanto a "Raggruppa", il bottone **"Solo chiusi oggi"** (issue #68, bozza del 30/11/2026). Acceso, Fatto mostra solo i task con `completed_at` nella giornata di oggi (ora locale) e il contatore diventa "2 di 5 task"; se oggi non è stato chiuso niente, "Nessun task chiuso oggi.". Spento, restano gli ultimi 14 giorni.
+- La scelta si salva in `user_preferences.done_today_only`, come le altre della board.
+
 ### Spostare i task
 
 - Si cambia stato trascinando una card fra Da fare, In corso, Sospeso, Fatto e Annullato (`@angular/cdk`), oppure con il bottone **"Sposta in…"** della card, che funziona da tastiera e su telefono. Il menu offre anche le colonne nascoste.
@@ -80,6 +85,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 
 - Sulla board la scheda è **compatta** e tutte hanno la stessa altezza (issue #57): badge del progetto (solo sulla board condivisa), titolo su due righe al massimo, data ("scade 24 nov", in rosso "scaduto il 24 nov"; in Fatto "fatto il 24 nov") e piccole icone per "sblocca altri", "aspetta qualcuno", "domanda da fare" e "bloccato", con il testo per i lettori di schermo.
 - Stile scelto il 28/11/2026 dalle bozze (issue #66): scheda bianca con il **bordo nel colore del progetto** e il nome del progetto scritto nel suo colore, accanto al riquadro colorato con il logo o l'icona. Le tonalità del bordo e del nome vengono dal tema (`--project-*` in `src/styles.css`), così restano leggibili in chiaro e in scuro. I task bloccati hanno il bordo tratteggiato.
+- Sui task fatti, a destra nel piede, le **note di chiusura** (issue #68): "2 domande aperte" in ambra quando ce ne sono (una per riga), altrimenti una piccola icona "note" se le note esistono; senza note niente.
 - Nel piede, accanto alla data, **chi ha chiesto e come** ("Alfredo · Teams", con l'icona del canale), tagliato se lungo.
 - In alto a destra il **numero di priorità** (`#3`, da `priority_rank`), che si nasconde da Personalizzazione o dal menu "Colonne".
 - In Personalizzazione si può scegliere anche lo stile **Pulita**: bordo neutro, il colore solo nel riquadro del logo.
@@ -92,6 +98,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - Mostra stato, checkpoint, attese aperte, blocchi (cosa aspetta e cosa blocca) e ore registrate.
 - **Si modificano** titolo, prossima azione, descrizione, scadenza e importanza, con "Salva": l'app scrive solo questi campi. Il titolo di un task GitHub non si cambia, e il popup dice perché.
 - **Fonte della richiesta** (issue #67, bozza B): una riga riassunto con l'icona del canale ("Alfredo via Teams · 12 nov") e la nota sotto, più il bottone **Modifica**; senza fonte, "Nessuna fonte indicata" e **Aggiungi la fonte**. Modifica apre i campi: canale (bottoni Email, Teams, Chiamata, Riunione, Di persona, Altro; un secondo clic lo toglie), chi l'ha chiesto (propone i nomi già usati), quando e nota. Le quattro colonne `source_*` si scrivono solo se la fonte è cambiata. Gli account dei progetti la compilano quando la sanno (istruzione `request_source`).
+- **Note di chiusura** (issue #68, bozza A), solo sui task fatti, sotto il titolo: tre riquadri sempre nello stesso ordine, **Richiesta**, **Soluzione** e **Domande aperte** (in ambra, una domanda per riga, come elenco). Un riquadro vuoto non compare; senza note, "Nessuna nota." e **Aggiungi le note**. **Modifica** apre tre campi di testo; le colonne `close_request`, `close_solution` e `close_open_questions` si scrivono insieme e solo se cambiate, con le righe vuote tolte. Gli account dei progetti le compilano quando chiudono un task (istruzione `close_notes`).
 - In fondo "Sposta in" (le colonne permesse) ed "Elimina", con le stesse regole di prima.
 
 ### Icona del progetto

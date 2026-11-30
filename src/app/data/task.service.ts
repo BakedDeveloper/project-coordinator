@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 
+import { closeNotesColumns, type CloseNotes } from './close-notes';
 import { sourceColumns, type RequestSource } from './request-source';
 import { SUPABASE } from './supabase.client';
 
@@ -34,6 +35,8 @@ export interface TaskEdit {
   impact?: TaskImpact;
   /** The whole source: its four columns are written together. */
   source?: RequestSource;
+  /** The close notes (issue #68): the three columns are written together. */
+  closeNotes?: CloseNotes;
 }
 
 /** Raised when a task cannot be updated. It carries no database data. */
@@ -112,6 +115,9 @@ export class TaskService {
       source_person?: string | null;
       source_date?: string | null;
       source_note?: string | null;
+      close_request?: string | null;
+      close_solution?: string | null;
+      close_open_questions?: string | null;
     } = {};
     if (edit.title !== undefined && !fromGithub) {
       const title = edit.title.trim();
@@ -134,6 +140,9 @@ export class TaskService {
     }
     if (edit.source !== undefined) {
       Object.assign(changes, sourceColumns(edit.source));
+    }
+    if (edit.closeNotes !== undefined) {
+      Object.assign(changes, closeNotesColumns(edit.closeNotes));
     }
     if (Object.keys(changes).length === 0) {
       return;

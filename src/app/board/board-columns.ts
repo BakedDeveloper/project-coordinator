@@ -38,9 +38,12 @@ import {
 } from '../data/preferences.service';
 import { TaskHasHoursError, TaskService } from '../data/task.service';
 import { CLOCK } from '../shared/clock';
+import { LucideCheck } from '@lucide/angular';
+
 import {
   availableLevels,
   BOARD_COLUMNS,
+  closedToday,
   DEFAULT_COLUMN_GROUPING,
   DEFAULT_VISIBLE_COLUMNS,
   groupTasks,
@@ -78,6 +81,7 @@ import {
     GroupHeader,
     GroupingMenu,
     NgTemplateOutlet,
+    LucideCheck,
   ],
   templateUrl: './board-columns.html',
   styleUrl: './board-columns.css',
@@ -109,6 +113,9 @@ export class BoardColumns {
 
   /** The levels this board offers: by project only where cards of several projects meet. */
   protected readonly availableLevels = computed(() => availableLevels(this.showProject()));
+
+  /** Fatto shows only the tasks closed today (issue #68). Saved with the preferences. */
+  protected readonly doneTodayOnly = signal(false);
 
   /** The open groups of the grouped columns, as `column:group key`. Closed by default. */
   private readonly expanded = signal<ReadonlySet<string>>(new Set());
@@ -166,10 +173,24 @@ export class BoardColumns {
       : columns.map((c) => ({ ...c, tasks: c.tasks.filter((t) => !removed.has(t.id)) }));
   });
 
-  /** The columns on screen: the visible ones, with the moves being written. */
-  protected readonly displayed = computed(() =>
-    this.shown().filter((column) => this.visible().includes(column.key)),
-  );
+  /**
+   * The columns on screen: the visible ones, with the moves being written. `total` counts the
+   * tasks before the "Solo chiusi oggi" filter, for "2 di 5 task".
+   */
+  protected readonly displayed = computed(() => {
+    const todayOnly = this.doneTodayOnly();
+    const now = this.clock();
+    return this.shown()
+      .filter((column) => this.visible().includes(column.key))
+      .map((column) => ({
+        ...column,
+        total: column.tasks.length,
+        tasks:
+          todayOnly && column.key === 'done'
+            ? column.tasks.filter((task) => closedToday(task, now))
+            : column.tasks,
+      }));
+  });
 
   constructor() {
     this.preferences.loadBoardColumns().then(
@@ -188,6 +209,19 @@ export class BoardColumns {
         }
       },
       () => undefined,
+    );
+    this.preferences.loadDoneTodayOnly().then(
+      (saved) => this.doneTodayOnly.set(saved),
+      () => undefined,
+    );
+  }
+
+  protected toggleDoneToday(): void {
+    const next = !this.doneTodayOnly();
+    this.doneTodayOnly.set(next);
+    this.preferences.saveDoneTodayOnly(next).then(
+      () => this.error.set(null),
+      () => this.error.set('Non sono riuscito a salvare il filtro di Fatto. Riprova.'),
     );
   }
 

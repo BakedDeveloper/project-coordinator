@@ -1,5 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import {
+  LucideCircleQuestionMark,
+  LucideFileText,
   LucideHourglass,
   LucideKeyRound,
   LucideLock,
@@ -13,6 +15,7 @@ import {
   toIsoDate,
 } from '../all-projects/all-projects.model';
 import type { BoardTask } from '../data/board.service';
+import { hasCloseNotes, openQuestionLines } from '../data/close-notes';
 import { ChannelIcon } from '../shared/channel-icon';
 import { ProjectBadge } from '../shared/project-badge';
 import { sourceShort } from '../shared/source-labels';
@@ -27,6 +30,8 @@ import { sourceShort } from '../shared/source-labels';
   imports: [
     ProjectBadge,
     ChannelIcon,
+    LucideCircleQuestionMark,
+    LucideFileText,
     LucideHourglass,
     LucideKeyRound,
     LucideLock,
@@ -65,4 +70,10 @@ export class BoardCard {
   });
   /** Who asked and how, "Alfredo · Teams" (issue #67); null without a source. */
   protected readonly source = computed(() => sourceShort(this.task().source));
+  /** Open questions of the close notes (issue #68), one per line. */
+  protected readonly openQuestions = computed(
+    () => openQuestionLines(this.task().closeNotes.openQuestions).length,
+  );
+  /** The task has close notes: a small "note" mark when no question is open. */
+  protected readonly hasNotes = computed(() => hasCloseNotes(this.task().closeNotes));
 }

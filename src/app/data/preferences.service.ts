@@ -148,6 +148,34 @@ export class PreferencesService {
       throw new PreferencesUnavailableError();
     }
   }
+
+  /** Whether Fatto shows only the tasks closed today (issue #68); false when never chosen. */
+  async loadDoneTodayOnly(): Promise<boolean> {
+    let result;
+    try {
+      result = await this.supabase.from('user_preferences').select('done_today_only').maybeSingle();
+    } catch {
+      throw new PreferencesUnavailableError();
+    }
+    if (result.error) {
+      throw new PreferencesUnavailableError();
+    }
+    return result.data?.done_today_only ?? false;
+  }
+
+  async saveDoneTodayOnly(value: boolean): Promise<void> {
+    let result;
+    try {
+      result = await this.supabase
+        .from('user_preferences')
+        .upsert({ done_today_only: value }, { onConflict: 'user_id' });
+    } catch {
+      throw new PreferencesUnavailableError();
+    }
+    if (result.error) {
+      throw new PreferencesUnavailableError();
+    }
+  }
 }
 
 /** A grouping level of a board column (issue #67). `source`: channel + date + person. */

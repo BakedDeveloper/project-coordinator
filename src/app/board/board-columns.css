@@ -80,6 +80,47 @@
   font-size: 1rem;
 }
 
+/* "Solo chiusi oggi" and "Raggruppa" side by side (issue #68). */
+.column__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin: -0.25rem 0 0.75rem;
+}
+
+.column__tools app-grouping-menu {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.done-today {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.done-today[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-nav-active);
+  color: var(--color-nav-active-text);
+  font-weight: 600;
+}
+
+.done-today__icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
 .column__count {
   color: var(--color-text-secondary);
   font-size: 0.875rem;

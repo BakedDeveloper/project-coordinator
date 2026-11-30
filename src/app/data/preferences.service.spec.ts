@@ -122,6 +122,30 @@ describe('PreferencesService', () => {
     });
   });
 
+  describe('done today only (issue #68)', () => {
+    it('reads done_today_only, false when no row exists', async () => {
+      const { service, select } = setup({ data: { done_today_only: true }, error: null });
+      await expect(service.loadDoneTodayOnly()).resolves.toBe(true);
+      expect(select).toHaveBeenCalledWith('done_today_only');
+
+      TestBed.resetTestingModule();
+      await expect(setup({ data: null, error: null }).service.loadDoneTodayOnly()).resolves.toBe(
+        false,
+      );
+    });
+
+    it('upserts only done_today_only and fails without details', async () => {
+      const { service, upsert } = setup({ error: null });
+      await service.saveDoneTodayOnly(true);
+      expect(upsert).toHaveBeenCalledWith({ done_today_only: true }, { onConflict: 'user_id' });
+
+      TestBed.resetTestingModule();
+      await expect(
+        setup({ error: { message: 'x' } }).service.saveDoneTodayOnly(false),
+      ).rejects.toBeInstanceOf(PreferencesUnavailableError);
+    });
+  });
+
   describe('column grouping (issue #67)', () => {
     it('reads the levels of each column in their order; an empty choice stays empty', async () => {
       const { service, select } = setup({
