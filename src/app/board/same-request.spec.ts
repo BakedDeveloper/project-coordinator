@@ -15,6 +15,7 @@ const SUMMARY: RequestSummary = {
   channel: 'email',
   person: 'Alfredo',
   date: '2026-11-12',
+  lastPosition: null,
   counts: {
     total: 3,
     done: 1,
@@ -29,6 +30,7 @@ const SUMMARY: RequestSummary = {
 
 const task = (t: Partial<RequestTask>): RequestTask => ({
   id: 'x',
+  position: null,
   title: 'Task',
   group: 'ready',
   hasOpenQuestions: false,
@@ -118,6 +120,31 @@ describe('SameRequest (issue #88, idea 4)', () => {
     expect(section.querySelector('a')!.getAttribute('href')).toBe(
       '/progetti/p1?vista=richieste&richiesta=r1',
     );
+  });
+
+  it('puts the tasks in the order of their numbers, numbered', async () => {
+    const numbered = {
+      ...DETAIL,
+      tasks: [
+        { ...DETAIL.tasks[2], position: 3 },
+        { ...DETAIL.tasks[0], position: 1 },
+        { ...DETAIL.tasks[1], position: 2 },
+      ],
+    };
+    TestBed.overrideProvider(RequestsService, {
+      useValue: {
+        summaries: () => Promise.resolve(new Map([['r1', SUMMARY]])),
+        detail: () => Promise.resolve(numbered),
+      },
+    });
+    const { element } = await setup();
+
+    const rows = [...element.querySelectorAll('section li')].map((li) => text(li));
+    expect(rows).toEqual([
+      '1.Limite di righe: manca una risposta',
+      '2.Export anche in Excel: questo · si può fare',
+      '3.Export dei viaggi in CSV: fatto il 20 nov · domanda aperta',
+    ]);
   });
 
   it('opens the detail of a task that is on the board; the others are plain text', async () => {

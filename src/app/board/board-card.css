@@ -162,10 +162,19 @@
   font-size: 0.8125rem;
 }
 
-.card__request-count {
-  flex: none;
-  color: var(--color-text);
+/* The number of the task within its request (issue #88), before the title. */
+.card__number {
+  display: inline-block;
+  min-width: 1.875rem;
+  margin-right: 0.375rem;
+  padding: 0 0.3125rem;
+  border: 1.5px solid currentColor;
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
   font-weight: 700;
+  line-height: 1.125rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .card__source-text {

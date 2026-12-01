@@ -123,9 +123,22 @@ export function taskNote(task: RequestTask): string | null {
   }
 }
 
-/** The tasks in the order of the groups; within a group, as they came. */
+/**
+ * The tasks by their number in the request (issue #88), those without a number last, in the
+ * order of the groups.
+ */
 export function sortTasks(tasks: readonly RequestTask[]): RequestTask[] {
-  return [...tasks].sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
+  const last = Number.MAX_SAFE_INTEGER;
+  return [...tasks].sort(
+    (a, b) =>
+      (a.position ?? last) - (b.position ?? last) ||
+      GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group),
+  );
+}
+
+/** "4/7": the number of a task within its request; null when either is missing. */
+export function positionLabel(position: number | null, last: number | null): string | null {
+  return position === null || last === null ? null : `${position}/${last}`;
 }
 
 /**

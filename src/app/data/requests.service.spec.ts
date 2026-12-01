@@ -47,6 +47,7 @@ describe('RequestsService (issue #88)', () => {
         data: [
           {
             request_id: 'r1',
+            last_position: 7,
             title: 'Mail di Alfredo',
             channel: 'email',
             person: 'Alfredo',
@@ -75,6 +76,7 @@ describe('RequestsService (issue #88)', () => {
         channel: 'email',
         person: 'Alfredo',
         date: '2026-11-12',
+        lastPosition: 7,
         counts: {
           total: 6,
           done: 3,
@@ -111,6 +113,7 @@ describe('RequestsService (issue #88)', () => {
             close_open_questions: 'Fuso orario?',
             source_quote: 'l’export va benissimo',
             completed_at: '2026-11-20T10:00:00Z',
+            request_position: 1,
           },
           { id: 't2', title: 'Excel', feature_id: null, next_action: 'Libreria' },
           // Cancelled: no group, left out.
@@ -132,6 +135,7 @@ describe('RequestsService (issue #88)', () => {
       ['t2', 'ready', null, false],
     ]);
     expect(detail.tasks[0].sourceQuote).toBe('l’export va benissimo');
+    expect(detail.tasks.map((t) => t.position)).toEqual([1, null]);
   });
 
   it('reads the requests of the board cards in one go, by id', async () => {

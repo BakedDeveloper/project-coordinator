@@ -38,11 +38,15 @@ export interface RequestSummary {
   /** ISO date (`YYYY-MM-DD`). */
   date: string | null;
   counts: GroupCounts;
+  /** The highest number among its tasks: the 7 of "4/7"; null when none has a number. */
+  lastPosition: number | null;
 }
 
 /** One task of a request, closed ones too. */
 export interface RequestTask {
   id: string;
+  /** The number of the task within the request; null when none. */
+  position: number | null;
   title: string;
   group: ProgressGroup;
   hasOpenQuestions: boolean;
@@ -89,7 +93,7 @@ export class RequestsService {
   async listForProject(projectId: string): Promise<RequestSummary[]> {
     const result = await this.supabase
       .from('v_request_progress')
-      .select(`request_id, title, channel, person, request_date, ${COUNTS}`)
+      .select(`request_id, title, channel, person, request_date, last_position, ${COUNTS}`)
       .eq('project_id', projectId)
       .order('request_date', { ascending: false, nullsFirst: false })
       .order('title')
@@ -113,7 +117,7 @@ export class RequestsService {
     }
     const result = await this.supabase
       .from('v_request_progress')
-      .select(`request_id, title, channel, person, request_date, ${COUNTS}`)
+      .select(`request_id, title, channel, person, request_date, last_position, ${COUNTS}`)
       .in('request_id', [...new Set(ids)])
       .then(
         (r) => r,
@@ -148,7 +152,7 @@ export class RequestsService {
       this.supabase
         .from('v_tasks')
         .select(
-          'id, title, feature_id, next_action, waiting_on, close_solution, close_open_questions, source_quote, completed_at',
+          'id, title, feature_id, next_action, waiting_on, close_solution, close_open_questions, source_quote, completed_at, request_position',
         )
         .eq('request_id', requestId)
         .then(
@@ -184,6 +188,7 @@ export class RequestsService {
         return [
           {
             id: t.id,
+            position: t.request_position ?? null,
             title: t.title ?? '',
             group: g.progress_group,
             hasOpenQuestions: g.has_open_questions === true,
@@ -225,6 +230,7 @@ interface SummaryRow extends CountsRow {
   channel: string | null;
   person: string | null;
   request_date: string | null;
+  last_position: number | null;
 }
 
 function toSummary(row: SummaryRow): RequestSummary[] {
@@ -238,6 +244,7 @@ function toSummary(row: SummaryRow): RequestSummary[] {
           person: row.person,
           date: row.request_date,
           counts: readCounts(row),
+          lastPosition: row.last_position,
         },
       ];
 }

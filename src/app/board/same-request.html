@@ -45,10 +45,18 @@
             <span class="dot" [class]="'dot group--' + task.group" aria-hidden="true"></span>
             @if (canOpen(task)) {
               <button type="button" class="same__open" (click)="openTask.emit(task.id)">
-                {{ task.title }}
+                @if (task.position !== null) {
+                  <span class="num">{{ task.position }}.</span>
+                }
+                <span [textContent]="task.title"></span>
               </button>
             } @else {
-              <span class="same__name">{{ task.title }}</span>
+              <span class="same__name">
+                @if (task.position !== null) {
+                  <span class="num">{{ task.position }}.</span>
+                }
+                <span [textContent]="task.title"></span>
+              </span>
             }
             <span class="same__state" [class]="'same__state ink--' + task.group"
               ><span class="visually-hidden">: </span>{{ stateOf(task) }}</span

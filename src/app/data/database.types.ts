@@ -538,6 +538,7 @@ export type Database = {
           position: number | null
           project_id: string
           request_id: string | null
+          request_position: number | null
           source_channel: string | null
           source_date: string | null
           source_note: string | null
@@ -571,6 +572,7 @@ export type Database = {
           position?: number | null
           project_id: string
           request_id?: string | null
+          request_position?: number | null
           source_channel?: string | null
           source_date?: string | null
           source_note?: string | null
@@ -603,6 +605,7 @@ export type Database = {
           position?: number | null
           project_id?: string
           request_id?: string | null
+          request_position?: number | null
           source_channel?: string | null
           source_date?: string | null
           source_note?: string | null
@@ -872,6 +875,7 @@ export type Database = {
           project_scope: string | null
           project_status: string | null
           request_id: string | null
+          request_position: number | null
           source_channel: string | null
           source_date: string | null
           source_note: string | null
@@ -931,6 +935,7 @@ export type Database = {
           done_with_questions: number | null
           estimated_hours: number | null
           estimated_hours_done: number | null
+          last_position: number | null
           needs_answer: number | null
           on_hold: number | null
           person: string | null
@@ -981,6 +986,7 @@ export type Database = {
           progress_group: string | null
           project_id: string | null
           request_id: string | null
+          request_position: number | null
           status: string | null
           title: string | null
         }
@@ -1050,6 +1056,7 @@ export type Database = {
           project_scope: string | null
           project_status: string | null
           request_id: string | null
+          request_position: number | null
           source_channel: string | null
           source_date: string | null
           source_note: string | null

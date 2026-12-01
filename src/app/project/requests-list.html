@@ -124,7 +124,12 @@
                                 >{{ groupLabels[task.group] }}</span
                               >
                               <span class="task__main">
-                                <span class="task__title">{{ task.title }}</span>
+                                <span class="task__title">
+                                  @if (task.position !== null) {
+                                    <span class="num">{{ task.position }}.</span>
+                                  }
+                                  <span [textContent]="task.title"></span>
+                                </span>
                                 @if (note(task); as n) {
                                   <span
                                     class="task__note"

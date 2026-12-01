@@ -1088,6 +1088,7 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     channel: 'email',
     person: 'Alfredo',
     date: '2026-11-12',
+    lastPosition: 2,
     counts: {
       total: 2,
       done: 1,
@@ -1100,14 +1101,14 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     },
   };
 
-  it('reads the requests of the cards once and shows them with their counts', async () => {
+  it('reads the requests of the cards once and numbers their tasks', async () => {
     const summaries = vi.fn(() => Promise.resolve(new Map([['r1', SUMMARY]])));
     TestBed.overrideProvider(RequestsService, {
       useValue: { summaries, detail: vi.fn(() => new Promise(() => undefined)) },
     });
     const { fixture, element } = await render([
-      boardTask({ id: 'a', title: 'A', priorityRank: 1, requestId: 'r1' }),
-      boardTask({ id: 'b', title: 'B', priorityRank: 2, requestId: 'r1' }),
+      boardTask({ id: 'a', title: 'A', priorityRank: 1, requestId: 'r1', requestPosition: 2 }),
+      boardTask({ id: 'b', title: 'B', priorityRank: 2, requestId: 'r1', requestPosition: 1 }),
       boardTask({ id: 'c', title: 'C', priorityRank: 3 }),
     ]);
     await new Promise((resolve) => setTimeout(resolve));
@@ -1117,8 +1118,9 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     const cards = [...element.querySelectorAll('button.card')].map((c) =>
       c.textContent!.replace(/\s+/g, ' '),
     );
-    expect(cards[0]).toContain('Richiesta: Mail di Alfredo, 1/2 fatti.');
-    expect(cards[1]).toContain('Mail di Alfredo');
+    expect(cards[0]).toContain('2/2 della richiesta:A');
+    expect(cards[0]).toContain('Richiesta: Mail di Alfredo');
+    expect(cards[1]).toContain('1/2 della richiesta:B');
     expect(cards[2]).not.toContain('Richiesta');
   });
 

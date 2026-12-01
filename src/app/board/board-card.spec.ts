@@ -222,13 +222,14 @@ describe('BoardCard after an undo (issue #85)', () => {
 });
 
 describe('BoardCard with a request (issue #88)', () => {
-  it('shows the request and how many of its tasks are done, instead of the task source', async () => {
+  it('shows its number in the request before the title, and the request instead of the task source', async () => {
     await TestBed.configureTestingModule({ imports: [BoardCard] }).compileComponents();
     const fixture = TestBed.createComponent(BoardCard);
     fixture.componentRef.setInput(
       'task',
       boardTask({
         title: 'Export anche in Excel',
+        requestPosition: 4,
         source: { channel: 'teams', person: 'Andrea', date: null, note: null },
       }),
     );
@@ -239,6 +240,7 @@ describe('BoardCard with a request (issue #88)', () => {
       channel: 'email',
       person: 'Alfredo',
       date: '2026-11-12',
+      lastPosition: 7,
       counts: {
         total: 7,
         done: 3,
@@ -255,7 +257,11 @@ describe('BoardCard with a request (issue #88)', () => {
     const card = (fixture.nativeElement as HTMLElement).querySelector('button.card')!;
     const text = card.textContent!.replace(/\s+/g, ' ');
     expect(text).toContain('Richiesta: Mail di Alfredo sull’export');
-    expect(text).toContain('3/7 fatti.');
     expect(text).not.toContain('Andrea');
+    // How many are done stays in the detail: on the card it was redundant.
+    expect(text).not.toContain('fatti');
+    const title = card.querySelector('.card__title')!;
+    expect(title.querySelector('.card__number')!.textContent).toBe('4/7 della richiesta:');
+    expect(title.textContent).toBe('4/7 della richiesta:Export anche in Excel');
   });
 });

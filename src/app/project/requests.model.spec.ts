@@ -3,6 +3,7 @@ import {
   barLabel,
   doneLabel,
   pendingLabel,
+  positionLabel,
   replyText,
   sortTasks,
   taskNote,
@@ -22,6 +23,7 @@ const counts = (c: Partial<GroupCounts>): GroupCounts => ({
 
 const task = (t: Partial<RequestTask>): RequestTask => ({
   id: 'x',
+  position: null,
   title: 'Task',
   group: 'ready',
   hasOpenQuestions: false,
@@ -71,6 +73,18 @@ describe('requests model (issue #88)', () => {
       task({ id: 'd', group: 'done' }),
     ]);
     expect(sorted.map((t) => t.id)).toEqual(['d', 'r', 'b']);
+  });
+
+  it('numbers the tasks of a request, and sorts them by number', () => {
+    expect(positionLabel(4, 7)).toBe('4/7');
+    expect(positionLabel(null, 7)).toBeNull();
+    expect(positionLabel(4, null)).toBeNull();
+    const sorted = sortTasks([
+      task({ id: 'none', group: 'done' }),
+      task({ id: 'two', position: 2, group: 'blocked' }),
+      task({ id: 'one', position: 1, group: 'ready' }),
+    ]);
+    expect(sorted.map((t) => t.id)).toEqual(['one', 'two', 'none']);
   });
 
   it('prepares the reply: done, in progress, open questions', () => {

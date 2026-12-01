@@ -9,6 +9,7 @@ export interface SignalRow {
   last_changed_by: string | null;
   updated_at: string | null;
   request_id: string | null;
+  request_position: number | null;
 }
 
 export interface TaskSignals {
@@ -21,6 +22,8 @@ export interface TaskSignals {
   changedByProjectAt: string | null;
   /** The request the task comes from (issue #87); null when none. */
   requestId: string | null;
+  /** The number of the task within its request: the 4 of "4/7"; null when none. */
+  requestPosition: number | null;
 }
 
 export function readSignals(row: SignalRow): TaskSignals {
@@ -29,5 +32,6 @@ export function readSignals(row: SignalRow): TaskSignals {
     hasOpenQuestions: openQuestionLines(row.close_open_questions ?? null).length > 0,
     changedByProjectAt: byProject ? (row.updated_at ?? null) : null,
     requestId: row.request_id ?? null,
+    requestPosition: row.request_position ?? null,
   };
 }

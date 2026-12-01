@@ -184,6 +184,14 @@
   white-space: nowrap;
 }
 
+/* The number of the task within the request (issue #88). */
+.num {
+  display: inline-block;
+  min-width: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
 @media (max-width: 48rem) {
   .same__task {
     grid-template-columns: 0.625rem minmax(0, 1fr);

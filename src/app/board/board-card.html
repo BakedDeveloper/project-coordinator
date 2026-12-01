@@ -37,7 +37,14 @@
       }
     </span>
   }
-  <span class="card__title">{{ task().title }}</span>
+  <span class="card__title">
+    @if (number(); as n) {
+      <span class="card__number"
+        >{{ n }}<span class="visually-hidden"> della richiesta:</span></span
+      >
+    }
+    <span [textContent]="task().title"></span>
+  </span>
   <span class="card__foot">
     @if (!showProject()) {
       @if (rank(); as r) {
@@ -56,10 +63,6 @@
         }
         <span class="card__source-text"
           ><span class="visually-hidden">Richiesta: </span>{{ r.title }}</span
-        >
-        <span class="card__request-count"
-          ><span class="visually-hidden">, </span>{{ r.counts.done }}/{{ r.counts.total
-          }}<span class="visually-hidden"> fatti.</span></span
         >
       </span>
     } @else if (source(); as s) {

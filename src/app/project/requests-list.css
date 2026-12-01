@@ -265,6 +265,14 @@
   cursor: pointer;
 }
 
+/* The number of the task within the request (issue #88). */
+.num {
+  display: inline-block;
+  min-width: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
 @media (max-width: 48rem) {
   .request__toggle {
     grid-template-columns: 1.25rem minmax(0, 1fr);
