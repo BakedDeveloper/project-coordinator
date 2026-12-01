@@ -173,6 +173,19 @@ describe('TrashService', () => {
     expect(rpc).toHaveBeenCalledWith('restore_tasks', { task_ids: ['t1'] });
   });
 
+  it('tells which tasks have logged hours', async () => {
+    const { service, calls } = setup({
+      time_entries: [{ data: [{ task_id: 't2' }, { task_id: 't2' }], error: null }],
+    });
+
+    await expect(service.withHours(['t1', 't2'])).resolves.toEqual(new Set(['t2']));
+    expect(calls).toContainEqual(['in', 'task_id', ['t1', 't2']]);
+
+    TestBed.resetTestingModule();
+    const failing = setup({ time_entries: [{ data: null, error: { message: 'x' } }] });
+    await expect(failing.service.withHours(['t1'])).rejects.toBeInstanceOf(TrashError);
+  });
+
   describe('deleteForever', () => {
     it('deletes only tasks in the trash, never a GitHub one', async () => {
       const { service, calls } = setup({

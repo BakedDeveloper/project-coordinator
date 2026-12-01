@@ -126,3 +126,83 @@ describe('BoardCard close notes (issue #68)', () => {
     expect(element.querySelector('.card__notes')).toBeNull();
   });
 });
+
+describe('BoardCard in the selection mode (issue #82)', () => {
+  async function setup(selecting: boolean, selected = false) {
+    await TestBed.configureTestingModule({ imports: [BoardCard] }).compileComponents();
+    const fixture = TestBed.createComponent(BoardCard);
+    fixture.componentRef.setInput('task', boardTask({ title: 'Uno' }));
+    fixture.componentRef.setInput('today', '2026-11-25');
+    fixture.componentRef.setInput('selecting', selecting);
+    fixture.componentRef.setInput('selected', selected);
+    const opened = vi.fn();
+    const toggled = vi.fn();
+    const longPressed = vi.fn();
+    fixture.componentInstance.opened.subscribe(opened);
+    fixture.componentInstance.toggled.subscribe(toggled);
+    fixture.componentInstance.longPressed.subscribe(longPressed);
+    await fixture.whenStable();
+    const card = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button.card',
+    )!;
+    return { fixture, card, opened, toggled, longPressed };
+  }
+
+  /** A pointer event; jsdom has no PointerEvent constructor. */
+  function pointer(type: string, pointerType: string, x = 0, y = 0): Event {
+    const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
+    Object.defineProperty(event, 'pointerType', { value: pointerType });
+    return event;
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it('selects instead of opening, says whether it is selected, and passes Shift', async () => {
+    const { card, opened, toggled } = await setup(true, true);
+
+    expect(card.getAttribute('aria-pressed')).toBe('true');
+    expect(card.querySelector('.card__check')).not.toBeNull();
+    card.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+
+    expect(toggled).toHaveBeenCalledWith({ shift: true });
+    expect(opened).not.toHaveBeenCalled();
+  });
+
+  it('has no checkbox and no pressed state outside the selection mode', async () => {
+    const { card } = await setup(false);
+
+    expect(card.hasAttribute('aria-pressed')).toBe(false);
+    expect(card.querySelector('.card__check')).toBeNull();
+  });
+
+  it('starts the selection with a long press of a finger, and swallows the click after it', async () => {
+    const { card, opened, longPressed } = await setup(false);
+    vi.useFakeTimers();
+
+    card.dispatchEvent(pointer('pointerdown', 'touch'));
+    vi.advanceTimersByTime(500);
+    card.dispatchEvent(pointer('pointerup', 'touch'));
+    card.click();
+
+    expect(longPressed).toHaveBeenCalledTimes(1);
+    expect(opened).not.toHaveBeenCalled();
+  });
+
+  it('ignores a short press, a moving finger and the mouse', async () => {
+    const { card, longPressed } = await setup(false);
+    vi.useFakeTimers();
+
+    card.dispatchEvent(pointer('pointerdown', 'touch'));
+    vi.advanceTimersByTime(200);
+    card.dispatchEvent(pointer('pointerup', 'touch'));
+
+    card.dispatchEvent(pointer('pointerdown', 'touch', 0, 0));
+    card.dispatchEvent(pointer('pointermove', 'touch', 0, 40));
+    vi.advanceTimersByTime(500);
+
+    card.dispatchEvent(pointer('pointerdown', 'mouse'));
+    vi.advanceTimersByTime(500);
+
+    expect(longPressed).not.toHaveBeenCalled();
+  });
+});

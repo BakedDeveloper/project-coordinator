@@ -1,5 +1,6 @@
 import {
   CdkDrag,
+  CdkDragPreview,
   CdkDropList,
   CdkDropListGroup,
   type CdkDrag as Drag,
@@ -26,6 +27,8 @@ import { ColumnsMenu } from './columns-menu';
 import { GroupHeader } from './group-header';
 import { GroupingMenu } from './grouping-menu';
 import { PausedProjectEntry } from './paused-project';
+import { SelectToggle } from './select-toggle';
+import { SelectionBar, type MoveOption } from './selection-bar';
 import { TaskDetailDialog } from './task-detail-dialog';
 import type { BoardTask, PausedProject } from '../data/board.service';
 import { ProjectService } from '../data/project.service';
@@ -59,6 +62,19 @@ import {
   type TargetColumn,
   type TaskGroup,
 } from './board.model';
+import {
+  EMPTY_SELECTION,
+  keepOnly,
+  moveGroupInColumn,
+  moveGroupToEdge,
+  planMove,
+  selectAll,
+  selectRange,
+  skippedMessage,
+  toggle,
+  trashLeftOutMessage,
+  type Selection,
+} from './selection.model';
 
 /** Why a column with tasks shows none: "Solo chiusi oggi", or the filters of issue #69. */
 type EmptyReason = 'today' | 'filters';
@@ -70,6 +86,10 @@ type EmptyReason = 'today' | 'filters';
  *
  * A card moves by dragging it or with its "Sposta in…" menu (keyboard and touch). The card
  * moves at once; if the database write fails it goes back and a message says so.
+ *
+ * "Seleziona" turns on the selection mode (issue #82): a click selects cards, Shift+click a
+ * range, a long press on a phone starts it. The selected cards move together, by dragging one
+ * of them or from the bar at the bottom, and go to the trash together.
  */
 @Component({
   selector: 'app-board-columns',
@@ -79,16 +99,20 @@ type EmptyReason = 'today' | 'filters';
     CdkDropListGroup,
     CdkDropList,
     CdkDrag,
+    CdkDragPreview,
     ConfirmDialog,
+    SelectionBar,
     PausedProjectEntry,
     ColumnsMenu,
     GroupHeader,
     GroupingMenu,
     NgTemplateOutlet,
     LucideCheck,
+    SelectToggle,
   ],
   templateUrl: './board-columns.html',
   styleUrl: './board-columns.css',
+  host: { '(document:keydown.escape)': 'escape($event)' },
 })
 export class BoardColumns {
   private readonly taskService = inject(TaskService);
@@ -166,8 +190,26 @@ export class BoardColumns {
   protected readonly trashError = signal<string | null>(null);
   /** The task has logged hours: it does not go to the trash, it can only be cancelled. */
   protected readonly hasHours = signal(false);
+  /** The selected tasks in the trash confirmation, and how many of them stay (issue #82). */
+  protected readonly trashMany = signal<{ ids: string[]; github: number; hours: number } | null>(
+    null,
+  );
   /** What the confirmation says: the trash, or the hours that keep the task (issue #84). */
   protected readonly trashCopy = computed(() => {
+    const many = this.trashMany();
+    if (many !== null) {
+      const n = many.ids.length;
+      const left = trashLeftOutMessage(many.github, many.hours);
+      const text =
+        n === 1
+          ? 'Esce dalla board e dalle priorità. Lo ritrovi nel Cestino, da dove puoi ripristinarlo.'
+          : 'Escono dalla board e dalle priorità. Li ritrovi nel Cestino, da dove puoi ripristinarli.';
+      return {
+        heading: `Mettere ${n} task nel cestino?`,
+        text: left ? `${text} ${left}` : text,
+        confirm: 'Metti nel cestino',
+      };
+    }
     const title = this.toTrash()?.title ?? '';
     return this.hasHours()
       ? {
@@ -183,6 +225,16 @@ export class BoardColumns {
   });
   private readonly trashDialog = viewChild.required(ConfirmDialog);
   private trashReturnFocus: HTMLElement | null = null;
+
+  /** The selection mode of issue #82: the cards show a checkbox and a click selects them. */
+  protected readonly selecting = signal(false);
+  private readonly rawSelection = signal<Selection>(EMPTY_SELECTION);
+  /** What the last action on the selection left out, said in the bar. */
+  protected readonly selectionNotice = signal<string | null>(null);
+  /** The hours of the selection are being read, before the trash confirmation. */
+  protected readonly selectionBusy = signal(false);
+  /** The card being dragged, while it carries the other selected cards along. */
+  protected readonly carrying = signal<string | null>(null);
 
   protected readonly shown = computed(() => {
     let columns = this.columns();
@@ -226,6 +278,58 @@ export class BoardColumns {
                 : null;
         return { ...column, total, tasks, empty };
       });
+  });
+
+  /** The selection, without the tasks that left the board (moved away, trashed, filtered). */
+  protected readonly selection = computed(() =>
+    keepOnly(
+      this.rawSelection(),
+      new Set(this.displayed().flatMap((c) => c.tasks.map((t) => t.id))),
+    ),
+  );
+
+  /** The selected tasks, in board order. */
+  protected readonly selectedTasks = computed(() => {
+    const ids = this.selection().ids;
+    return this.displayed().flatMap((c) => c.tasks.filter((t) => ids.has(t.id)));
+  });
+
+  /** The columns of the "Sposta in…" menu; those no selected task can reach are disabled. */
+  protected readonly moveOptions = computed<MoveOption[]>(() => {
+    const tasks = this.selectedTasks();
+    const from = new Set(tasks.map(columnOf));
+    return BOARD_COLUMNS.flatMap((column) => {
+      if (column.key === 'blocked') {
+        return [];
+      }
+      const key: TargetColumn = column.key;
+      const hint =
+        from.size === 1 && from.has(key)
+          ? 'qui ora'
+          : this.visible().includes(key)
+            ? null
+            : 'colonna nascosta';
+      return [{ key, label: column.label, hint, disabled: planMove(tasks, key).move.length === 0 }];
+    });
+  });
+
+  /** The column the whole selection is in, when it can be put in order by hand. */
+  protected readonly orderColumn = computed(() => {
+    const keys = new Set(this.selectedTasks().map(columnOf));
+    if (keys.size !== 1) {
+      return null;
+    }
+    const column = this.shown().find((c) => keys.has(c.key));
+    return column && this.canReorder(column) ? column : null;
+  });
+
+  /** "Seleziona la colonna": the column of the last card clicked, or the one on the phone. */
+  protected readonly selectionColumn = computed(() => {
+    const anchor = this.selection().anchor;
+    const columns = this.displayed();
+    const ofAnchor =
+      anchor === null ? undefined : columns.find((c) => c.tasks.some((t) => t.id === anchor));
+    return ofAnchor ?? columns.find((c) => c.key === this.currentKey()) ?? columns[0];
   });
 
   constructor() {
@@ -350,23 +454,44 @@ export class BoardColumns {
     return REORDERABLE_COLUMNS.includes(column.key) && !this.isGrouped(column.key);
   }
 
-  /** A card may enter its own column (to go back) or one of its targets. */
+  /**
+   * A card may enter its own column (to go back) or one of its targets. Carrying the selection,
+   * a column one of the selected tasks can go to.
+   */
   protected readonly canEnter = (drag: Drag<BoardTask>, drop: DropList<ColumnKey>): boolean =>
-    moveTargets(drag.data).some((key) => key === drop.data);
+    this.carried(drag.data).some((task) => moveTargets(task).some((key) => key === drop.data));
+
+  /** The tasks a drag moves: the selected ones when the card is one of them, else the card. */
+  private carried(task: BoardTask): BoardTask[] {
+    return this.selecting() && this.isSelected(task) ? this.selectedTasks() : [task];
+  }
 
   protected dropped(event: CdkDragDrop<ColumnKey, ColumnKey, BoardTask>): void {
     const to = event.container.data;
+    const carried = this.carried(event.item.data);
     if (event.previousContainer === event.container) {
       const column = this.shown().find((c) => c.key === to);
-      if (column && this.canReorder(column) && event.previousIndex !== event.currentIndex) {
-        void this.reorder(column, event.previousIndex, event.currentIndex);
+      if (!column || !this.canReorder(column)) {
+        return;
+      }
+      const ids = column.tasks.map((t) => t.id);
+      const next =
+        carried.length > 1
+          ? moveGroupInColumn(ids, this.selection().ids, event.previousIndex, event.currentIndex)
+          : moveInColumn(ids, event.previousIndex, event.currentIndex);
+      if (next.some((id, index) => id !== ids[index])) {
+        void this.setOrder(column.key, next);
       }
       return;
     }
     if (to === 'blocked') {
       return;
     }
-    void this.move(event.item.data, to);
+    if (carried.length > 1) {
+      void this.moveMany(carried, to);
+    } else {
+      void this.move(event.item.data, to);
+    }
   }
 
   protected openDetail(task: BoardTask, card: HTMLElement): void {
@@ -394,15 +519,20 @@ export class BoardColumns {
       from,
       to,
     );
+    await this.setOrder(column.key, ids);
+  }
+
+  /** Writes the order of a column by hand; the cards show it at once. */
+  private async setOrder(key: ColumnKey, ids: string[]): Promise<void> {
     this.error.set(null);
-    this.ordered.update((o) => new Map(o).set(column.key, ids));
+    this.ordered.update((o) => new Map(o).set(key, ids));
     try {
       await this.taskService.setManualRanks(ids);
       this.moved.emit();
     } catch {
       this.ordered.update((o) => {
         const next = new Map(o);
-        next.delete(column.key);
+        next.delete(key);
         return next;
       });
       this.error.set('Non sono riuscito a salvare il nuovo ordine. Riprova.');
@@ -476,6 +606,7 @@ export class BoardColumns {
   /** The dialog closed, by a button or Escape: back to where Simone was. */
   protected trashClosed(): void {
     this.toTrash.set(null);
+    this.trashMany.set(null);
     this.trashing.set(false);
     this.trashReturnFocus?.focus();
     this.trashReturnFocus = null;
@@ -483,6 +614,11 @@ export class BoardColumns {
 
   /** The main button: to the trash, or, for a task with hours, to Annullato. */
   protected confirmTrash(): void {
+    const many = this.trashMany();
+    if (many !== null) {
+      void this.trashSelected(many.ids);
+      return;
+    }
     const task = this.toTrash();
     if (task === null) {
       return;
@@ -515,6 +651,200 @@ export class BoardColumns {
       } else {
         this.trashError.set('Non sono riuscito a metterlo nel cestino. Riprova.');
       }
+    } finally {
+      this.trashing.set(false);
+    }
+  }
+
+  // Selection (issue #82) ---------------------------------------------------------------
+
+  protected toggleSelecting(): void {
+    if (this.selecting()) {
+      this.stopSelecting();
+    } else {
+      this.selecting.set(true);
+    }
+  }
+
+  protected stopSelecting(): void {
+    this.selecting.set(false);
+    this.rawSelection.set(EMPTY_SELECTION);
+    this.selectionNotice.set(null);
+  }
+
+  /** Esc ends the selection mode, unless a popup is open: Esc closes that first. */
+  protected escape(event: Event): void {
+    if (
+      !this.selecting() ||
+      event.defaultPrevented ||
+      this.detailTask() !== null ||
+      this.toTrash() !== null ||
+      this.trashMany() !== null
+    ) {
+      return;
+    }
+    this.stopSelecting();
+  }
+
+  protected isSelected(task: BoardTask): boolean {
+    return this.selection().ids.has(task.id);
+  }
+
+  /** The other selected cards, faded while the dragged one carries them. */
+  protected isCarried(task: BoardTask): boolean {
+    const dragged = this.carrying();
+    return (
+      dragged !== null &&
+      dragged !== task.id &&
+      this.isSelected(task) &&
+      this.selection().ids.has(dragged)
+    );
+  }
+
+  protected toggleCard(task: BoardTask, column: BoardColumn, shift: boolean): void {
+    this.selectionNotice.set(null);
+    const order = column.tasks.map((t) => t.id);
+    this.rawSelection.set(
+      shift ? selectRange(this.selection(), task.id, order) : toggle(this.selection(), task.id),
+    );
+  }
+
+  /** A long press on a phone: the selection mode starts with this card. */
+  protected pressCard(task: BoardTask): void {
+    this.selecting.set(true);
+    this.selectionNotice.set(null);
+    this.rawSelection.set(toggle(EMPTY_SELECTION, task.id));
+    if (typeof navigator.vibrate === 'function') {
+      navigator.vibrate(10);
+    }
+  }
+
+  protected selectWholeColumn(): void {
+    const column = this.selectionColumn();
+    if (column) {
+      this.selectionNotice.set(null);
+      this.rawSelection.set(
+        selectAll(
+          this.selection(),
+          column.tasks.map((t) => t.id),
+        ),
+      );
+    }
+  }
+
+  protected moveSelection(to: TargetColumn): void {
+    void this.moveMany(this.selectedTasks(), to);
+  }
+
+  /** "In cima" and "In fondo": the selected cards at one end of their column, in their order. */
+  protected selectionToEdge(edge: 'top' | 'bottom'): void {
+    const column = this.orderColumn();
+    if (column) {
+      const ids = column.tasks.map((t) => t.id);
+      void this.setOrder(column.key, moveGroupToEdge(ids, this.selection().ids, edge));
+    }
+  }
+
+  /**
+   * Moves several tasks to one column. Those that cannot go (GitHub, blocked) stay, and the bar
+   * says how many and why. The cards move at once; the failed writes go back.
+   */
+  private async moveMany(tasks: readonly BoardTask[], to: TargetColumn): Promise<void> {
+    const plan = planMove(tasks, to);
+    this.selectionNotice.set(skippedMessage(plan));
+    this.error.set(null);
+    const move = plan.move.filter((t) => !this.pending().has(t.id));
+    if (move.length === 0) {
+      return;
+    }
+    this.pending.update((p) => {
+      const next = new Map(p);
+      for (const task of move) {
+        next.set(task.id, to);
+      }
+      return next;
+    });
+    const results = await Promise.allSettled(
+      move.map((task) => this.taskService.setStatus(task.id, to)),
+    );
+    const failed = move.filter((_, index) => results[index].status === 'rejected');
+    if (failed.length > 0) {
+      // No details: they could contain project data (CLAUDE.md, Sicurezza).
+      this.pending.update((p) => {
+        const next = new Map(p);
+        for (const task of failed) {
+          next.delete(task.id);
+        }
+        return next;
+      });
+      this.error.set(
+        failed.length === 1
+          ? `Non sono riuscito a spostare «${failed[0].title}». Riprova.`
+          : `Non sono riuscito a spostare ${failed.length} task. Riprova.`,
+      );
+    }
+    if (failed.length < move.length) {
+      this.moved.emit();
+    }
+  }
+
+  /**
+   * "Elimina" on the selection: reads which tasks have hours, then asks. GitHub tasks and tasks
+   * with hours stay, and the confirmation says how many.
+   */
+  protected async askTrashSelection(trigger: HTMLElement): Promise<void> {
+    const tasks = this.selectedTasks();
+    const github = tasks.filter((t) => t.fromGithub).length;
+    const candidates = tasks.filter((t) => !t.fromGithub).map((t) => t.id);
+    this.selectionNotice.set(null);
+    this.selectionBusy.set(true);
+    let hours: Set<string>;
+    try {
+      hours = await this.trashService.withHours(candidates);
+    } catch {
+      this.selectionNotice.set('Non sono riuscito a controllare i task selezionati. Riprova.');
+      return;
+    } finally {
+      this.selectionBusy.set(false);
+    }
+    const ids = candidates.filter((id) => !hours.has(id));
+    if (ids.length === 0) {
+      const why = trashLeftOutMessage(github, hours.size);
+      this.selectionNotice.set(why ? `Nessuno può andare nel cestino. ${why}` : null);
+      return;
+    }
+    this.trashReturnFocus = trigger;
+    this.trashError.set(null);
+    this.hasHours.set(false);
+    this.toTrash.set(null);
+    this.trashMany.set({ ids, github, hours: hours.size });
+    afterNextRender(() => this.trashDialog().open(), { injector: this.injector });
+  }
+
+  private async trashSelected(ids: string[]): Promise<void> {
+    if (this.trashing()) {
+      return;
+    }
+    this.trashing.set(true);
+    this.trashError.set(null);
+    try {
+      const done = await this.trashService.trash(ids);
+      this.removed.update((r) => new Set([...r, ...done]));
+      const left = ids.length - done.length;
+      this.selectionNotice.set(
+        left === 0
+          ? null
+          : left === 1
+            ? '1 task non è andato nel cestino: nel frattempo è cambiato. Riprova.'
+            : `${left} task non sono andati nel cestino: nel frattempo sono cambiati. Riprova.`,
+      );
+      this.trashDialog().close();
+      if (done.length > 0) {
+        this.moved.emit();
+      }
+    } catch {
+      // No details: they could contain project data (CLAUDE.md, Sicurezza).
+      this.trashError.set('Non sono riuscito a metterli nel cestino. Riprova.');
     } finally {
       this.trashing.set(false);
     }

@@ -1,0 +1,29 @@
+:host {
+  display: contents;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toggle[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-nav-active);
+  color: var(--color-nav-active-text);
+}
+
+.toggle__icon {
+  width: 1rem;
+  height: 1rem;
+}

@@ -73,6 +73,15 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - I task **di origine GitHub** (`origin = 'github'`, oggi Nutrirea) non si spostano: stato e titolo li decide GitHub. La card mostra un lucchetto e lo spiega.
 - Dopo uno spostamento l'ordine torna a essere quello di `priority_rank`, riletto dal database.
 
+### Selezionare più task
+
+- Scelto il 01/12/2026 dalla bozza B (issue #82). Il bottone **"Seleziona"** accende la modalità selezione: solo allora le card mostrano una casella, e un clic seleziona invece di aprire il dettaglio. Shift+clic seleziona un intervallo nella colonna. Sul telefono una pressione lunga su una card accende la modalità e la seleziona. "Fine" o Esc la chiudono.
+- In basso una barra dice quanti task sono selezionati e offre **"Sposta in…"**, **"Seleziona la colonna"** (quella dell'ultima card toccata), **"Elimina"** e **"Fine"**. Sul telefono "Sposta in…" si apre come foglio dal basso.
+- **Trascinando** una card selezionata si portano anche le altre. In un'altra colonna cambiano stato tutte quelle che possono andarci. Nella stessa colonna si mettono dove cade la card, nel loro ordine di prima, e la colonna prende l'ordine a mano (`manual_rank`), anche per i task di GitHub.
+- Senza trascinare, "Sposta in…" elenca le colonne (anche quelle nascoste) e, se la selezione sta tutta in una colonna con priorità, "In cima" e "In fondo".
+- I task di GitHub e quelli bloccati che non possono andare nella colonna scelta restano dove sono, e la barra dice quanti e perché.
+- **"Elimina"** manda i task selezionati nel cestino dopo una conferma («Mettere 4 task nel cestino?»). I task di GitHub e quelli con ore registrate restano, e la conferma dice quanti.
+
 ### Sospendere un progetto
 
 - Il bottone **"Sospendi progetto"** nella pagina del progetto mette `projects.status = 'paused'` (issue #46); **"Riprendi progetto"** lo rimette `active`. Gli stati dei task non cambiano: alla ripresa ogni task torna dov'era.

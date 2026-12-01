@@ -39,6 +39,10 @@ async function render(
   setProjectStatus = vi.fn(() => Promise.resolve()),
   setManualRanks = vi.fn(() => Promise.resolve()),
   clearManualRank = vi.fn(() => Promise.resolve()),
+  trash: {
+    trash?: (ids: string[]) => Promise<string[]>;
+    withHours?: (ids: readonly string[]) => Promise<Set<string>>;
+  } = {},
 ) {
   await TestBed.configureTestingModule({
     imports: [BoardColumns],
@@ -48,7 +52,7 @@ async function render(
         provide: TaskService,
         useValue: { setStatus, setManualRanks, clearManualRank },
       },
-      { provide: TrashService, useValue: { trashOne } },
+      { provide: TrashService, useValue: { trashOne, ...trash } },
       {
         provide: PreferencesService,
         useValue: {
@@ -757,5 +761,228 @@ describe('BoardColumns "Solo chiusi oggi" (issue #68)', () => {
   it('has the toggle only on Fatto', async () => {
     const { element } = await render([boardTask({ id: 'a', title: 'A' }), ...tasks()]);
     expect(element.querySelectorAll('.done-today')).toHaveLength(1);
+  });
+});
+
+describe('BoardColumns, selecting several tasks (issue #82)', () => {
+  afterEach(() => document.body.querySelectorAll('app-board-columns').forEach((e) => e.remove()));
+
+  const TASKS = () => [
+    boardTask({ id: 'a', title: 'A', priorityRank: 1 }),
+    boardTask({ id: 'b', title: 'B', priorityRank: 2 }),
+    boardTask({ id: 'gh', title: 'GH', priorityRank: 3, fromGithub: true }),
+    boardTask({ id: 'c', title: 'C', priorityRank: 4 }),
+  ];
+
+  function card(element: HTMLElement, title: string): HTMLButtonElement {
+    const found = [...element.querySelectorAll<HTMLButtonElement>('button.card')].find(
+      (b) => b.querySelector('.card__title')?.textContent?.trim() === title,
+    );
+    if (!found) {
+      throw new Error(`No card "${title}"`);
+    }
+    return found;
+  }
+
+  async function click(
+    fixture: { whenStable: () => Promise<unknown> },
+    target: HTMLElement,
+    init: MouseEventInit = {},
+  ): Promise<void> {
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, ...init }));
+    await fixture.whenStable();
+  }
+
+  const bar = (element: HTMLElement) => element.querySelector<HTMLElement>('app-selection-bar');
+  const selected = (element: HTMLElement) =>
+    [...element.querySelectorAll('button.card[aria-pressed="true"] .card__title')].map((e) =>
+      e.textContent?.trim(),
+    );
+
+  async function selectMode(
+    fixture: { whenStable: () => Promise<unknown> },
+    element: HTMLElement,
+  ): Promise<void> {
+    await click(fixture, button(element, 'Seleziona'));
+  }
+
+  /** The drop event of the CDK, for the parts the board reads. */
+  function drop(
+    fixture: { componentInstance: unknown },
+    from: string,
+    to: string,
+    previousIndex: number,
+    currentIndex: number,
+    task: BoardTask,
+  ): void {
+    const board = fixture.componentInstance as { dropped(event: unknown): void };
+    const source = { data: from };
+    board.dropped({
+      container: from === to ? source : { data: to },
+      previousContainer: source,
+      previousIndex,
+      currentIndex,
+      item: { data: task },
+    });
+  }
+
+  it('turns the selection on and off; outside it the cards open as today', async () => {
+    const { fixture, element } = await render(TASKS());
+    expect(bar(element)).toBeNull();
+    expect(element.querySelector('.card__check')).toBeNull();
+
+    await selectMode(fixture, element);
+    expect(button(element, 'Seleziona').getAttribute('aria-pressed')).toBe('true');
+    expect(element.querySelectorAll('.card__check')).toHaveLength(4);
+
+    await click(fixture, card(element, 'A'));
+    expect(selected(element)).toEqual(['A']);
+    expect(element.querySelector('app-task-detail-dialog dialog[open]')).toBeNull();
+    expect(bar(element)!.textContent).toContain('1 selezionato');
+
+    await click(fixture, button(bar(element)!, 'Fine'));
+    expect(bar(element)).toBeNull();
+    expect(selected(element)).toEqual([]);
+  });
+
+  it('selects a range with Shift, and a whole column; Esc ends the mode', async () => {
+    const { fixture, element } = await render(TASKS());
+    await selectMode(fixture, element);
+
+    await click(fixture, card(element, 'A'));
+    await click(fixture, card(element, 'GH'), { shiftKey: true });
+    expect(selected(element)).toEqual(['A', 'B', 'GH']);
+
+    await click(fixture, button(bar(element)!, 'Seleziona la colonna'));
+    expect(selected(element)).toEqual(['A', 'B', 'GH', 'C']);
+    expect(bar(element)!.textContent).toContain('4 selezionati');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(bar(element)).toBeNull();
+  });
+
+  it('moves the selection to a column and says which GitHub tasks stayed', async () => {
+    const { fixture, element, setStatus, moved } = await render(TASKS());
+    await selectMode(fixture, element);
+    await click(fixture, card(element, 'A'));
+    await click(fixture, card(element, 'GH'));
+    await click(fixture, card(element, 'C'));
+
+    await click(fixture, button(bar(element)!, 'Sposta in'));
+    const menu = bar(element)!.querySelector<HTMLElement>('#selection-move-menu')!;
+    expect(menu.textContent).toContain('Sposta 3 task in');
+    expect(button(menu, 'Da fare').textContent).toContain('qui ora');
+    await click(fixture, button(menu, 'In corso'));
+
+    expect(setStatus.mock.calls).toEqual([
+      ['a', 'in_progress'],
+      ['c', 'in_progress'],
+    ]);
+    expect(column(element, 'in_progress')).toEqual(['A', 'C']);
+    expect(column(element, 'todo')).toEqual(['B', 'GH']);
+    expect(bar(element)!.querySelector('[role="status"]')!.textContent).toContain(
+      '1 task di GitHub resta',
+    );
+    expect(moved).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts the selection at the top of its column, in its order, GitHub tasks too', async () => {
+    const { fixture, element, setManualRanks } = await render(TASKS());
+    await selectMode(fixture, element);
+    await click(fixture, card(element, 'GH'));
+    await click(fixture, card(element, 'C'));
+
+    await click(fixture, button(bar(element)!, 'Sposta in'));
+    const menu = bar(element)!.querySelector<HTMLElement>('#selection-move-menu')!;
+    expect(menu.textContent).toContain('Ordine in Da fare');
+    await click(fixture, button(menu, 'In cima'));
+
+    expect(setManualRanks).toHaveBeenCalledWith(['gh', 'c', 'a', 'b']);
+    expect(column(element, 'todo')).toEqual(['GH', 'C', 'A', 'B']);
+  });
+
+  it('drags the selection within a column, keeping its order', async () => {
+    const { fixture, element, setManualRanks } = await render(TASKS());
+    await selectMode(fixture, element);
+    await click(fixture, card(element, 'A'));
+    await click(fixture, card(element, 'C'));
+
+    // C (index 3) dropped between A and B: A joins it there, before it, as it was.
+    drop(fixture, 'todo', 'todo', 3, 1, TASKS()[3]);
+    await fixture.whenStable();
+
+    expect(setManualRanks).toHaveBeenCalledWith(['a', 'c', 'b', 'gh']);
+  });
+
+  it('drags the selection to another column: every selected task moves', async () => {
+    const { fixture, element, setStatus } = await render(TASKS());
+    await selectMode(fixture, element);
+    await click(fixture, card(element, 'A'));
+    await click(fixture, card(element, 'B'));
+
+    drop(fixture, 'todo', 'done', 0, 0, TASKS()[0]);
+    await fixture.whenStable();
+
+    expect(setStatus.mock.calls).toEqual([
+      ['a', 'done'],
+      ['b', 'done'],
+    ]);
+  });
+
+  it('sends the selection to the trash after a confirmation that counts what stays', async () => {
+    const trash = vi.fn((ids: string[]) => Promise.resolve(ids));
+    const withHours = vi.fn(() => Promise.resolve(new Set(['b'])));
+    const { fixture, element, moved } = await render(
+      TASKS(),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { trash, withHours },
+    );
+    await selectMode(fixture, element);
+    await click(fixture, button(bar(element)!, 'Seleziona la colonna'));
+
+    await click(fixture, button(bar(element)!, 'Elimina'));
+    await fixture.whenStable();
+    expect(withHours).toHaveBeenCalledWith(['a', 'b', 'c']);
+    const dialog = element.querySelector<HTMLElement>('app-confirm-dialog dialog')!;
+    expect(dialog.hasAttribute('open')).toBe(true);
+    expect(dialog.textContent).toContain('Mettere 2 task nel cestino?');
+    expect(dialog.textContent).toContain('1 task di GitHub resta');
+    expect(dialog.textContent).toContain('1 task con ore registrate resta');
+    expect(trash).not.toHaveBeenCalled();
+
+    await click(fixture, button(dialog, 'Metti nel cestino'));
+
+    expect(trash).toHaveBeenCalledWith(['a', 'c']);
+    expect(column(element, 'todo')).toEqual(['B', 'GH']);
+    expect(moved).toHaveBeenCalledTimes(1);
+    expect(bar(element)!.textContent).toContain('2 selezionati');
+  });
+
+  it('does not ask when none of the selection can go to the trash', async () => {
+    const withHours = vi.fn(() => Promise.resolve(new Set<string>()));
+    const { fixture, element } = await render(
+      TASKS(),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { withHours },
+    );
+    await selectMode(fixture, element);
+    await click(fixture, card(element, 'GH'));
+
+    await click(fixture, button(bar(element)!, 'Elimina'));
+    await fixture.whenStable();
+
+    expect(element.querySelector('app-confirm-dialog dialog')!.hasAttribute('open')).toBe(false);
+    expect(bar(element)!.textContent).toContain('Nessuno può andare nel cestino. 1 task di GitHub');
   });
 });
