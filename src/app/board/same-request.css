@@ -1,0 +1,203 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.quote {
+  margin: 0;
+}
+
+.quote__text {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--color-border);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: var(--color-surface-muted);
+  font-style: italic;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.quote__caption,
+.same__meta,
+.same__status {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.quote__caption {
+  margin-top: 0.25rem;
+}
+
+.same {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+}
+
+.same__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.same__label {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.same__link,
+.same__retry {
+  margin-left: auto;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.same__retry {
+  margin-left: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.same__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.625rem;
+  margin: 0;
+  font-weight: 700;
+}
+
+.same__meta {
+  font-weight: 400;
+}
+
+.same__progress {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.same__bar {
+  flex: 1;
+}
+
+.same__done {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.same__tasks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.same__task {
+  display: grid;
+  grid-template-columns: 0.625rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.5rem;
+}
+
+/* This task: on the muted surface, whose contrast with the group colours is checked. */
+.same__task--this {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  background: var(--color-surface-muted);
+  font-weight: 700;
+}
+
+.same__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border);
+  cursor: pointer;
+}
+
+.same__state {
+  font-size: 0.8125rem;
+}
+
+.dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+}
+
+.group--done {
+  background: var(--color-status-done);
+}
+.group--ready {
+  background: var(--color-status-todo);
+}
+.group--needs_answer {
+  background: var(--color-status-in-progress-text);
+}
+.group--blocked {
+  background: var(--color-status-blocked);
+}
+.group--on_hold {
+  background: var(--color-status-on-hold);
+}
+.ink--done {
+  color: var(--color-status-done);
+}
+.ink--ready {
+  color: var(--color-status-todo);
+}
+.ink--needs_answer {
+  color: var(--color-status-in-progress-text);
+}
+.ink--blocked {
+  color: var(--color-status-blocked);
+}
+.ink--on_hold {
+  color: var(--color-status-on-hold);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The number of the task within the request (issue #88). */
+.num {
+  display: inline-block;
+  min-width: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+@media (max-width: 48rem) {
+  .same__task {
+    grid-template-columns: 0.625rem minmax(0, 1fr);
+  }
+
+  .same__state {
+    grid-column: 2;
+  }
+}

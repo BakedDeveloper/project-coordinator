@@ -1,0 +1,69 @@
+@if (quote(); as q) {
+  <figure class="quote">
+    <blockquote class="quote__text" [textContent]="q"></blockquote>
+    <figcaption class="quote__caption">{{ caption() }}</figcaption>
+  </figure>
+}
+
+@switch (state().kind) {
+  @case ('loading') {
+    <p class="same__status" role="status">Carico la richiesta…</p>
+  }
+  @case ('error') {
+    <div class="same__status" role="alert">
+      Non riesco a leggere la richiesta.
+      <button type="button" class="same__retry" (click)="load()">Riprova</button>
+    </div>
+  }
+}
+
+@if (state(); as s) {
+  @if (s.kind === 'ready') {
+    <section class="same" aria-labelledby="same-request-title">
+      <div class="same__head">
+        <h3 class="same__label" id="same-request-title">Stessa richiesta</h3>
+        <a
+          class="same__link"
+          [routerLink]="['/progetti', projectId()]"
+          [queryParams]="{ vista: 'richieste', richiesta: s.summary.id }"
+          >Apri la richiesta</a
+        >
+      </div>
+      <p class="same__title">
+        {{ s.summary.title }}
+        @if (meta(s.summary); as m) {
+          <span class="same__meta">{{ m }}</span>
+        }
+      </p>
+      <div class="same__progress">
+        <app-progress-bar class="same__bar" [counts]="s.summary.counts" />
+        <span class="same__done">{{ done(s.summary) }}</span>
+      </div>
+      <ul class="same__tasks">
+        @for (task of s.tasks; track task.id) {
+          <li class="same__task" [class.same__task--this]="task.id === taskId()">
+            <span class="dot" [class]="'dot group--' + task.group" aria-hidden="true"></span>
+            @if (canOpen(task)) {
+              <button type="button" class="same__open" (click)="openTask.emit(task.id)">
+                @if (task.position !== null) {
+                  <span class="num">{{ task.position }}.</span>
+                }
+                <span [textContent]="task.title"></span>
+              </button>
+            } @else {
+              <span class="same__name">
+                @if (task.position !== null) {
+                  <span class="num">{{ task.position }}.</span>
+                }
+                <span [textContent]="task.title"></span>
+              </span>
+            }
+            <span class="same__state" [class]="'same__state ink--' + task.group"
+              ><span class="visually-hidden">: </span>{{ stateOf(task) }}</span
+            >
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

@@ -47,6 +47,10 @@ export interface TaskDetail {
   source: RequestSource;
   /** The close notes (issue #68). */
   closeNotes: CloseNotes;
+  /** The request the task comes from (issue #87); null when none. */
+  requestId: string | null;
+  /** The exact sentence of the source the task comes from, word for word. */
+  sourceQuote: string | null;
 }
 
 /** Raised when the details cannot be read. It carries no database data. */
@@ -60,7 +64,7 @@ export class TaskDetailUnavailableError extends Error {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const DETAIL_COLUMNS =
-  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions';
+  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions, request_id, source_quote';
 
 /** Reads the details of one task for the popup. Read only; writes go through TaskService. */
 @Injectable({ providedIn: 'root' })
@@ -176,6 +180,8 @@ export class TaskDetailService {
       hours: hours.data.reduce((sum, h) => sum + Number(h.hours), 0),
       source: readSource(row),
       closeNotes: readCloseNotes(row),
+      requestId: row.request_id,
+      sourceQuote: row.source_quote,
     };
   }
 

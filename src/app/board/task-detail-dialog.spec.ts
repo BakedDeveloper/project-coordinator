@@ -32,6 +32,8 @@ const DETAIL: TaskDetail = {
     note: 'nella call del 12',
   },
   closeNotes: { request: null, solution: null, openQuestions: null },
+  requestId: null,
+  sourceQuote: null,
 };
 
 async function render(

@@ -202,6 +202,14 @@ La pagina di ogni mattina: tutti i task aperti di tutti i progetti, divisi per s
 - Aperta, la richiesta mostra il testo della fonte parola per parola (le prime righe, «Mostra tutto» per il resto), la nota o il link, e tutti i suoi task, anche quelli chiusi: gruppo, titolo, una riga (la nota di chiusura o la domanda aperta, la prossima azione, chi si aspetta), la data di chiusura e la sezione.
 - **«Prepara la risposta per …»** copia un riassunto da incollare nella risposta: fatto, in lavorazione, domande aperte.
 - La riga si apre con un bottone vero (`aria-expanded`); la barra si legge come una frase («3 fatti, 1 si può fare…»). Al telefono la barra e i conteggi vanno sotto il titolo.
+- L'indirizzo `?vista=richieste&richiesta=<id>` apre subito quella richiesta: ci porta «Apri la richiesta» dal dettaglio di un task.
+
+### Stessa richiesta: card e dettaglio (idea 4 della issue #88)
+
+- I task della stessa fonte sono **numerati** (scelto il 01/12/2026, bozza «Numeri B», canvas pagina «Numeri», anche al telefono): un riquadro «4/7» prima del titolo, il quarto dei sette task della richiesta. Il numero è `tasks.request_position`, scritto dagli account nell'ordine del testo della fonte; il «di 7» è il numero più alto della richiesta (`v_request_progress.last_position`), contando anche i task annullati o nel cestino.
+- Sulla card di un task con una richiesta, al posto della fonte del task: l'icona del canale e il titolo della richiesta. Quanti sono fatti non c'è (sarebbe ridondante): sta nel dettaglio e nella scheda Richieste. Le card restano tutte della stessa altezza.
+- In «Stessa richiesta» e nella scheda Richieste i task sono in ordine di numero, con il numero davanti al titolo.
+- Nel dettaglio, sotto il titolo: la frase della fonte da cui nasce il task, parola per parola («Da «Mail di Alfredo…» · Email · Alfredo · 12 nov»); poi il riquadro **«Stessa richiesta»**: titolo, barra, «3 di 7 fatti» e tutti i task della richiesta, anche quelli chiusi (con la data e «domanda aperta»), questo evidenziato. Un task che è sulla board apre il suo dettaglio nello stesso popup; «Apri la richiesta» porta alla scheda Richieste del progetto.
 
 ## Mappa di un progetto con piano (E, oggi solo Nutrirea)
 

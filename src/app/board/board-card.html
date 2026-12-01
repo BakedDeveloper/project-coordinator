@@ -37,7 +37,14 @@
       }
     </span>
   }
-  <span class="card__title">{{ task().title }}</span>
+  <span class="card__title">
+    @if (number(); as n) {
+      <span class="card__number"
+        >{{ n }}<span class="visually-hidden"> della richiesta:</span></span
+      >
+    }
+    <span [textContent]="task().title"></span>
+  </span>
   <span class="card__foot">
     @if (!showProject()) {
       @if (rank(); as r) {
@@ -49,7 +56,16 @@
     } @else if (date(); as d) {
       <span class="card__date" [class.card__date--overdue]="d.overdue">{{ d.text }}</span>
     }
-    @if (source(); as s) {
+    @if (request(); as r) {
+      <span class="card__source">
+        @if (r.channel; as channel) {
+          <app-channel-icon [channel]="channel" />
+        }
+        <span class="card__source-text"
+          ><span class="visually-hidden">Richiesta: </span>{{ r.title }}</span
+        >
+      </span>
+    } @else if (source(); as s) {
       <span class="card__source">
         @if (task().source.channel; as channel) {
           <app-channel-icon [channel]="channel" />

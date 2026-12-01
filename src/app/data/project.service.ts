@@ -110,9 +110,9 @@ export class ProjectUpdateError extends Error {
 // Literal strings: supabase-js derives the row types from them.
 const PROJECT_COLUMNS = 'id, name, scope, status, color, weekly_hours';
 const TASK_COLUMNS =
-  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, manual_rank, source_channel, source_person, source_date, source_note, close_open_questions, last_changed_by, updated_at';
+  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, manual_rank, source_channel, source_person, source_date, source_note, close_open_questions, last_changed_by, updated_at, request_id, request_position';
 const DONE_TASK_COLUMNS =
-  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, completed_at, manual_rank, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions, last_changed_by, updated_at';
+  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, completed_at, manual_rank, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions, last_changed_by, updated_at, request_id, request_position';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

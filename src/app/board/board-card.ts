@@ -16,6 +16,8 @@ import {
   toIsoDate,
 } from '../all-projects/all-projects.model';
 import type { BoardTask } from '../data/board.service';
+import type { RequestSummary } from '../data/requests.service';
+import { positionLabel } from '../project/requests.model';
 import { hasCloseNotes, openQuestionLines } from '../data/close-notes';
 import { ChannelIcon } from '../shared/channel-icon';
 import { ProjectBadge } from '../shared/project-badge';
@@ -62,6 +64,15 @@ export class BoardCard {
   readonly selected = input(false);
   /** Just came back with an undo or a redo (issue #85): a dashed border for a moment. */
   readonly returned = input(false);
+  /**
+   * The request the task comes from (issue #88): shown instead of the task's own source, and
+   * "4/7" before the title, the number of the task within it.
+   */
+  readonly request = input<RequestSummary | null>(null);
+
+  protected readonly number = computed(() =>
+    positionLabel(this.task().requestPosition, this.request()?.lastPosition ?? null),
+  );
   readonly opened = output<HTMLButtonElement>();
   /** A click in the selection mode; `shift` asks for a range. */
   readonly toggled = output<{ shift: boolean }>();

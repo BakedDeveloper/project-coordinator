@@ -26,6 +26,7 @@ const ALL_DONE: RequestSummary = {
   channel: 'teams',
   person: 'Andrea',
   date: '2026-11-20',
+  lastPosition: null,
   counts: counts({ total: 4, done: 4, donePercent: 100 }),
 };
 
@@ -35,6 +36,7 @@ const OPEN: RequestSummary = {
   channel: 'email',
   person: 'Alfredo',
   date: '2026-11-12',
+  lastPosition: null,
   counts: counts({ total: 3, done: 1, ready: 1, needsAnswer: 1, donePercent: 33 }),
 };
 
@@ -47,6 +49,7 @@ const DETAIL: RequestDetail = {
   tasks: [
     {
       id: 'a',
+      position: null,
       title: 'Limite di righe',
       group: 'needs_answer',
       hasOpenQuestions: false,
@@ -60,6 +63,7 @@ const DETAIL: RequestDetail = {
     },
     {
       id: 'b',
+      position: null,
       title: 'Export CSV',
       group: 'done',
       hasOpenQuestions: false,
@@ -74,7 +78,10 @@ const DETAIL: RequestDetail = {
   ],
 };
 
-async function setup(list: RequestSummary[] | Error = [ALL_DONE, OPEN]) {
+async function setup(
+  list: RequestSummary[] | Error = [ALL_DONE, OPEN],
+  openId: string | null = null,
+) {
   const service = {
     listForProject: vi.fn(() =>
       list instanceof Error ? Promise.reject(list) : Promise.resolve(list),
@@ -87,6 +94,7 @@ async function setup(list: RequestSummary[] | Error = [ALL_DONE, OPEN]) {
   }).compileComponents();
   const fixture = TestBed.createComponent(RequestsList);
   fixture.componentRef.setInput('projectId', 'p1');
+  fixture.componentRef.setInput('openId', openId);
   await fixture.whenStable();
   return { fixture, element: fixture.nativeElement as HTMLElement, service };
 }
@@ -154,6 +162,14 @@ describe('RequestsList (issue #88)', () => {
     toggle.click();
     await fixture.whenStable();
     expect(element.querySelector('#request-r1')).toBeNull();
+  });
+
+  it('opens at once the request asked by the address, from a task detail', async () => {
+    const { fixture, element, service } = await setup([ALL_DONE, OPEN], 'r1');
+    await fixture.whenStable();
+
+    expect(service.detail).toHaveBeenCalledWith('r1');
+    expect(element.querySelector('#request-r1')).not.toBeNull();
   });
 
   it('copies a summary for the reply', async () => {
