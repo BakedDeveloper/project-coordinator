@@ -1126,6 +1126,43 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     expect(cards[2]).not.toContain('Richiesta');
   });
 
+  it('heads a group by source with the request title and the bar of the whole request', async () => {
+    TestBed.overrideProvider(RequestsService, {
+      useValue: {
+        summaries: () => Promise.resolve(new Map([['r1', SUMMARY]])),
+        detail: () => new Promise(() => undefined),
+      },
+    });
+    const { fixture, element } = await render(
+      [
+        boardTask({ id: 'a', title: 'A', priorityRank: 1, requestId: 'r1', requestPosition: 2 }),
+        boardTask({ id: 'c', title: 'C', priorityRank: 2 }),
+      ],
+      undefined,
+      {
+        loadBoardColumns: vi.fn(() => Promise.resolve(null)),
+        saveBoardColumns: vi.fn(() => Promise.resolve()),
+        loadColumnGrouping: () => Promise.resolve({ todo: ['source'] }),
+      },
+    );
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    const headers = [
+      ...element.querySelectorAll('[data-column="todo"] app-group-header button'),
+    ].map((b) => b.textContent!.replace(/\s+/g, ' ').trim());
+    expect(headers[0]).toContain('Mail di Alfredo');
+    expect(headers[0]).toContain('Email · Alfredo · 12 nov');
+    expect(headers[0]).toContain('1 task qui');
+    expect(headers[0]).toContain('1 di 2 fatti');
+    expect(
+      element
+        .querySelector('[data-column="todo"] app-group-header [role="img"]')!
+        .getAttribute('aria-label'),
+    ).toBe('1 fatto, 1 si può fare');
+    expect(headers[1]).toBe('Senza fonte 1 task');
+  });
+
   it('opens another task of the same request in the popup', async () => {
     TestBed.overrideProvider(RequestsService, {
       useValue: {

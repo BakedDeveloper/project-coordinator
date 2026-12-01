@@ -11,7 +11,22 @@
   } @else {
     <svg lucideChevronRight class="group__chevron" aria-hidden="true"></svg>
   }
-  @if (group().project; as project) {
+  @if (request(); as r) {
+    <span class="group__request">
+      <span class="group__title">{{ r.title }}</span>
+      <span class="group__meta">
+        @if (r.channel; as channel) {
+          <app-channel-icon [channel]="channel" />
+        }
+        <span class="group__meta-text">{{ requestMeta() }}</span>
+        <span class="group__here">{{ here() }}</span>
+      </span>
+      <span class="group__progress">
+        <app-progress-bar class="group__bar" [counts]="r.counts" />
+        <span class="group__done">{{ requestDone() }}</span>
+      </span>
+    </span>
+  } @else if (group().project; as project) {
     <app-project-badge
       [projectId]="project.id"
       [name]="project.name"
@@ -25,5 +40,7 @@
       {{ group().label }}
     </span>
   }
-  <span class="group__count">{{ count() }}</span>
+  @if (!request()) {
+    <span class="group__count">{{ count() }}</span>
+  }
 </button>

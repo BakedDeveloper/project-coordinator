@@ -938,6 +938,10 @@ export class BoardColumns {
     }
   }
 
+  protected requestById(id: string): RequestSummary | null {
+    return this.requestSummaries().get(id) ?? null;
+  }
+
   protected requestOf(task: BoardTask): RequestSummary | null {
     return task.requestId === null ? null : (this.requestSummaries().get(task.requestId) ?? null);
   }
