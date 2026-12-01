@@ -9,6 +9,7 @@ import { TaskCard } from '../all-projects/task-card';
 import { BoardColumns } from '../board/board-columns';
 import { NewTask } from '../board/new-task';
 import { ProjectBadge } from '../shared/project-badge';
+import { RequestsList } from './requests-list';
 import {
   buildColumns,
   doneSince,
@@ -34,22 +35,30 @@ import {
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 /** The tab of the project page, from the `vista` query parameter. */
-export type ProjectTab = 'board' | 'cronologia';
+export type ProjectTab = 'board' | 'cronologia' | 'richieste';
 
 const APP_NAME = 'Coordinatore';
 
 const ALL: BoardFilter = { scope: 'all', projectId: null };
 
 /**
- * One project (docs/viste.md): its board, and the Cronologia tab with the open tasks by date
- * (former view G).
+ * One project (docs/viste.md): its board, the Cronologia tab with the open tasks by date
+ * (former view G), and the Richieste tab with the requests and their progress (issue #88).
  */
 @Component({
   selector: 'app-project-page',
-  imports: [TaskCard, BoardColumns, NewTask, RouterLink, ProjectBadge, TaskFiltersBar],
+  imports: [
+    TaskCard,
+    BoardColumns,
+    NewTask,
+    RouterLink,
+    ProjectBadge,
+    TaskFiltersBar,
+    RequestsList,
+  ],
   templateUrl: './project.page.html',
   styleUrl: './project.page.css',
-  host: { '[class.narrow]': "tab() === 'cronologia'" },
+  host: { '[class.narrow]': "tab() !== 'board'" },
 })
 export class ProjectPage {
   private readonly projects = inject(ProjectService);
@@ -64,7 +73,10 @@ export class ProjectPage {
   );
   protected readonly tab = toSignal(
     this.route.queryParamMap.pipe(
-      map((params): ProjectTab => (params.get('vista') === 'cronologia' ? 'cronologia' : 'board')),
+      map((params): ProjectTab => {
+        const tab = params.get('vista');
+        return tab === 'cronologia' || tab === 'richieste' ? tab : 'board';
+      }),
     ),
     { initialValue: 'board' as ProjectTab },
   );

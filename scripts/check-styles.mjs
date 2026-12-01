@@ -85,6 +85,7 @@ const TEXT_ON_SURFACES = [
   '--color-status-in-progress-text',
   '--color-status-todo',
   '--color-status-blocked',
+  '--color-status-on-hold',
   '--color-line-today',
   '--color-line-checkpoint',
 ];
