@@ -63,11 +63,18 @@
       </nav>
 
       @if (tab() === 'board') {
+        <app-task-filters
+          class="filters-slot"
+          [showProjects]="false"
+          [people]="people()"
+          [matchCount]="matchCount()"
+        />
         <app-new-task class="new-task-slot" [projectId]="p.id" (created)="refresh()" />
         <app-board-columns
           [columns]="boardColumns()"
           [today]="today()"
           [showProject]="false"
+          [totals]="totals()"
           (moved)="refresh()"
         />
       } @else {

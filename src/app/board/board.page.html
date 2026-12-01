@@ -1,29 +1,12 @@
 <div class="page-header">
   <h1 class="page-header__title">Tutti i progetti</h1>
-  <div class="toolbar">
-    <div class="filters" role="group" aria-label="Ambito dei progetti">
-      @for (s of scopes; track s.value) {
-        <button
-          type="button"
-          class="filter"
-          [attr.aria-pressed]="scope() === s.value"
-          (click)="chooseScope(s.value)"
-        >
-          {{ s.label }}
-        </button>
-      }
-    </div>
-    <label class="project-filter">
-      <span class="project-filter__label">Progetto</span>
-      <select class="project-filter__select" (change)="chooseProject($event)">
-        <option value="" [selected]="projectId() === null">Tutti i progetti</option>
-        @for (p of projects(); track p.id) {
-          <option [value]="p.id" [selected]="projectId() === p.id">{{ p.name }}</option>
-        }
-      </select>
-    </label>
-  </div>
 </div>
+<app-task-filters
+  class="filters-slot"
+  [projects]="filterProjects()"
+  [people]="people()"
+  [matchCount]="matchCount()"
+/>
 
 @switch (state()) {
   @case ('loading') {
@@ -41,6 +24,7 @@
       [columns]="columns()"
       [today]="today()"
       [pausedProjects]="pausedProjects()"
+      [totals]="totals()"
       (moved)="refresh()"
     />
   }

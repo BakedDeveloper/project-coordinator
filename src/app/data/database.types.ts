@@ -25,6 +25,7 @@ export type Database = {
           source: string
           table_name: string
         }
+        ComputedFields: never
         Insert: {
           changed_at?: string
           id?: never
@@ -59,6 +60,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           body: string
@@ -94,6 +96,7 @@ export type Database = {
           note: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           blocked_person_id?: string | null
           blocked_task_id?: string | null
@@ -178,6 +181,7 @@ export type Database = {
           project_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -220,6 +224,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -251,6 +256,7 @@ export type Database = {
           project_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -290,6 +296,7 @@ export type Database = {
           triaged_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -317,6 +324,7 @@ export type Database = {
           role: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -345,6 +353,7 @@ export type Database = {
           role: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -400,6 +409,7 @@ export type Database = {
           updated_at: string
           weekly_hours: number | null
         }
+        ComputedFields: never
         Insert: {
           client?: string | null
           closed_at?: string | null
@@ -470,6 +480,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           checkpoint_id?: string | null
           close_open_questions?: string | null
@@ -564,6 +575,7 @@ export type Database = {
           task_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entry_date: string
@@ -622,14 +634,17 @@ export type Database = {
           board_columns: string[] | null
           column_grouping: Json | null
           done_today_only: boolean
+          task_filters: Json | null
           theme: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           board_columns?: string[] | null
           column_grouping?: Json | null
           done_today_only?: boolean
+          task_filters?: Json | null
           theme?: string
           updated_at?: string
           user_id?: string
@@ -638,6 +653,7 @@ export type Database = {
           board_columns?: string[] | null
           column_grouping?: Json | null
           done_today_only?: boolean
+          task_filters?: Json | null
           theme?: string
           updated_at?: string
           user_id?: string
@@ -658,6 +674,7 @@ export type Database = {
           task_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ask_by?: string | null
           asked_at?: string | null
@@ -761,6 +778,7 @@ export type Database = {
           updated_at: string | null
           waiting_on: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "tasks_checkpoint_id_project_id_fkey"
@@ -827,6 +845,7 @@ export type Database = {
           updated_at: string | null
           waiting_on: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "tasks_checkpoint_id_project_id_fkey"
@@ -853,12 +872,16 @@ export type Database = {
       }
     }
     Functions: {
-      app_source: { Args: never; Returns: string }
-      is_coordinator_owner: { Args: never; Returns: boolean }
+      app_source: { Args: Record<PropertyKey, never>; Returns: string }
+      is_coordinator_owner: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       is_valid_column_grouping: {
         Args: { levels_by_column: Json }
         Returns: boolean
       }
+      is_valid_task_filters: { Args: { filters: Json }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
