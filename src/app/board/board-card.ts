@@ -60,6 +60,8 @@ export class BoardCard {
   /** The board is in the selection mode: a click selects instead of opening. */
   readonly selecting = input(false);
   readonly selected = input(false);
+  /** Just came back with an undo or a redo (issue #85): a dashed border for a moment. */
+  readonly returned = input(false);
   readonly opened = output<HTMLButtonElement>();
   /** A click in the selection mode; `shift` asks for a range. */
   readonly toggled = output<{ shift: boolean }>();

@@ -206,3 +206,17 @@ describe('BoardCard in the selection mode (issue #82)', () => {
     expect(longPressed).not.toHaveBeenCalled();
   });
 });
+
+describe('BoardCard after an undo (issue #85)', () => {
+  it('has a dashed border for a moment when it came back', async () => {
+    await TestBed.configureTestingModule({ imports: [BoardCard] }).compileComponents();
+    const fixture = TestBed.createComponent(BoardCard);
+    fixture.componentRef.setInput('task', boardTask({ title: 'Uno' }));
+    fixture.componentRef.setInput('today', '2026-11-25');
+    fixture.componentRef.setInput('returned', true);
+    await fixture.whenStable();
+
+    const card = (fixture.nativeElement as HTMLElement).querySelector('button.card')!;
+    expect(card.classList).toContain('card--returned');
+  });
+});

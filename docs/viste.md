@@ -82,6 +82,16 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - I task di GitHub e quelli bloccati che non possono andare nella colonna scelta restano dove sono, e la barra dice quanti e perché.
 - **"Elimina"** manda i task selezionati nel cestino dopo una conferma («Mettere 4 task nel cestino?»). I task di GitHub e quelli con ore registrate restano, e la conferma dice quanti.
 
+### Annullare e ripetere
+
+- Scelto il 01/12/2026 dalla bozza A (issue #85). Due frecce accanto a "Seleziona": **Annulla** e **Ripeti**. Il suggerimento dice quale passo annullano o ripetono («Annulla: sposta 2 task in In corso») e la scorciatoia; una freccia senza passi è spenta.
+- **Ctrl+Z** annulla, **Ctrl+Shift+Z** o **Ctrl+Y** ripete (Cmd sul Mac). Non mentre si scrive in un campo, né con un popup aperto.
+- Si annullano lo spostamento tra colonne, l'ordine a mano (anche "ordine automatico") e il cestino (annullare = ripristinare). Un'operazione su più task è un passo solo. Le modifiche dal dettaglio del task verranno in un secondo momento.
+- La cronologia vale per tutte le board finché la pagina resta aperta, fino a 50 passi; ricaricando si azzera. Una nuova operazione cancella i passi da ripetere.
+- Dopo un annulla o un ripeti un avviso in basso dice cosa è successo e offre il passo opposto; sparisce da solo. Le card tornate hanno il bordo tratteggiato per qualche secondo.
+- Un task cambiato dopo l'operazione (per esempio da un account di progetto) resta com'è: l'app confronta il suo `updated_at` con quello lasciato dall'operazione. L'avviso lo nomina e resta finché non si chiude.
+- Eliminare per sempre dal Cestino non si annulla, e la conferma lo dice.
+
 ### Sospendere un progetto
 
 - Il bottone **"Sospendi progetto"** nella pagina del progetto mette `projects.status = 'paused'` (issue #46); **"Riprendi progetto"** lo rimette `active`. Gli stati dei task non cambiano: alla ripresa ogni task torna dov'era.

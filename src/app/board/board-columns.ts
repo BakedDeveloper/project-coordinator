@@ -12,11 +12,13 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 
@@ -26,6 +28,8 @@ import { BoardCard } from './board-card';
 import { ColumnsMenu } from './columns-menu';
 import { GroupHeader } from './group-header';
 import { GroupingMenu } from './grouping-menu';
+import { HistoryButtons } from './history-buttons';
+import { HistoryService } from './history.service';
 import { PausedProjectEntry } from './paused-project';
 import { SelectToggle } from './select-toggle';
 import { SelectionBar, type MoveOption } from './selection-bar';
@@ -90,6 +94,9 @@ type EmptyReason = 'today' | 'filters';
  * "Seleziona" turns on the selection mode (issue #82): a click selects cards, Shift+click a
  * range, a long press on a phone starts it. The selected cards move together, by dragging one
  * of them or from the bar at the bottom, and go to the trash together.
+ *
+ * Moves, orders by hand and the trash can be undone (issue #85): each one that succeeds goes
+ * to HistoryService, and the board loads again after an undo or a redo.
  */
 @Component({
   selector: 'app-board-columns',
@@ -109,6 +116,7 @@ type EmptyReason = 'today' | 'filters';
     NgTemplateOutlet,
     LucideCheck,
     SelectToggle,
+    HistoryButtons,
   ],
   templateUrl: './board-columns.html',
   styleUrl: './board-columns.css',
@@ -122,6 +130,7 @@ export class BoardColumns {
   private readonly injector = inject(Injector);
   private readonly projects = inject(ProjectService);
   protected readonly settings = inject(LocalSettings);
+  protected readonly history = inject(HistoryService);
 
   readonly columns = input.required<BoardColumn[]>();
   /** Today as an ISO date, to tell due from overdue. */
@@ -354,6 +363,15 @@ export class BoardColumns {
       (saved) => this.doneTodayOnly.set(saved),
       () => undefined,
     );
+    // After an undo or a redo the board loads again (the page listens to `moved`).
+    let seen = untracked(() => this.history.revision());
+    effect(() => {
+      const revision = this.history.revision();
+      if (revision !== seen) {
+        seen = revision;
+        untracked(() => this.moved.emit());
+      }
+    });
   }
 
   protected toggleDoneToday(): void {
@@ -525,10 +543,21 @@ export class BoardColumns {
   /** Writes the order of a column by hand; the cards show it at once. */
   private async setOrder(key: ColumnKey, ids: string[]): Promise<void> {
     this.error.set(null);
+    const tasks = new Map(this.shown().flatMap((c) => c.tasks.map((t) => [t.id, t] as const)));
     this.ordered.update((o) => new Map(o).set(key, ids));
     try {
       await this.taskService.setManualRanks(ids);
       this.moved.emit();
+      void this.history.record({
+        kind: 'order',
+        column: this.columnLabel(key),
+        items: ids.flatMap((id, index) => {
+          const task = tasks.get(id);
+          return task && task.manualRank !== index + 1
+            ? [{ id, title: task.title, before: task.manualRank, after: index + 1 }]
+            : [];
+        }),
+      });
     } catch {
       this.ordered.update((o) => {
         const next = new Map(o);
@@ -571,6 +600,11 @@ export class BoardColumns {
     try {
       await this.taskService.clearManualRank(task.id);
       this.moved.emit();
+      void this.history.record({
+        kind: 'order',
+        column: this.columnLabel(columnOf(task)),
+        items: [{ id: task.id, title: task.title, before: task.manualRank, after: null }],
+      });
     } catch {
       this.error.set("Non sono riuscito a rimettere l'ordine automatico. Riprova.");
     }
@@ -640,6 +674,10 @@ export class BoardColumns {
     try {
       await this.trashService.trashOne(task.id);
       this.removed.update((r) => new Set(r).add(task.id));
+      void this.history.record({
+        kind: 'trash',
+        items: [{ id: task.id, title: task.title, before: null, after: null }],
+      });
       // The card is gone: the focus goes to the board, not to a removed button.
       this.trashReturnFocus = null;
       this.trashDialog().close();
@@ -785,6 +823,12 @@ export class BoardColumns {
     }
     if (failed.length < move.length) {
       this.moved.emit();
+      void this.history.record({
+        kind: 'status',
+        items: move
+          .filter((task) => !failed.includes(task))
+          .map((task) => ({ id: task.id, title: task.title, before: task.status, after: to })),
+      });
     }
   }
 
@@ -828,8 +872,14 @@ export class BoardColumns {
     this.trashing.set(true);
     this.trashError.set(null);
     try {
+      // The titles before the cards go, for the history.
+      const titles = new Map(this.selectedTasks().map((t) => [t.id, t.title]));
       const done = await this.trashService.trash(ids);
       this.removed.update((r) => new Set([...r, ...done]));
+      void this.history.record({
+        kind: 'trash',
+        items: done.map((id) => ({ id, title: titles.get(id) ?? '', before: null, after: null })),
+      });
       const left = ids.length - done.length;
       this.selectionNotice.set(
         left === 0
@@ -848,6 +898,10 @@ export class BoardColumns {
     } finally {
       this.trashing.set(false);
     }
+  }
+
+  private columnLabel(key: ColumnKey): string {
+    return BOARD_COLUMNS.find((c) => c.key === key)?.label ?? key;
   }
 
   /** Resumes a suspended project: its tasks come back where they were. */
@@ -877,6 +931,10 @@ export class BoardColumns {
     try {
       await this.taskService.setStatus(task.id, to);
       this.moved.emit();
+      void this.history.record({
+        kind: 'status',
+        items: [{ id: task.id, title: task.title, before: task.status, after: to }],
+      });
     } catch {
       // No details: they could contain project data (CLAUDE.md, Sicurezza).
       this.pending.update((p) => {

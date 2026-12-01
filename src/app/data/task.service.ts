@@ -39,6 +39,9 @@ export interface TaskEdit {
   closeNotes?: CloseNotes;
 }
 
+/** One field that undo and redo write back (issue #85). */
+export type TaskPatch = { status: MovableStatus } | { manualRank: number | null };
+
 /** Raised when a task cannot be updated. It carries no database data. */
 export class TaskUpdateError extends Error {
   constructor() {
@@ -167,6 +170,53 @@ export class TaskService {
     if (results.some((r) => r === null || r.error || r.data.length !== 1)) {
       throw new TaskUpdateError();
     }
+  }
+
+  /**
+   * The last change of each task (`updated_at`), by id: undo compares it with the one left by
+   * the operation (issue #85). Tasks deleted for good are missing. Fails without details.
+   */
+  async versions(ids: readonly string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) {
+      return new Map();
+    }
+    const result = await this.supabase
+      .from('tasks')
+      .select('id, updated_at')
+      .in('id', [...ids])
+      .then(
+        (r) => r,
+        () => null,
+      );
+    if (result === null || result.error) {
+      throw new TaskUpdateError();
+    }
+    return new Map(result.data.map((r) => [r.id, r.updated_at]));
+  }
+
+  /**
+   * Writes the status or the manual rank of a task only if it has not changed since `version`
+   * (its `updated_at`). Returns false when it has, or when it is gone. The status of a GitHub
+   * task is never written (CLAUDE.md, rule 8).
+   */
+  async patchIfUnchanged(id: string, patch: TaskPatch, version: string): Promise<boolean> {
+    const base = this.supabase.from('tasks');
+    const query =
+      'status' in patch
+        ? base.update({ status: patch.status }).neq('origin', 'github')
+        : base.update({ manual_rank: patch.manualRank });
+    const result = await query
+      .eq('id', id)
+      .eq('updated_at', version)
+      .select('id')
+      .then(
+        (r) => r,
+        () => null,
+      );
+    if (result === null || result.error) {
+      throw new TaskUpdateError();
+    }
+    return result.data.length === 1;
   }
 
   /** Gives a task back to the automatic order. */

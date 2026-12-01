@@ -1,0 +1,172 @@
+:host {
+  display: contents;
+}
+
+.arrows {
+  display: inline-flex;
+}
+
+.slot {
+  position: relative;
+  display: inline-flex;
+}
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.slot:first-child .arrow {
+  border-radius: 0.5rem 0 0 0.5rem;
+}
+
+.slot:last-child .arrow {
+  margin-left: -1px;
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.arrow:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  position: relative;
+  z-index: 1;
+}
+
+.arrow:disabled {
+  color: var(--color-text-secondary);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.arrow__icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* The tooltip: what the arrow undoes or redoes, and its shortcut. */
+.tip {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 50%;
+  z-index: 20;
+  display: none;
+  width: max-content;
+  max-width: 18rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.375rem;
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.arrow:hover + .tip,
+.arrow:focus-visible + .tip {
+  display: block;
+}
+
+.tip__key {
+  padding: 0 0.3rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  font: inherit;
+  font-size: 0.75rem;
+}
+
+/* The notice after an undo or a redo, at the bottom of the screen. */
+.notice-region {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  z-index: 30;
+  width: max-content;
+  max-width: calc(100vw - 1.5rem);
+  transform: translateX(-50%);
+}
+
+.notice-region--raised {
+  bottom: 7rem;
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.625rem 0.625rem 0.625rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  box-shadow: 0 1rem 2.5rem var(--color-shadow);
+  color: var(--color-text);
+}
+
+.notice__text {
+  margin: 0;
+  font-weight: 600;
+}
+
+.notice__changed {
+  flex-basis: 100%;
+  order: 1;
+  margin: 0;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--color-warning-border);
+  border-radius: 0.5rem;
+  background: var(--color-warning-surface);
+  color: var(--color-warning-text);
+  font-size: 0.875rem;
+}
+
+.notice__actions {
+  order: 2;
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.notice__button {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 48rem) {
+  .arrow,
+  .notice__button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .notice-region {
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    transform: none;
+  }
+}

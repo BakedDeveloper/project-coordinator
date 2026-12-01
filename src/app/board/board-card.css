@@ -48,6 +48,10 @@
   background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
 }
 
+.card--returned {
+  border: 2px dashed var(--color-accent);
+}
+
 .card__check {
   position: absolute;
   top: 0.6875rem;
