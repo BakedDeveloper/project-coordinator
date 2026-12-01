@@ -23,7 +23,7 @@ URL dell'API: `https://cmyocabucpfzsvqyvspc.supabase.co` (non è un segreto).
 
 ## Lo schema (migrazioni in `supabase/migrations/`)
 
-Tabelle: `projects`, `clients`, `agent_instructions`, `features`, `tasks`, `blocks`, `waiting_items` (attese), `checkpoints`, `people`, `project_people`, `time_entries`, `inbox_items`, `activity_log`.
+Tabelle: `projects`, `clients`, `agent_instructions`, `features`, `requests`, `tasks`, `blocks`, `waiting_items` (attese), `checkpoints`, `people`, `project_people`, `time_entries`, `inbox_items`, `activity_log`.
 
 Preferenze dell'app: `user_preferences`, una riga per utente, una colonna per preferenza con il suo controllo (oggi `theme`: `system`, `light`, `dark`; `board_columns`: le colonne visibili delle board, null per quelle di base). `updated_at` lo aggiorna un trigger; niente `activity_log`; nessuna cancellazione. Ogni nuova preferenza si aggiunge come colonna, con una migrazione per issue (epic #13).
 
@@ -36,6 +36,7 @@ Punti da sapere per l'app:
 - `projects.status`: `active`, `paused`, `closed`; i progetti chiusi restano visibili (`closed_at`).
 - `projects.color` e `features.color`: colori `#rrggbb` (progetto scuro con testo bianco, feature chiara con testo scuro), impostati dalla migrazione `20261124104220_colors_and_priority_rank.sql`.
 - Badge dei progetti (migrazioni `20261125171545_project_badges.sql` e `20261126183310_logos_in_database.sql`): `projects.short_name` (nome breve, es. Fleet), `projects.logo` (logo vero del progetto), `projects.icon` (nome di un'icona Lucide, ripiego quando il logo manca; l'app mostra solo le icone del suo catalogo, `src/app/shared/project-icons.ts`). `clients` ha nome e `logo`; si collega a `projects.client` **per nome**, senza vincolo, così la skill può scrivere clienti nuovi. Il badge mostra il logo del cliente e quello del progetto, tutti e due.
+- Richieste e sezioni (issue #87, migrazioni `20261201190831_requests.sql` e `20261201191445_on_hold_progress_group.sql`): `requests` è una mail, una riunione o una chiamata di un progetto, con `source_text` (il testo parola per parola); non si cancella. `tasks.request_id` punta a una richiesta dello stesso progetto, `tasks.source_quote` è la frase esatta da cui nasce il task. La sezione è `tasks.feature_id`. Testi e frasi non vanno mai nei log.
 - I loghi sono **data URL nel database** (`data:image/svg+xml;base64,...`, anche PNG o WebP, al massimo circa 100 KB): li mandano i progetti con gli aggiornamenti, perché il connettore Supabase scrive solo nel database e non carica file. Il bucket `logos` e le colonne `logo_path` della prima migrazione non servono più: sono vuoti e restano finché non si fa pulizia, con una migrazione nuova e la cancellazione del bucket dal pannello.
 
 Viste (con `security_invoker`, rispettano la RLS di chi legge):
@@ -44,6 +45,8 @@ Viste (con `security_invoker`, rispettano la RLS di chi legge):
   1. bloccano qualcuno o la scadenza effettiva è entro 7 giorni;
   2. hanno una domanda ancora da fare;
   3. il resto, per impatto.
+- `v_task_groups`: ogni task non annullato e fuori dal cestino in un gruppo, in quest'ordine: `done` (con `has_open_questions` se le note di chiusura hanno domande aperte), `on_hold`, `blocked`, `needs_answer` (attese o domande da fare), `ready`.
+- `v_section_progress` (per sezione, più una riga `feature_id` null per i task senza sezione) e `v_request_progress` (per richiesta): `total`, il conteggio di ogni gruppo, `done_with_questions`, `done_percent` (sul numero di task; null senza task), `estimated_hours` ed `estimated_hours_done`.
 
 ## Limiti da ricordare
 
