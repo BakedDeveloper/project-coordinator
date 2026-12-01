@@ -1,4 +1,5 @@
 <div class="board-tools">
+  <app-select-toggle [pressed]="selecting()" (toggled)="toggleSelecting()" />
   <app-columns-menu [visible]="visible()" (toggled)="toggleColumn($event.key, $event.show)" />
 </div>
 
@@ -91,11 +92,14 @@
             @for (task of tasks; track task.id) {
               <li
                 class="item"
+                [class.item--carried]="isCarried(task)"
                 cdkDrag
                 [cdkDragData]="task"
                 [cdkDragDisabled]="!canDrag(task)"
-                [cdkDragStartDelay]="{ touch: 250, mouse: 0 }"
+                [cdkDragStartDelay]="{ touch: selecting() ? 250 : 600, mouse: 0 }"
                 cdkDragPreviewContainer="parent"
+                (cdkDragStarted)="carrying.set(task.id)"
+                (cdkDragEnded)="carrying.set(null)"
               >
                 <app-board-card
                   [task]="task"
@@ -104,8 +108,28 @@
                   [busy]="isPending(task)"
                   [showRank]="settings.showRank()"
                   [clean]="settings.cardStyle() === 'clean'"
+                  [selecting]="selecting()"
+                  [selected]="isSelected(task)"
                   (opened)="openDetail(task, $event)"
+                  (toggled)="toggleCard(task, column, $event.shift)"
+                  (longPressed)="pressCard(task)"
                 />
+                <ng-template cdkDragPreview [matchSize]="true">
+                  <div class="drag-preview">
+                    <app-board-card
+                      [task]="task"
+                      [today]="today()"
+                      [showProject]="showProject()"
+                      [showRank]="settings.showRank()"
+                      [clean]="settings.cardStyle() === 'clean'"
+                      [selecting]="selecting()"
+                      [selected]="isSelected(task)"
+                    />
+                    @if (isSelected(task) && selectedTasks().length > 1) {
+                      <span class="drag-preview__count">{{ selectedTasks().length }}</span>
+                    }
+                  </div>
+                </ng-template>
               </li>
             }
           </ol>
@@ -155,6 +179,22 @@
     </section>
   }
 </div>
+
+@if (selecting()) {
+  <app-selection-bar
+    [count]="selectedTasks().length"
+    [options]="moveOptions()"
+    [orderColumn]="orderColumn()?.label ?? null"
+    [column]="selectionColumn().label"
+    [notice]="selectionNotice()"
+    [busy]="selectionBusy()"
+    (moveTo)="moveSelection($event)"
+    (toEdge)="selectionToEdge($event)"
+    (selectColumn)="selectWholeColumn()"
+    (trash)="askTrashSelection($event)"
+    (done)="stopSelecting()"
+  />
+}
 
 <app-task-detail-dialog
   [task]="detailTask()"

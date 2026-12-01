@@ -1,0 +1,72 @@
+<div class="bar" role="region" aria-label="Task selezionati">
+  <span class="bar__count">{{ count() }} {{ count() === 1 ? 'selezionato' : 'selezionati' }}</span>
+
+  <div class="bar__move">
+    <button
+      #trigger
+      type="button"
+      class="bar__button bar__button--main"
+      aria-controls="selection-move-menu"
+      [attr.aria-expanded]="menuOpen()"
+      [disabled]="count() === 0 || busy()"
+      (click)="toggleMenu()"
+    >
+      Sposta in…
+      <svg lucideChevronDown class="bar__icon" aria-hidden="true"></svg>
+    </button>
+    @if (menuOpen()) {
+      <div class="sheet-backdrop" aria-hidden="true" (click)="closeMenu()"></div>
+      <div
+        class="sheet"
+        id="selection-move-menu"
+        role="group"
+        aria-labelledby="selection-move-title"
+        (keydown.escape)="closeMenu($event)"
+      >
+        <h2 class="sheet__title" id="selection-move-title">Sposta {{ count() }} task in…</h2>
+        @for (option of options(); track option.key) {
+          <button
+            type="button"
+            class="sheet__option"
+            [disabled]="option.disabled"
+            (click)="chooseColumn(option.key)"
+          >
+            {{ option.label }}
+            @if (option.hint; as hint) {
+              <span class="sheet__hint">{{ hint }}</span>
+            }
+          </button>
+        }
+        @if (orderColumn(); as column) {
+          <p class="sheet__label">Ordine in {{ column }}</p>
+          <div class="sheet__edges">
+            <button type="button" class="sheet__option" (click)="chooseEdge('top')">In cima</button>
+            <button type="button" class="sheet__option" (click)="chooseEdge('bottom')">
+              In fondo
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <button type="button" class="bar__button" (click)="selectColumn.emit()">
+    Seleziona la colonna<span class="visually-hidden"> {{ column() }}</span>
+  </button>
+  <button
+    #trashButton
+    type="button"
+    class="bar__button bar__button--danger"
+    [disabled]="count() === 0 || busy()"
+    (click)="trash.emit(trashButton)"
+  >
+    Elimina
+  </button>
+  <button type="button" class="bar__button" (click)="done.emit()">Fine</button>
+
+  <p class="bar__notice" role="status">
+    @if (notice(); as text) {
+      {{ text }}
+    }
+  </p>
+</div>

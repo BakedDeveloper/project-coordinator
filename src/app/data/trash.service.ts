@@ -174,6 +174,28 @@ export class TrashService {
     return result.data ?? [];
   }
 
+  /**
+   * The tasks among these with logged hours: they do not go to the trash. Read before asking,
+   * so the confirmation can say how many stay (issue #82). Fails without details.
+   */
+  async withHours(ids: readonly string[]): Promise<Set<string>> {
+    if (ids.length === 0) {
+      return new Set();
+    }
+    const result = await this.supabase
+      .from('time_entries')
+      .select('task_id')
+      .in('task_id', [...ids])
+      .then(
+        (r) => r,
+        () => null,
+      );
+    if (result === null || result.error) {
+      throw new TrashError();
+    }
+    return new Set(result.data.flatMap((r) => (r.task_id === null ? [] : [r.task_id])));
+  }
+
   private async hasHours(id: string): Promise<boolean> {
     const result = await this.supabase
       .from('time_entries')

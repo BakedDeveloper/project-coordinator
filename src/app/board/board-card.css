@@ -34,6 +34,47 @@
   height: 5.25rem;
 }
 
+/* Selection mode (issue #82): room for the checkbox on the left. */
+.card--selecting {
+  position: relative;
+  padding-left: 2.25rem;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.card--selected {
+  border-color: var(--color-accent);
+  border-style: solid;
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
+}
+
+.card__check {
+  position: absolute;
+  top: 0.6875rem;
+  left: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  box-sizing: border-box;
+  border: 1.5px solid var(--color-text-secondary);
+  border-radius: 0.3125rem;
+  background: var(--color-surface);
+  color: var(--color-on-accent);
+}
+
+.card--selected .card__check {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.card__check-icon {
+  width: 0.75rem;
+  height: 0.75rem;
+  stroke-width: 3;
+}
+
 /* Still the project border, dashed: the lock icon says why. */
 .card--blocked {
   border-style: dashed;

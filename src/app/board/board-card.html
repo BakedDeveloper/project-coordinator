@@ -5,9 +5,24 @@
   [class.card--blocked]="task().isBlocked"
   [class.card--no-project]="!showProject()"
   [class.card--clean]="clean()"
+  [class.card--selecting]="selecting()"
+  [class.card--selected]="selecting() && selected()"
+  [attr.aria-pressed]="selecting() ? selected() : null"
   [style.--project-color]="color()"
-  (click)="opened.emit(card)"
+  (click)="activate($event, card)"
+  (pointerdown)="pressDown($event)"
+  (pointermove)="pressMove($event)"
+  (pointerup)="cancelPress()"
+  (pointercancel)="cancelPress()"
+  (contextmenu)="noMenu($event)"
 >
+  @if (selecting()) {
+    <span class="card__check" aria-hidden="true">
+      @if (selected()) {
+        <svg lucideCheck class="card__check-icon"></svg>
+      }
+    </span>
+  }
   @if (showProject()) {
     <span class="card__project">
       <app-project-badge

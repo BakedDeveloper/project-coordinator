@@ -1,5 +1,6 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, output } from '@angular/core';
 import {
+  LucideCheck,
   LucideCircleQuestionMark,
   LucideFileText,
   LucideHourglass,
@@ -24,12 +25,16 @@ import { sourceShort } from '../shared/source-labels';
  * The compact card of the board (issues #57 and #66): project badge and priority number, title
  * (two lines at most), date and signal icons, all cards the same height. The whole card is a button that opens the
  * detail popup; dragging stays on the list item around it.
+ *
+ * In the selection mode (issue #82) the card shows a checkbox and a click selects it instead;
+ * Shift+click selects a range. On a touch screen a long press starts the selection.
  */
 @Component({
   selector: 'app-board-card',
   imports: [
     ProjectBadge,
     ChannelIcon,
+    LucideCheck,
     LucideCircleQuestionMark,
     LucideFileText,
     LucideHourglass,
@@ -52,7 +57,70 @@ export class BoardCard {
   readonly showRank = input(false);
   /** Plain cards (sketch A): a neutral border, the project only in its tile. */
   readonly clean = input(false);
+  /** The board is in the selection mode: a click selects instead of opening. */
+  readonly selecting = input(false);
+  readonly selected = input(false);
   readonly opened = output<HTMLButtonElement>();
+  /** A click in the selection mode; `shift` asks for a range. */
+  readonly toggled = output<{ shift: boolean }>();
+  /** A long press on a touch screen, outside the selection mode. */
+  readonly longPressed = output<void>();
+
+  private pressTimer: ReturnType<typeof setTimeout> | null = null;
+  private pressStart: { x: number; y: number } | null = null;
+  /** The click that ends a long press is not a click. */
+  private swallowClick = false;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.cancelPress());
+  }
+
+  protected activate(event: MouseEvent, card: HTMLButtonElement): void {
+    if (this.swallowClick) {
+      this.swallowClick = false;
+      return;
+    }
+    if (this.selecting()) {
+      this.toggled.emit({ shift: event.shiftKey });
+    } else {
+      this.opened.emit(card);
+    }
+  }
+
+  protected pressDown(event: PointerEvent): void {
+    this.swallowClick = false;
+    if (event.pointerType !== 'touch' || this.selecting()) {
+      return;
+    }
+    this.pressStart = { x: event.clientX, y: event.clientY };
+    this.pressTimer = setTimeout(() => {
+      this.pressTimer = null;
+      this.swallowClick = true;
+      this.longPressed.emit();
+    }, LONG_PRESS_MS);
+  }
+
+  protected pressMove(event: PointerEvent): void {
+    const start = this.pressStart;
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > PRESS_SLOP_PX) {
+      this.cancelPress();
+    }
+  }
+
+  /** A phone opens its own menu on a long press: not while the card is being pressed. */
+  protected noMenu(event: Event): void {
+    if (this.pressTimer !== null || this.swallowClick) {
+      event.preventDefault();
+    }
+  }
+
+  protected cancelPress(): void {
+    if (this.pressTimer !== null) {
+      clearTimeout(this.pressTimer);
+      this.pressTimer = null;
+    }
+    this.pressStart = null;
+  }
 
   protected readonly color = computed(() =>
     projectColor(this.task().projectId, this.task().projectColor),
@@ -77,3 +145,8 @@ export class BoardCard {
   /** The task has close notes: a small "note" mark when no question is open. */
   protected readonly hasNotes = computed(() => hasCloseNotes(this.task().closeNotes));
 }
+
+/** How long a finger stays on a card to select it; dragging starts later (board columns). */
+export const LONG_PRESS_MS = 450;
+/** A finger moving more than this is scrolling, not pressing. */
+const PRESS_SLOP_PX = 10;
