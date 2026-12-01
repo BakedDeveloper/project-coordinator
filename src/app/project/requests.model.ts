@@ -1,0 +1,156 @@
+import type { GroupCounts, ProgressGroup, RequestTask } from '../data/requests.service';
+
+/** The groups in the order the bar and the lists show them. */
+export const GROUP_ORDER: readonly ProgressGroup[] = [
+  'done',
+  'ready',
+  'needs_answer',
+  'blocked',
+  'on_hold',
+];
+
+/** The name of each group, in the legend and next to a task. */
+export const GROUP_LABELS: Record<ProgressGroup, string> = {
+  done: 'Fatto',
+  ready: 'Si può fare',
+  needs_answer: 'Manca una risposta',
+  blocked: 'Bloccato',
+  on_hold: 'Sospeso',
+};
+
+/** How many tasks of each group, from the counts read from the database. */
+export function groupCount(counts: GroupCounts, group: ProgressGroup): number {
+  switch (group) {
+    case 'done':
+      return counts.done;
+    case 'ready':
+      return counts.ready;
+    case 'needs_answer':
+      return counts.needsAnswer;
+    case 'blocked':
+      return counts.blocked;
+    case 'on_hold':
+      return counts.onHold;
+  }
+}
+
+/** "3 di 7 fatti"; "nessun task" when the request has none. */
+export function doneLabel(counts: GroupCounts): string {
+  if (counts.total === 0) {
+    return 'nessun task';
+  }
+  return `${counts.done} di ${counts.total} ${counts.total === 1 ? 'fatto' : 'fatti'}`;
+}
+
+/** What is left, briefly: "1 aspetta risposta · 1 bloccato", or "tutto fatto". */
+export function pendingLabel(counts: GroupCounts): string | null {
+  if (counts.total === 0) {
+    return null;
+  }
+  const parts: string[] = [];
+  if (counts.needsAnswer > 0) {
+    parts.push(
+      counts.needsAnswer === 1 ? '1 aspetta risposta' : `${counts.needsAnswer} aspettano risposta`,
+    );
+  }
+  if (counts.blocked > 0) {
+    parts.push(counts.blocked === 1 ? '1 bloccato' : `${counts.blocked} bloccati`);
+  }
+  if (counts.onHold > 0) {
+    parts.push(counts.onHold === 1 ? '1 sospeso' : `${counts.onHold} sospesi`);
+  }
+  if (counts.doneWithQuestions > 0) {
+    parts.push(
+      counts.doneWithQuestions === 1
+        ? '1 fatto con domande aperte'
+        : `${counts.doneWithQuestions} fatti con domande aperte`,
+    );
+  }
+  if (parts.length === 0) {
+    return counts.done === counts.total ? 'tutto fatto' : null;
+  }
+  return parts.join(' · ');
+}
+
+/** The bar read aloud: "3 fatti, 1 si può fare, 1 manca una risposta, 1 bloccato". */
+export function barLabel(counts: GroupCounts): string {
+  if (counts.total === 0) {
+    return 'Nessun task';
+  }
+  return GROUP_ORDER.filter((g) => groupCount(counts, g) > 0)
+    .map((g) => {
+      const n = groupCount(counts, g);
+      return `${n} ${n === 1 ? SPOKEN[g][0] : SPOKEN[g][1]}`;
+    })
+    .join(', ');
+}
+
+/** Each group read aloud, singular and plural. */
+const SPOKEN: Record<ProgressGroup, [string, string]> = {
+  done: ['fatto', 'fatti'],
+  ready: ['si può fare', 'si possono fare'],
+  needs_answer: ['aspetta una risposta', 'aspettano una risposta'],
+  blocked: ['bloccato', 'bloccati'],
+  on_hold: ['sospeso', 'sospesi'],
+};
+
+/** The open questions of the close notes, one per line. */
+export function openQuestions(task: RequestTask): string[] {
+  return (task.closeOpenQuestions ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+}
+
+/** The line under a task: what was done, what is next, who it waits for. */
+export function taskNote(task: RequestTask): string | null {
+  switch (task.group) {
+    case 'done': {
+      const questions = openQuestions(task);
+      if (questions.length > 0) {
+        return `Domanda aperta: ${questions[0]}`;
+      }
+      return task.closeSolution;
+    }
+    case 'ready':
+      return task.nextAction ? `Prossima azione: ${task.nextAction}` : null;
+    case 'needs_answer':
+      return task.waitingOn ? `Aspetta ${task.waitingOn}` : 'Ha una domanda da fare';
+    case 'blocked':
+      return 'Dipende da un altro task';
+    case 'on_hold':
+      return 'Sospeso';
+  }
+}
+
+/** The tasks in the order of the groups; within a group, as they came. */
+export function sortTasks(tasks: readonly RequestTask[]): RequestTask[] {
+  return [...tasks].sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
+}
+
+/**
+ * "Prepara la risposta": a summary to paste in the reply — what is done, what is in progress,
+ * what is still to be answered.
+ */
+export function replyText(title: string, tasks: readonly RequestTask[]): string {
+  const done = tasks.filter((t) => t.group === 'done');
+  const working = tasks.filter((t) => ['ready', 'blocked', 'on_hold'].includes(t.group));
+  const questions = [
+    ...tasks.filter((t) => t.group === 'needs_answer').map((t) => t.title),
+    ...done.flatMap((t) => openQuestions(t).map((q) => `${t.title}: ${q}`)),
+  ];
+  const section = (heading: string, lines: string[]) =>
+    lines.length === 0 ? [] : ['', heading, ...lines.map((line) => `- ${line}`)];
+  return [
+    title,
+    ...section(
+      'Fatto:',
+      done.map((t) => t.title),
+    ),
+    ...section(
+      'In lavorazione:',
+      working.map((t) => t.title),
+    ),
+    ...section('Domande aperte:', questions),
+  ].join('\n');
+}

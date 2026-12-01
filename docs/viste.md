@@ -184,7 +184,7 @@ La pagina di ogni mattina: tutti i task aperti di tutti i progetti, divisi per s
 ## Board del progetto
 
 - `/progetti/:id` si apre sulla scheda **Board**: le stesse colonne, solo con i task del progetto.
-- La seconda scheda è **Cronologia** (sotto). La scheda scelta sta nell'indirizzo, così ricaricando la pagina resta quella.
+- Le altre schede sono **Cronologia** e **Richieste** (sotto). La scheda scelta sta nell'indirizzo (`?vista=cronologia`, `?vista=richieste`), così ricaricando la pagina resta quella.
 - Le schede sono veri link o bottoni, con quella attiva segnalata ai lettori di schermo.
 
 ## Cronologia di un progetto senza stime (ex vista G)
@@ -193,6 +193,15 @@ La pagina di ogni mattina: tutti i task aperti di tutti i progetti, divisi per s
 - Righe con una data (scadenza effettiva) in ordine di data; tra le righe le linee di oggi e dei checkpoint, in base alla data.
 - Sotto, i task senza data, per priorità e impatto, con l'intestazione "Senza data · non collegati a nessun checkpoint".
 - Linee orizzontali che attraversano tutto: i checkpoint (rosso, tratteggiato) e oggi (viola).
+
+## Richieste di un progetto
+
+- Scelta il 01/12/2026, idea 2 della issue #88. Una riga per richiesta (una mail, una riunione, una chiamata: tabella `requests`, issue #87): titolo; canale, persona e data; una barra con i gruppi; «3 di 7 fatti» e cosa resta («1 aspetta risposta · 1 bloccato», oppure «tutto fatto»).
+- Prima le richieste con qualcosa da fare, poi le altre; dentro, dalla più recente.
+- I gruppi e i conteggi li calcola il database (`v_request_progress`, `v_task_groups`): l'app li mostra e basta. Colori della barra e della legenda: Fatto (verde), Si può fare (blu), Manca una risposta (ambra), Bloccato (rosso), Sospeso (verde acqua).
+- Aperta, la richiesta mostra il testo della fonte parola per parola (le prime righe, «Mostra tutto» per il resto), la nota o il link, e tutti i suoi task, anche quelli chiusi: gruppo, titolo, una riga (la nota di chiusura o la domanda aperta, la prossima azione, chi si aspetta), la data di chiusura e la sezione.
+- **«Prepara la risposta per …»** copia un riassunto da incollare nella risposta: fatto, in lavorazione, domande aperte.
+- La riga si apre con un bottone vero (`aria-expanded`); la barra si legge come una frase («3 fatti, 1 si può fare…»). Al telefono la barra e i conteggi vanno sotto il titolo.
 
 ## Mappa di un progetto con piano (E, oggi solo Nutrirea)
 

@@ -60,6 +60,13 @@
           [attr.aria-current]="tab() === 'cronologia' ? 'page' : null"
           >Cronologia</a
         >
+        <a
+          class="tab"
+          [routerLink]="['/progetti', p.id]"
+          [queryParams]="{ vista: 'richieste' }"
+          [attr.aria-current]="tab() === 'richieste' ? 'page' : null"
+          >Richieste</a
+        >
       </nav>
 
       @if (tab() === 'board') {
@@ -77,6 +84,8 @@
           [totals]="totals()"
           (moved)="refresh()"
         />
+      } @else if (tab() === 'richieste') {
+        <app-requests-list [projectId]="p.id" />
       } @else {
         @if (hasPlan()) {
           <p class="notice">

@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter, type ParamMap } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 
+import { RequestsService } from '../data/requests.service';
 import { ProjectService, type Project, type ProjectDetail } from '../data/project.service';
 import { CLOCK } from '../shared/clock';
 import { doneProjectTask, projectTask as task } from '../../testing/project-task.fixture';
@@ -322,6 +323,7 @@ describe('ProjectPage', () => {
       expect(tabs(element)).toEqual([
         { text: 'Board', href: '/progetti/p1', current: 'page' },
         { text: 'Cronologia', href: '/progetti/p1?vista=cronologia', current: null },
+        { text: 'Richieste', href: '/progetti/p1?vista=richieste', current: null },
       ]);
       const column = (key: string) =>
         Array.from(element.querySelectorAll(`[data-column="${key}"] .card__title`)).map((h) =>
@@ -360,11 +362,29 @@ describe('ProjectPage', () => {
       queryParams.next(convertToParamMap({ vista: 'cronologia' }));
       await fixture.whenStable();
 
-      expect(tabs(element).map((t) => t.current)).toEqual([null, 'page']);
+      expect(tabs(element).map((t) => t.current)).toEqual([null, 'page', null]);
       expect(element.querySelector('.timeline')).not.toBeNull();
       expect(element.querySelector('app-board-columns')).toBeNull();
       expect((fixture.nativeElement as HTMLElement).classList).toContain('narrow');
       expect(projects.load).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the requests of the project in Richieste (issue #88)', async () => {
+      TestBed.overrideProvider(RequestsService, {
+        useValue: {
+          listForProject: vi.fn(() => Promise.resolve([])),
+          detail: vi.fn(),
+        },
+      });
+      const { element, fixture } = await setup(async () => detail({ tasks: [task()] }), {
+        vista: 'richieste',
+      });
+
+      expect(tabs(element).map((t) => t.current)).toEqual([null, null, 'page']);
+      expect(element.querySelector('app-requests-list')).not.toBeNull();
+      expect(element.querySelector('app-board-columns')).toBeNull();
+      expect(element.textContent).toContain('Nessuna richiesta per ora');
+      expect((fixture.nativeElement as HTMLElement).classList).toContain('narrow');
     });
   });
 });
