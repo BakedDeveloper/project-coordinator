@@ -325,6 +325,7 @@ describe('ProjectPage', () => {
         { text: 'Cronologia', href: '/progetti/p1?vista=cronologia', current: null },
         { text: 'Sezioni', href: '/progetti/p1?vista=sezioni', current: null },
         { text: 'Richieste', href: '/progetti/p1?vista=richieste', current: null },
+        { text: 'Incroci', href: '/progetti/p1?vista=incroci', current: null },
       ]);
       const column = (key: string) =>
         Array.from(element.querySelectorAll(`[data-column="${key}"] .card__title`)).map((h) =>
@@ -363,7 +364,7 @@ describe('ProjectPage', () => {
       queryParams.next(convertToParamMap({ vista: 'cronologia' }));
       await fixture.whenStable();
 
-      expect(tabs(element).map((t) => t.current)).toEqual([null, 'page', null, null]);
+      expect(tabs(element).map((t) => t.current)).toEqual([null, 'page', null, null, null]);
       expect(element.querySelector('.timeline')).not.toBeNull();
       expect(element.querySelector('app-board-columns')).toBeNull();
       expect((fixture.nativeElement as HTMLElement).classList).toContain('narrow');
@@ -381,7 +382,7 @@ describe('ProjectPage', () => {
         vista: 'richieste',
       });
 
-      expect(tabs(element).map((t) => t.current)).toEqual([null, null, null, 'page']);
+      expect(tabs(element).map((t) => t.current)).toEqual([null, null, null, 'page', null]);
       expect(element.querySelector('app-requests-list')).not.toBeNull();
       expect(element.querySelector('app-board-columns')).toBeNull();
       expect(element.textContent).toContain('Nessuna richiesta per ora');

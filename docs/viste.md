@@ -184,7 +184,7 @@ La pagina di ogni mattina: tutti i task aperti di tutti i progetti, divisi per s
 ## Board del progetto
 
 - `/progetti/:id` si apre sulla scheda **Board**: le stesse colonne, solo con i task del progetto.
-- Le altre schede sono **Cronologia**, **Sezioni** e **Richieste** (sotto). La scheda scelta sta nell'indirizzo (`?vista=cronologia`, `?vista=sezioni`, `?vista=richieste`), così ricaricando la pagina resta quella.
+- Le altre schede sono **Cronologia**, **Sezioni**, **Richieste** e **Incroci** (sotto). La scheda scelta sta nell'indirizzo (`?vista=cronologia`, `?vista=sezioni`, `?vista=richieste`, `?vista=incroci`), così ricaricando la pagina resta quella.
 - Le schede sono veri link o bottoni, con quella attiva segnalata ai lettori di schermo.
 
 ## Cronologia di un progetto senza stime (ex vista G)
@@ -200,6 +200,14 @@ La pagina di ogni mattina: tutti i task aperti di tutti i progetti, divisi per s
 - Sotto, un riquadro per sezione (`features`, in ordine di posizione), più largo quanto più task ha: il colore della sezione, il nome, «10 task · 2 richieste», la percentuale fatta, la barra, cosa resta («2 si possono fare · 1 aspetta una risposta») e fino a tre task che aspettano una risposta o sono bloccati. I task senza sezione hanno un riquadro tratteggiato, in fondo. I conteggi vengono da `v_section_progress`.
 - Un clic su un riquadro (un bottone vero, `aria-expanded`) elenca sotto tutti i task della sezione, anche quelli chiusi: gruppo, titolo, una riga di nota e la richiesta con il numero del task. «Chiudi» o un altro clic sul riquadro lo chiudono.
 - Al telefono i riquadri vanno uno sotto l'altro.
+
+## Incroci: sezioni × richieste
+
+- Idea 3 della issue #88 (bozza «Sezioni × richieste», canvas pagina «Richieste»). Una tabella vera: le sezioni con task in riga («Senza sezione» in fondo), le richieste con task in colonna, dalla più recente, e «Senza richiesta» per ultima.
+- In ogni casella un quadratino per task, nel colore del suo gruppo (dal database); passando sopra si legge il titolo. Le caselle con un task che aspetta una risposta hanno lo sfondo ambra chiaro.
+- In fondo a ogni riga la percentuale fatta della sezione (`v_section_progress`), in fondo a ogni colonna quella della richiesta (`v_request_progress`), nell'angolo quella del progetto (`v_project_progress`). La colonna «Senza richiesta» non ha percentuale: il database non la calcola.
+- Una casella è un bottone («Export, Mail di Alfredo: 1 fatto, 1 aspetta una risposta»): elenca sotto i suoi task, con il numero nella richiesta e una riga di nota.
+- Con tante richieste la tabella scorre di lato dentro il suo riquadro, mai la pagina. Senza richieste dice che si riempie quando gli account le creano.
 
 ## Richieste di un progetto
 
