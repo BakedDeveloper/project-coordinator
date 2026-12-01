@@ -1,0 +1,75 @@
+<div class="header">
+  <div>
+    <h1 #heading class="header__title" tabindex="-1">Cestino</h1>
+    @if (tasks() !== null) {
+      <p class="header__summary">{{ summary() }}</p>
+    }
+  </div>
+  @if (rows().length > 0) {
+    <button #empty type="button" class="button button--danger" (click)="askEmpty(empty)">
+      Svuota cestino
+    </button>
+  }
+</div>
+
+<p class="notice" role="status">
+  @if (notice(); as text) {
+    {{ text }}
+  }
+</p>
+
+@if (error(); as message) {
+  <p class="message message--error" role="alert">{{ message }}</p>
+}
+
+@if (loadFailed()) {
+  <div class="message message--error" role="alert">
+    <p>Non sono riuscito a leggere il cestino.</p>
+    <button type="button" class="button" (click)="load()">Riprova</button>
+  </div>
+} @else if (tasks() === null) {
+  <p class="message" role="status">Carico il cestino…</p>
+} @else if (rows().length > 0) {
+  <ul class="list">
+    @for (row of rows(); track row.id) {
+      <li class="row">
+        <div class="row__text">
+          <app-project-badge
+            [projectId]="row.projectId"
+            [name]="row.projectName"
+            [color]="row.color"
+            [plain]="true"
+          />
+          <span class="row__title">{{ row.title }}</span>
+          <span class="row__meta">era in {{ row.column }} · nel cestino dal {{ row.since }}</span>
+        </div>
+        <div class="row__actions">
+          <button type="button" class="button" [disabled]="isBusy(row.id)" (click)="restore(row)">
+            Ripristina<span class="visually-hidden"> «{{ row.title }}»</span>
+          </button>
+          <button
+            #remove
+            type="button"
+            class="button button--danger"
+            [disabled]="isBusy(row.id)"
+            (click)="askDelete(row, remove)"
+          >
+            Elimina per sempre<span class="visually-hidden"> «{{ row.title }}»</span>
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+}
+
+<app-confirm-dialog
+  [heading]="confirmCopy().heading"
+  [text]="confirmCopy().text"
+  [confirmLabel]="confirmCopy().confirm"
+  busyLabel="Elimino…"
+  [danger]="true"
+  [busy]="deleting()"
+  [error]="dialogError()"
+  (confirm)="confirmDelete()"
+  (closed)="dialogClosed()"
+/>

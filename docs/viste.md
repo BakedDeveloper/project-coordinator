@@ -88,12 +88,14 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - I progetti lavorano questi task come gli altri (istruzione `manual_tasks` in `agent_instructions`).
 - In fondo, richiusa, la **fonte della richiesta** (facoltativa), con gli stessi campi del popup.
 
-### Eliminare un task
+### Eliminare un task: il cestino
 
-- Il bottone **"Elimina"** della card apre una conferma (`<dialog>` modale) che nomina il task e ricorda che non si torna indietro; di base il focus è su Annulla, Esc chiude (issue #43).
-- Il task sparisce per sempre con i suoi blocchi e le sue attese; la cancellazione resta in `activity_log`.
-- **Un task con ore registrate non si elimina**: il database lo rifiuta (`time_entries`), la conferma lo dice e offre "Sposta in Annullato".
-- I task di origine GitHub non hanno il bottone, e la policy del database li esclude comunque.
+- Scelto il 01/12/2026 dalle bozze (issue #84). Il bottone **"Elimina"** manda il task nel **cestino**, dopo una conferma (`<dialog>` modale) che lo nomina: «Mettere il task nel cestino?». Il focus parte da Annulla, Esc chiude.
+- Nel cestino il task esce da board e priorità (`v_tasks` e `v_priorities` lo escludono), ma tiene la sua colonna: ripristinato torna dov'era. L'app passa dalle funzioni del database `trash_tasks` e `restore_tasks`; non scrive mai `trashed_at`.
+- **Un task con ore registrate non va nel cestino**: le ore restano. La conferma diventa «Questo task ha ore registrate» e offre "Sposta in Annullato".
+- I task di origine GitHub non hanno il bottone, e il database li esclude comunque.
+- La pagina **Cestino** (`/cestino`, in fondo al menu con il numero dei task) elenca i task, il più recente in alto, con progetto, colonna di provenienza e giorno. Per ognuno "Ripristina" e "Elimina per sempre"; in alto "Svuota cestino". Le due eliminazioni chiedono conferma, in rosso, e non si annullano: il task sparisce con i suoi blocchi e le sue attese, e la cancellazione resta in `activity_log`.
+- Il cestino **si svuota solo a mano**. Solo i task nel cestino si possono eliminare per sempre (policy del database).
 
 ### Scheda di un task
 
@@ -130,7 +132,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 
 ### Menu laterale
 
-- Scelto il 28/11/2026 dalle bozze (issue #66): a sinistra un **menu con etichette** (Board, Priorità), poi i **progetti** con il loro colore e un selettore Tutti / Lavoro / Personale; i progetti in pausa e chiusi stanno chiusi sotto. In fondo Personalizza ed Esci.
+- Scelto il 28/11/2026 dalle bozze (issue #66): a sinistra un **menu con etichette** (Board, Priorità), poi i **progetti** con il loro colore e un selettore Tutti / Lavoro / Personale; i progetti in pausa e chiusi stanno chiusi sotto. In fondo Cestino (con il numero dei task), Personalizza ed Esci.
 - "Riduci il menu" lo trasforma in una **barra di icone** con una piccola etichetta; nella barra restano solo i riquadri dei progetti attivi.
 - Sul telefono il menu si apre dal pulsante in alto, sopra la pagina; Esc o un clic fuori lo chiudono.
 - Le sezioni Oggi, Task e Calendario si aggiungono al menu con le loro issue.

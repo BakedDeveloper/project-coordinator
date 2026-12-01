@@ -478,6 +478,7 @@ export type Database = {
           source_person: string | null
           status: string
           title: string
+          trashed_at: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -508,6 +509,7 @@ export type Database = {
           source_person?: string | null
           status?: string
           title: string
+          trashed_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -537,6 +539,7 @@ export type Database = {
           source_person?: string | null
           status?: string
           title?: string
+          trashed_at?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -775,6 +778,7 @@ export type Database = {
           source_person: string | null
           status: string | null
           title: string | null
+          trashed_at: string | null
           updated_at: string | null
           waiting_on: string | null
         }
@@ -842,6 +846,7 @@ export type Database = {
           source_person: string | null
           status: string | null
           title: string | null
+          trashed_at: string | null
           updated_at: string | null
           waiting_on: string | null
         }
@@ -882,6 +887,8 @@ export type Database = {
         Returns: boolean
       }
       is_valid_task_filters: { Args: { filters: Json }; Returns: boolean }
+      restore_tasks: { Args: { task_ids: string[] }; Returns: string[] }
+      trash_tasks: { Args: { task_ids: string[] }; Returns: string[] }
     }
     Enums: {
       [_ in never]: never

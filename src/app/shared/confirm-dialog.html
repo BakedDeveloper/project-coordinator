@@ -1,0 +1,29 @@
+<dialog
+  #dialog
+  class="confirm"
+  aria-labelledby="confirm-title"
+  aria-describedby="confirm-text"
+  (close)="closed.emit()"
+>
+  <span class="confirm__icon" [class.confirm__icon--danger]="danger()">
+    <svg lucideTrash2 class="icon" aria-hidden="true"></svg>
+  </span>
+  <h2 class="confirm__title" id="confirm-title">{{ heading() }}</h2>
+  <p class="confirm__text" id="confirm-text">{{ text() }}</p>
+  @if (error(); as message) {
+    <p class="confirm__error" role="alert">{{ message }}</p>
+  }
+  <div class="confirm__actions">
+    <button type="button" class="confirm__button" autofocus (click)="close()">Annulla</button>
+    <button
+      type="button"
+      class="confirm__button"
+      [class.confirm__button--main]="!danger()"
+      [class.confirm__button--danger]="danger()"
+      [disabled]="busy()"
+      (click)="confirm.emit()"
+    >
+      {{ busy() ? busyLabel() : confirmLabel() }}
+    </button>
+  </div>
+</dialog>

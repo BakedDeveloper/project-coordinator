@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 
 import { AuthService } from '../data/auth.service';
 import { ProjectService } from '../data/project.service';
+import { TrashService } from '../data/trash.service';
 import { LocalSettings } from '../shared/local-settings';
 import { ThemeService } from '../theme/theme.service';
 import { Shell } from './shell';
@@ -19,14 +20,17 @@ async function setup() {
     syncFromDatabase: vi.fn(async () => undefined),
     choose: vi.fn(async () => undefined),
   };
+  const trash = { count: signal<number | null>(null), refreshCount: vi.fn(async () => undefined) };
   await TestBed.configureTestingModule({
     imports: [Shell],
     providers: [
       provideRouter([
         { path: '', component: Blank },
         { path: 'priorita', component: Blank },
+        { path: 'cestino', component: Blank },
         { path: 'personalizzazione', component: Blank },
       ]),
+      { provide: TrashService, useValue: trash },
       { provide: AuthService, useValue: auth },
       { provide: ThemeService, useValue: theme },
       { provide: ProjectService, useValue: { list: vi.fn(async () => []) } },
@@ -36,7 +40,7 @@ async function setup() {
   document.body.appendChild(fixture.nativeElement);
   await TestBed.inject(Router).navigateByUrl('/');
   await fixture.whenStable();
-  return { fixture, auth, theme, element: fixture.nativeElement as HTMLElement };
+  return { fixture, auth, theme, trash, element: fixture.nativeElement as HTMLElement };
 }
 
 const button = (element: HTMLElement, label: string) =>
@@ -50,7 +54,7 @@ describe('Shell', () => {
     document.body.querySelectorAll('app-shell, div[id^="root"]').forEach((e) => e.remove()),
   );
 
-  it('has a side menu with the sections, Personalizza and Esci', async () => {
+  it('has a side menu with the sections, Cestino, Personalizza and Esci', async () => {
     const { element } = await setup();
     const nav = element.querySelector('nav[aria-label="Menu principale"]')!;
 
@@ -62,9 +66,25 @@ describe('Shell', () => {
     ).toEqual([
       ['Board', '/'],
       ['Priorità', '/priorita'],
+      ['Cestino', '/cestino'],
       ['Personalizza', '/personalizzazione'],
     ]);
     expect(nav.querySelector('app-sidebar-projects')).not.toBeNull();
+  });
+
+  it('shows how many tasks are in the trash, read when the shell opens', async () => {
+    const { fixture, element, trash } = await setup();
+    expect(trash.refreshCount).toHaveBeenCalled();
+    const link = element.querySelector<HTMLAnchorElement>('a[href="/cestino"]')!;
+    expect(link.querySelector('.nav__count')).toBeNull();
+
+    trash.count.set(5);
+    await fixture.whenStable();
+
+    expect(link.querySelector('.nav__count')?.textContent?.trim()).toBe('5 task');
+    trash.count.set(0);
+    await fixture.whenStable();
+    expect(link.querySelector('.nav__count')).toBeNull();
   });
 
   it('marks the current section with aria-current', async () => {

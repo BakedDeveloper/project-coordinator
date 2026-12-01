@@ -65,7 +65,7 @@ export class TaskDetailDialog {
   /** The task was saved: the board reads again. */
   readonly saved = output<void>();
   readonly moveTo = output<{ task: BoardTask; to: TargetColumn }>();
-  readonly deleteAsked = output<BoardTask>();
+  readonly trashAsked = output<BoardTask>();
   readonly reorder = output<'up' | 'down'>();
   readonly resetRank = output<BoardTask>();
   readonly closed = output<void>();

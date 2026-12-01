@@ -43,7 +43,7 @@ docs/                architettura e specifica delle viste
 4. Questo repository si collega (`supabase link`) **solo** al progetto `coordinator`. Mai al progetto di Nutrirea.
 5. **Le priorità le calcola il database** (vista `v_priorities`). L'app le legge, **ordina per `priority_rank`** e non ricalcola niente: se la regola cambia, cambia in una migrazione.
 6. **Le scritture dall'app risultano fatte "a mano"**: il trigger mette `last_changed_by = 'manual'` da solo. L'app non imposta mai `app.source`, `last_changed_by`, `created_at`, `updated_at`, `completed_at`, `closed_at` e non scrive in `activity_log`.
-7. Progetti e persone **non si cancellano**: un progetto finito va a `closed`. Un task che non si fa più va a `cancelled`; **solo Simone, dall'app, può cancellare un task per sempre** (migrazione `20261127153530_delete_tasks.sql`, issue #43), mai uno di origine GitHub né uno con ore registrate. I progetti non cancellano mai niente.
+7. Progetti e persone **non si cancellano**: un progetto finito va a `closed`. Un task che non si fa più va a `cancelled`; **solo Simone, dall'app, può eliminare un task**: "Elimina" lo manda nel cestino (`trashed_at`, solo tramite le funzioni `trash_tasks` e `restore_tasks`), e per sempre si cancella solo dal Cestino (migrazioni `20261127153530_delete_tasks.sql` e `20261201150325_tasks_trash.sql`, issue #43 e #84). Mai un task di origine GitHub né uno con ore registrate. I progetti non cancellano mai niente e non toccano il cestino.
 8. **Task di origine GitHub** (`tasks.origin = 'github'`, oggi Nutrirea): titolo e aperto/chiuso li decide GitHub. L'app non li modifica e lo dice all'utente.
 
 ## Sicurezza
