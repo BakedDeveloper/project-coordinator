@@ -49,6 +49,20 @@
       <li>
         <a
           class="nav__link"
+          routerLink="/cestino"
+          routerLinkActive="nav__link--current"
+          ariaCurrentWhenActive="page"
+        >
+          <svg lucideTrash2 class="icon" aria-hidden="true"></svg>
+          <span class="nav__label">Cestino</span>
+          @if (trash.count(); as n) {
+            <span class="nav__count">{{ n }}<span class="visually-hidden"> task</span></span>
+          }
+        </a>
+      </li>
+      <li>
+        <a
+          class="nav__link"
           routerLink="/personalizzazione"
           routerLinkActive="nav__link--current"
           ariaCurrentWhenActive="page"

@@ -166,16 +166,17 @@
   (resetRank)="resetRank($event)"
   (saved)="moved.emit()"
   (moveTo)="moveFromDetail($event.task, $event.to)"
-  (deleteAsked)="deleteFromDetail($event)"
+  (trashAsked)="trashFromDetail($event)"
   (closed)="detailClosed()"
 />
 
-<app-delete-dialog
-  [task]="toDelete()"
-  [deleting]="deleting()"
-  [error]="deleteError()"
-  [hasHours]="hasHours()"
-  (confirm)="confirmDelete($event)"
-  (cancelInstead)="cancelInstead($event)"
-  (closed)="deleteClosed()"
+<app-confirm-dialog
+  [heading]="trashCopy().heading"
+  [text]="trashCopy().text"
+  [confirmLabel]="trashCopy().confirm"
+  busyLabel="Sposto nel cestino…"
+  [busy]="trashing()"
+  [error]="trashError()"
+  (confirm)="confirmTrash()"
+  (closed)="trashClosed()"
 />

@@ -1,25 +1,29 @@
 import { Component, ElementRef, input, output, viewChild } from '@angular/core';
-
-import type { BoardTask } from '../data/board.service';
+import { LucideTrash2 } from '@lucide/angular';
 
 /**
- * The confirmation before deleting a task for good: a modal `<dialog>` that names the task.
- * The focus starts on Annulla; Escape closes it. The board does the deleting.
+ * A confirmation popup: a modal `<dialog>` with a question, a text, Annulla and the action.
+ * The focus starts on Annulla; Escape closes it. Whoever opens it does the work (issue #84):
+ * sending a task to the trash, deleting it for good, emptying the trash.
  */
 @Component({
-  selector: 'app-delete-dialog',
-  templateUrl: './delete-dialog.html',
-  styleUrl: './delete-dialog.css',
+  selector: 'app-confirm-dialog',
+  imports: [LucideTrash2],
+  templateUrl: './confirm-dialog.html',
+  styleUrl: './confirm-dialog.css',
 })
-export class DeleteDialog {
-  readonly task = input<BoardTask | null>(null);
-  readonly deleting = input(false);
+export class ConfirmDialog {
+  readonly heading = input('');
+  readonly text = input('');
+  readonly confirmLabel = input('');
+  /** The label while the action runs, e.g. «Elimino…». */
+  readonly busyLabel = input('');
+  /** Red for what cannot be undone; blue otherwise. */
+  readonly danger = input(false);
+  readonly busy = input(false);
   readonly error = input<string | null>(null);
-  /** The task has logged hours: it cannot be deleted, only cancelled. */
-  readonly hasHours = input(false);
 
-  readonly confirm = output<BoardTask>();
-  readonly cancelInstead = output<BoardTask>();
+  readonly confirm = output<void>();
   /** The dialog closed, by a button or Escape. */
   readonly closed = output<void>();
 
@@ -28,6 +32,9 @@ export class DeleteDialog {
   /** Opens the dialog as a modal; where showModal is missing (jsdom in tests), just opens it. */
   open(): void {
     const dialog = this.dialog().nativeElement;
+    if (dialog.open) {
+      return;
+    }
     if (typeof dialog.showModal === 'function') {
       dialog.showModal();
     } else {

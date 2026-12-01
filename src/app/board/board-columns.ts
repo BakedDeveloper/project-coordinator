@@ -23,7 +23,6 @@ import { NgTemplateOutlet } from '@angular/common';
 
 import { BoardCard } from './board-card';
 import { ColumnsMenu } from './columns-menu';
-import { DeleteDialog } from './delete-dialog';
 import { GroupHeader } from './group-header';
 import { GroupingMenu } from './grouping-menu';
 import { PausedProjectEntry } from './paused-project';
@@ -36,7 +35,9 @@ import {
   type ColumnGrouping,
   type GroupLevel,
 } from '../data/preferences.service';
-import { TaskHasHoursError, TaskService } from '../data/task.service';
+import { TaskService } from '../data/task.service';
+import { TrashHasHoursError, TrashService } from '../data/trash.service';
+import { ConfirmDialog } from '../shared/confirm-dialog';
 import { CLOCK } from '../shared/clock';
 import { LucideCheck } from '@lucide/angular';
 
@@ -78,7 +79,7 @@ type EmptyReason = 'today' | 'filters';
     CdkDropListGroup,
     CdkDropList,
     CdkDrag,
-    DeleteDialog,
+    ConfirmDialog,
     PausedProjectEntry,
     ColumnsMenu,
     GroupHeader,
@@ -91,6 +92,7 @@ type EmptyReason = 'today' | 'filters';
 })
 export class BoardColumns {
   private readonly taskService = inject(TaskService);
+  private readonly trashService = inject(TrashService);
   private readonly clock = inject(CLOCK);
   private readonly preferences = inject(PreferencesService);
   private readonly injector = inject(Injector);
@@ -152,20 +154,35 @@ export class BoardColumns {
   protected readonly error = signal<string | null>(null);
   /** The project whose resume is being written. */
   protected readonly resuming = signal<string | null>(null);
-  /** Tasks deleted, hidden until the page gives new columns. */
+  /** Tasks sent to the trash, hidden until the page gives new columns. */
   private readonly removed = linkedSignal<BoardColumn[], ReadonlySet<string>>({
     source: this.columns,
     computation: () => new Set(),
   });
 
-  /** The task in the delete confirmation. */
-  protected readonly toDelete = signal<BoardTask | null>(null);
-  protected readonly deleting = signal(false);
-  protected readonly deleteError = signal<string | null>(null);
-  /** The task has logged hours: it cannot be deleted, only cancelled. */
+  /** The task in the trash confirmation. */
+  protected readonly toTrash = signal<BoardTask | null>(null);
+  protected readonly trashing = signal(false);
+  protected readonly trashError = signal<string | null>(null);
+  /** The task has logged hours: it does not go to the trash, it can only be cancelled. */
   protected readonly hasHours = signal(false);
-  private readonly deleteDialog = viewChild.required(DeleteDialog);
-  private deleteReturnFocus: HTMLElement | null = null;
+  /** What the confirmation says: the trash, or the hours that keep the task (issue #84). */
+  protected readonly trashCopy = computed(() => {
+    const title = this.toTrash()?.title ?? '';
+    return this.hasHours()
+      ? {
+          heading: 'Questo task ha ore registrate',
+          text: `«${title}» ha ore registrate, che devono restare: non va nel cestino. Se non serve più, spostalo in Annullato.`,
+          confirm: 'Sposta in Annullato',
+        }
+      : {
+          heading: 'Mettere il task nel cestino?',
+          text: `«${title}» esce dalla board e dalle priorità. Lo ritrovi nel Cestino, da dove puoi ripristinarlo.`,
+          confirm: 'Metti nel cestino',
+        };
+  });
+  private readonly trashDialog = viewChild.required(ConfirmDialog);
+  private trashReturnFocus: HTMLElement | null = null;
 
   protected readonly shown = computed(() => {
     let columns = this.columns();
@@ -434,68 +451,73 @@ export class BoardColumns {
     void this.move(task, to);
   }
 
-  protected deleteFromDetail(task: BoardTask): void {
+  protected trashFromDetail(task: BoardTask): void {
     const card = this.detailReturnFocus;
     this.detailDialog().close();
     if (card) {
-      this.askDelete(task, card);
+      this.askTrash(task, card);
     }
   }
 
-  protected askDelete(task: BoardTask, trigger: HTMLElement): void {
-    this.deleteReturnFocus = trigger;
-    this.deleteError.set(null);
+  protected askTrash(task: BoardTask, trigger: HTMLElement): void {
+    if (task.fromGithub) {
+      return;
+    }
+    this.trashReturnFocus = trigger;
+    this.trashError.set(null);
     this.hasHours.set(false);
-    this.toDelete.set(task);
+    this.toTrash.set(task);
     // After the content is drawn, so the dialog focuses its Annulla button.
-    afterNextRender(() => this.deleteDialog().open(), {
+    afterNextRender(() => this.trashDialog().open(), {
       injector: this.injector,
     });
   }
 
-  protected closeDelete(): void {
-    this.deleteDialog().close();
-  }
-
   /** The dialog closed, by a button or Escape: back to where Simone was. */
-  protected deleteClosed(): void {
-    this.toDelete.set(null);
-    this.deleting.set(false);
-    this.deleteReturnFocus?.focus();
-    this.deleteReturnFocus = null;
+  protected trashClosed(): void {
+    this.toTrash.set(null);
+    this.trashing.set(false);
+    this.trashReturnFocus?.focus();
+    this.trashReturnFocus = null;
   }
 
-  protected async confirmDelete(task: BoardTask): Promise<void> {
-    if (this.deleting() || task.fromGithub) {
+  /** The main button: to the trash, or, for a task with hours, to Annullato. */
+  protected confirmTrash(): void {
+    const task = this.toTrash();
+    if (task === null) {
       return;
     }
-    this.deleting.set(true);
-    this.deleteError.set(null);
+    if (this.hasHours()) {
+      this.trashDialog().close();
+      void this.move(task, 'cancelled');
+      return;
+    }
+    void this.trash(task);
+  }
+
+  private async trash(task: BoardTask): Promise<void> {
+    if (this.trashing() || task.fromGithub) {
+      return;
+    }
+    this.trashing.set(true);
+    this.trashError.set(null);
     try {
-      await this.taskService.delete(task.id);
+      await this.trashService.trashOne(task.id);
       this.removed.update((r) => new Set(r).add(task.id));
       // The card is gone: the focus goes to the board, not to a removed button.
-      this.deleteReturnFocus = null;
-      this.closeDelete();
+      this.trashReturnFocus = null;
+      this.trashDialog().close();
       this.moved.emit();
     } catch (e) {
       // No details: they could contain project data (CLAUDE.md, Sicurezza).
-      if (e instanceof TaskHasHoursError) {
+      if (e instanceof TrashHasHoursError) {
         this.hasHours.set(true);
-        this.deleteError.set(
-          'Ha ore registrate: non si può eliminare. Puoi spostarlo in Annullato.',
-        );
       } else {
-        this.deleteError.set('Non sono riuscito a eliminare il task. Riprova.');
+        this.trashError.set('Non sono riuscito a metterlo nel cestino. Riprova.');
       }
     } finally {
-      this.deleting.set(false);
+      this.trashing.set(false);
     }
-  }
-
-  protected cancelInstead(task: BoardTask): void {
-    this.closeDelete();
-    void this.move(task, 'cancelled');
   }
 
   /** Resumes a suspended project: its tasks come back where they were. */

@@ -19,10 +19,12 @@ import {
   LucidePanelLeftClose,
   LucidePanelLeftOpen,
   LucideSquareKanban,
+  LucideTrash2,
 } from '@lucide/angular';
 
 import { LOGIN_PATH } from '../auth/auth.guards';
 import { AuthService } from '../data/auth.service';
+import { TrashService } from '../data/trash.service';
 import { LocalSettings } from '../shared/local-settings';
 import { ThemeService } from '../theme/theme.service';
 import { SidebarProjects } from './sidebar-projects';
@@ -55,6 +57,7 @@ const WIDE = '(min-width: 48rem)';
     LucidePalette,
     LucidePanelLeftClose,
     LucidePanelLeftOpen,
+    LucideTrash2,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
@@ -65,6 +68,8 @@ export class Shell implements OnInit {
   private readonly router = inject(Router);
   protected readonly theme = inject(ThemeService);
   protected readonly settings = inject(LocalSettings);
+  /** The number next to Cestino; the trash reads it again after every change. */
+  protected readonly trash = inject(TrashService);
   private readonly menuButton = viewChild.required<ElementRef<HTMLButtonElement>>('menuButton');
 
   protected readonly sections = SECTIONS;
@@ -92,6 +97,7 @@ export class Shell implements OnInit {
   ngOnInit(): void {
     // The shell appears after every sign-in: the saved theme then replaces the cached one.
     void this.theme.syncFromDatabase();
+    void this.trash.refreshCount();
   }
 
   protected closeDrawer(focusButton = false): void {

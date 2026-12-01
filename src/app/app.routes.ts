@@ -28,6 +28,11 @@ export const routes: Routes = [
           import('./all-projects/all-projects.page').then((m) => m.AllProjectsPage),
       },
       {
+        path: 'cestino',
+        title: 'Cestino · Coordinatore',
+        loadComponent: () => import('./trash/trash.page').then((m) => m.TrashPage),
+      },
+      {
         path: 'personalizzazione',
         title: 'Personalizzazione · Coordinatore',
         loadComponent: () =>

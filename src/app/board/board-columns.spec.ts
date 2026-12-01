@@ -9,7 +9,8 @@ import {
   type ColumnGrouping,
 } from '../data/preferences.service';
 import { ProjectService } from '../data/project.service';
-import { TaskHasHoursError, TaskService } from '../data/task.service';
+import { TaskService } from '../data/task.service';
+import { TrashHasHoursError, TrashService } from '../data/trash.service';
 import { TaskDetailService, type TaskDetail } from '../data/task-detail.service';
 import { CLOCK } from '../shared/clock';
 import { BoardColumns } from './board-columns';
@@ -34,7 +35,7 @@ async function render(
     loadBoardColumns: vi.fn(() => Promise.resolve(null)),
     saveBoardColumns: vi.fn(() => Promise.resolve()),
   },
-  remove = vi.fn(() => Promise.resolve()),
+  trashOne = vi.fn(() => Promise.resolve()),
   setProjectStatus = vi.fn(() => Promise.resolve()),
   setManualRanks = vi.fn(() => Promise.resolve()),
   clearManualRank = vi.fn(() => Promise.resolve()),
@@ -45,8 +46,9 @@ async function render(
       provideRouter([]),
       {
         provide: TaskService,
-        useValue: { setStatus, delete: remove, setManualRanks, clearManualRank },
+        useValue: { setStatus, setManualRanks, clearManualRank },
       },
+      { provide: TrashService, useValue: { trashOne } },
       {
         provide: PreferencesService,
         useValue: {
@@ -87,7 +89,7 @@ async function render(
     setStatus,
     moved,
     preferences,
-    remove,
+    trashOne,
     setProjectStatus,
     setManualRanks,
     clearManualRank,
@@ -182,44 +184,45 @@ function button(element: HTMLElement, text: string): HTMLButtonElement {
 describe('BoardColumns', () => {
   afterEach(() => document.body.querySelectorAll('app-board-columns').forEach((e) => e.remove()));
 
-  it('deletes a task after a confirmation that names it', async () => {
-    const { fixture, element, remove, moved } = await render([
+  it('sends a task to the trash after a confirmation that names it', async () => {
+    const { fixture, element, trashOne, moved } = await render([
       boardTask({ id: 't1', title: 'Creato per sbaglio' }),
     ]);
 
     await openCard(fixture, element, 'Creato per sbaglio');
     detailButton(element, 'Elimina').click();
     await fixture.whenStable();
-    const dialog = element.querySelector('app-delete-dialog dialog')!;
+    const dialog = element.querySelector<HTMLElement>('app-confirm-dialog dialog')!;
     expect(dialog.hasAttribute('open')).toBe(true);
-    expect(dialog.textContent).toContain('«Creato per sbaglio» sparisce per sempre');
-    expect(remove).not.toHaveBeenCalled();
+    expect(dialog.textContent).toContain('Mettere il task nel cestino?');
+    expect(dialog.textContent).toContain('«Creato per sbaglio» esce dalla board');
+    expect(trashOne).not.toHaveBeenCalled();
 
-    button(dialog as HTMLElement, 'Elimina per sempre').click();
+    button(dialog, 'Metti nel cestino').click();
     await fixture.whenStable();
 
-    expect(remove).toHaveBeenCalledWith('t1');
+    expect(trashOne).toHaveBeenCalledWith('t1');
     expect(column(element, 'todo')).toEqual([]);
     expect(dialog.hasAttribute('open')).toBe(false);
     expect(moved).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps a task with logged hours and offers Annullato instead', async () => {
+  it('keeps a task with logged hours out of the trash and offers Annullato instead', async () => {
     const { fixture, element, setStatus } = await render(
       [boardTask({ id: 't1', title: 'Con ore' })],
       undefined,
       undefined,
-      vi.fn(() => Promise.reject(new TaskHasHoursError())),
+      vi.fn(() => Promise.reject(new TrashHasHoursError())),
     );
 
     await openCard(fixture, element, 'Con ore');
     detailButton(element, 'Elimina').click();
     await fixture.whenStable();
-    const dialog = element.querySelector<HTMLElement>('app-delete-dialog dialog')!;
-    button(dialog, 'Elimina per sempre').click();
+    const dialog = element.querySelector<HTMLElement>('app-confirm-dialog dialog')!;
+    button(dialog, 'Metti nel cestino').click();
     await fixture.whenStable();
 
-    expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('Ha ore registrate');
+    expect(dialog.textContent).toContain('Questo task ha ore registrate');
     expect(column(element, 'todo')).toEqual(['Con ore']);
 
     button(dialog, 'Sposta in Annullato').click();
@@ -227,18 +230,39 @@ describe('BoardColumns', () => {
     expect(setStatus).toHaveBeenCalledWith('t1', 'cancelled');
   });
 
+  it('says when the task could not go to the trash, and keeps it', async () => {
+    const { fixture, element } = await render(
+      [boardTask({ id: 't1', title: 'Uno' })],
+      undefined,
+      undefined,
+      vi.fn(() => Promise.reject(new Error('secret detail'))),
+    );
+
+    await openCard(fixture, element, 'Uno');
+    detailButton(element, 'Elimina').click();
+    await fixture.whenStable();
+    const dialog = element.querySelector<HTMLElement>('app-confirm-dialog dialog')!;
+    button(dialog, 'Metti nel cestino').click();
+    await fixture.whenStable();
+
+    const alert = dialog.querySelector('[role="alert"]')?.textContent ?? '';
+    expect(alert).toContain('Non sono riuscito a metterlo nel cestino');
+    expect(alert).not.toContain('secret detail');
+    expect(column(element, 'todo')).toEqual(['Uno']);
+  });
+
   it('closes the confirmation with Annulla and gives the focus back to the card', async () => {
-    const { fixture, element, remove } = await render([boardTask({ id: 't1', title: 'Uno' })]);
+    const { fixture, element, trashOne } = await render([boardTask({ id: 't1', title: 'Uno' })]);
 
     const card = await openCard(fixture, element, 'Uno');
     detailButton(element, 'Elimina').click();
     await fixture.whenStable();
-    const dialog = element.querySelector<HTMLElement>('app-delete-dialog dialog')!;
+    const dialog = element.querySelector<HTMLElement>('app-confirm-dialog dialog')!;
     button(dialog, 'Annulla').click();
     await fixture.whenStable();
 
     expect(dialog.hasAttribute('open')).toBe(false);
-    expect(remove).not.toHaveBeenCalled();
+    expect(trashOne).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(card);
   });
 

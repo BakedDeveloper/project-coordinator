@@ -95,6 +95,20 @@
   font-weight: 600;
 }
 
+/* The number of tasks in the trash, at the end of the Cestino item. */
+.nav__count {
+  margin-left: auto;
+  min-width: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
 .icon {
   flex: none;
   width: 1.125rem;
@@ -115,6 +129,17 @@
   padding: 0.375rem 0;
   font-size: 0.6875rem;
   text-align: center;
+}
+
+.shell--collapsed .nav__link:has(.nav__count) {
+  position: relative;
+}
+
+.shell--collapsed .nav__count {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  margin: 0;
 }
 
 .shell--collapsed .sidebar__brand-name,
