@@ -74,6 +74,13 @@
           [attr.aria-current]="tab() === 'richieste' ? 'page' : null"
           >Richieste</a
         >
+        <a
+          class="tab"
+          [routerLink]="['/progetti', p.id]"
+          [queryParams]="{ vista: 'incroci' }"
+          [attr.aria-current]="tab() === 'incroci' ? 'page' : null"
+          >Incroci</a
+        >
       </nav>
 
       @if (tab() === 'board') {
@@ -91,6 +98,8 @@
           [totals]="totals()"
           (moved)="refresh()"
         />
+      } @else if (tab() === 'incroci') {
+        <app-cross-table [projectId]="p.id" />
       } @else if (tab() === 'sezioni') {
         <app-sections-map [projectId]="p.id" />
       } @else if (tab() === 'richieste') {

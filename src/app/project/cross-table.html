@@ -1,0 +1,132 @@
+@switch (state()) {
+  @case ('loading') {
+    <p class="message" role="status">Carico gli incroci…</p>
+  }
+  @case ('error') {
+    <div class="message message--error" role="alert">
+      <p>Non riesco a caricare gli incroci.</p>
+      <button type="button" class="button" (click)="load()">Riprova</button>
+    </div>
+  }
+  @default {
+    @if (!hasRequests()) {
+      <p class="message">
+        Nessuna richiesta per ora. La tabella si riempie quando gli account dei progetti creano le
+        richieste e ci collegano i task.
+      </p>
+    } @else {
+      <ul class="legend" aria-label="Legenda: un quadratino per task">
+        <li class="legend__intro">Un quadratino per task:</li>
+        @for (key of legend; track key.group) {
+          <li class="legend__item">
+            <span class="square" [class]="'square group--' + key.group" aria-hidden="true"></span
+            >{{ key.label }}
+          </li>
+        }
+      </ul>
+
+      <div class="scroll">
+        <table class="table">
+          <caption class="visually-hidden">
+            Sezioni del progetto per richiesta: un quadratino per task
+          </caption>
+          <thead>
+            <tr>
+              <td class="corner"></td>
+              @for (column of columns(); track column.id) {
+                <th scope="col" class="head">
+                  <span class="head__title">{{ column.title }}</span>
+                  <span class="head__meta"
+                    ><span class="visually-hidden">, </span>{{ column.meta }}</span
+                  >
+                </th>
+              }
+              <th scope="col" class="head head--done">fatto</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track sectionKey(row)) {
+              <tr>
+                <th scope="row" class="row-head" [class.row-head--none]="row.featureId === null">
+                  <span
+                    class="row-head__color"
+                    [style.background]="row.color"
+                    aria-hidden="true"
+                  ></span
+                  >{{ rowName(row) }}
+                </th>
+                @for (column of columns(); track column.id) {
+                  @let tasks = cell(sectionKey(row), column.id ?? '');
+                  <td class="cell" [class.cell--waits]="waits(tasks)">
+                    @if (tasks.length > 0) {
+                      <button
+                        type="button"
+                        class="cell__button"
+                        [attr.aria-label]="cellLabel(row, column, tasks)"
+                        [attr.aria-expanded]="isOpen(row, column)"
+                        aria-controls="cross-tasks"
+                        (click)="toggle(row, column)"
+                      >
+                        @for (task of tasks; track task.id) {
+                          <span
+                            class="square"
+                            [class]="'square group--' + task.group"
+                            [title]="task.title"
+                          ></span>
+                        }
+                      </button>
+                    }
+                  </td>
+                }
+                <td class="done">{{ percent(row.counts.donePercent) }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" class="row-head">fatto</th>
+              @for (column of columns(); track column.id) {
+                <td class="done done--column">{{ percent(column.percent) }}</td>
+              }
+              <td class="done">{{ percent(progress()?.project?.donePercent ?? null) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <section class="panel" id="cross-tasks" aria-live="polite">
+        @if (open()) {
+          <div class="panel__head">
+            <h2 class="panel__title">{{ openTitle() }}</h2>
+            <button type="button" class="button" (click)="open.set(null)">Chiudi</button>
+          </div>
+          <ul class="tasks">
+            @for (task of openTasks(); track task.id) {
+              <li class="task">
+                <span class="task__group" [class]="'task__group ink--' + task.group"
+                  ><span
+                    class="square"
+                    [class]="'square group--' + task.group"
+                    aria-hidden="true"
+                  ></span
+                  >{{ groupLabels[task.group] }}<span class="visually-hidden">: </span></span
+                >
+                <span class="task__main">
+                  <span class="task__title">
+                    @if (task.position !== null) {
+                      <span class="num">{{ task.position }}.</span>
+                    }
+                    <span [textContent]="task.title"></span
+                  ></span>
+                  @if (note(task); as n) {
+                    <span class="task__note"><span class="visually-hidden">. </span>{{ n }}</span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  }
+}
