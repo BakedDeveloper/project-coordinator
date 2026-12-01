@@ -10,6 +10,7 @@ import { BoardColumns } from '../board/board-columns';
 import { NewTask } from '../board/new-task';
 import { ProjectBadge } from '../shared/project-badge';
 import { RequestsList } from './requests-list';
+import { SectionsMap } from './sections-map';
 import {
   buildColumns,
   doneSince,
@@ -35,7 +36,7 @@ import {
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 /** The tab of the project page, from the `vista` query parameter. */
-export type ProjectTab = 'board' | 'cronologia' | 'richieste';
+export type ProjectTab = 'board' | 'cronologia' | 'sezioni' | 'richieste';
 
 const APP_NAME = 'Coordinatore';
 
@@ -43,7 +44,8 @@ const ALL: BoardFilter = { scope: 'all', projectId: null };
 
 /**
  * One project (docs/viste.md): its board, the Cronologia tab with the open tasks by date
- * (former view G), and the Richieste tab with the requests and their progress (issue #88).
+ * (former view G), and the Sezioni and Richieste tabs with the progress of its sections and
+ * requests (issue #88).
  */
 @Component({
   selector: 'app-project-page',
@@ -55,6 +57,7 @@ const ALL: BoardFilter = { scope: 'all', projectId: null };
     ProjectBadge,
     TaskFiltersBar,
     RequestsList,
+    SectionsMap,
   ],
   templateUrl: './project.page.html',
   styleUrl: './project.page.css',
@@ -75,7 +78,7 @@ export class ProjectPage {
     this.route.queryParamMap.pipe(
       map((params): ProjectTab => {
         const tab = params.get('vista');
-        return tab === 'cronologia' || tab === 'richieste' ? tab : 'board';
+        return tab === 'cronologia' || tab === 'sezioni' || tab === 'richieste' ? tab : 'board';
       }),
     ),
     { initialValue: 'board' as ProjectTab },

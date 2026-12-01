@@ -63,6 +63,13 @@
         <a
           class="tab"
           [routerLink]="['/progetti', p.id]"
+          [queryParams]="{ vista: 'sezioni' }"
+          [attr.aria-current]="tab() === 'sezioni' ? 'page' : null"
+          >Sezioni</a
+        >
+        <a
+          class="tab"
+          [routerLink]="['/progetti', p.id]"
           [queryParams]="{ vista: 'richieste' }"
           [attr.aria-current]="tab() === 'richieste' ? 'page' : null"
           >Richieste</a
@@ -84,6 +91,8 @@
           [totals]="totals()"
           (moved)="refresh()"
         />
+      } @else if (tab() === 'sezioni') {
+        <app-sections-map [projectId]="p.id" />
       } @else if (tab() === 'richieste') {
         <app-requests-list [projectId]="p.id" [openId]="openRequest()" />
       } @else {

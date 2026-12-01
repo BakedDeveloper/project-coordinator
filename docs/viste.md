@@ -184,7 +184,7 @@ La pagina di ogni mattina: tutti i task aperti di tutti i progetti, divisi per s
 ## Board del progetto
 
 - `/progetti/:id` si apre sulla scheda **Board**: le stesse colonne, solo con i task del progetto.
-- Le altre schede sono **Cronologia** e **Richieste** (sotto). La scheda scelta sta nell'indirizzo (`?vista=cronologia`, `?vista=richieste`), così ricaricando la pagina resta quella.
+- Le altre schede sono **Cronologia**, **Sezioni** e **Richieste** (sotto). La scheda scelta sta nell'indirizzo (`?vista=cronologia`, `?vista=sezioni`, `?vista=richieste`), così ricaricando la pagina resta quella.
 - Le schede sono veri link o bottoni, con quella attiva segnalata ai lettori di schermo.
 
 ## Cronologia di un progetto senza stime (ex vista G)
@@ -193,6 +193,13 @@ La pagina di ogni mattina: tutti i task aperti di tutti i progetti, divisi per s
 - Righe con una data (scadenza effettiva) in ordine di data; tra le righe le linee di oggi e dei checkpoint, in base alla data.
 - Sotto, i task senza data, per priorità e impatto, con l'intestazione "Senza data · non collegati a nessun checkpoint".
 - Linee orizzontali che attraversano tutto: i checkpoint (rosso, tratteggiato) e oggi (viola).
+
+## Sezioni di un progetto
+
+- Idea 1 della issue #88 (bozza «Mappa delle sezioni», canvas pagina «Richieste»). In alto quanto è fatto di tutto il progetto: la percentuale, la barra e i task di ogni gruppo («16 fatti · 10 si possono fare…»), da `v_project_progress`.
+- Sotto, un riquadro per sezione (`features`, in ordine di posizione), più largo quanto più task ha: il colore della sezione, il nome, «10 task · 2 richieste», la percentuale fatta, la barra, cosa resta («2 si possono fare · 1 aspetta una risposta») e fino a tre task che aspettano una risposta o sono bloccati. I task senza sezione hanno un riquadro tratteggiato, in fondo. I conteggi vengono da `v_section_progress`.
+- Un clic su un riquadro (un bottone vero, `aria-expanded`) elenca sotto tutti i task della sezione, anche quelli chiusi: gruppo, titolo, una riga di nota e la richiesta con il numero del task. «Chiudi» o un altro clic sul riquadro lo chiudono.
+- Al telefono i riquadri vanno uno sotto l'altro.
 
 ## Richieste di un progetto
 
