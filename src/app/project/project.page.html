@@ -85,7 +85,7 @@
           (moved)="refresh()"
         />
       } @else if (tab() === 'richieste') {
-        <app-requests-list [projectId]="p.id" />
+        <app-requests-list [projectId]="p.id" [openId]="openRequest()" />
       } @else {
         @if (hasPlan()) {
           <p class="notice">

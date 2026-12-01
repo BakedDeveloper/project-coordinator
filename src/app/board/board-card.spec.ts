@@ -220,3 +220,42 @@ describe('BoardCard after an undo (issue #85)', () => {
     expect(card.classList).toContain('card--returned');
   });
 });
+
+describe('BoardCard with a request (issue #88)', () => {
+  it('shows the request and how many of its tasks are done, instead of the task source', async () => {
+    await TestBed.configureTestingModule({ imports: [BoardCard] }).compileComponents();
+    const fixture = TestBed.createComponent(BoardCard);
+    fixture.componentRef.setInput(
+      'task',
+      boardTask({
+        title: 'Export anche in Excel',
+        source: { channel: 'teams', person: 'Andrea', date: null, note: null },
+      }),
+    );
+    fixture.componentRef.setInput('today', '2026-11-25');
+    fixture.componentRef.setInput('request', {
+      id: 'r1',
+      title: 'Mail di Alfredo sull’export',
+      channel: 'email',
+      person: 'Alfredo',
+      date: '2026-11-12',
+      counts: {
+        total: 7,
+        done: 3,
+        onHold: 0,
+        blocked: 1,
+        needsAnswer: 1,
+        ready: 2,
+        doneWithQuestions: 0,
+        donePercent: 43,
+      },
+    });
+    await fixture.whenStable();
+
+    const card = (fixture.nativeElement as HTMLElement).querySelector('button.card')!;
+    const text = card.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Richiesta: Mail di Alfredo sull’export');
+    expect(text).toContain('3/7 fatti.');
+    expect(text).not.toContain('Andrea');
+  });
+});

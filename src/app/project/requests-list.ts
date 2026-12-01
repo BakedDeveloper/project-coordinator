@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { LucideChevronRight } from '@lucide/angular';
 
 import { formatShortDate, toIsoDate } from '../all-projects/all-projects.model';
@@ -45,8 +54,11 @@ const LONG_SOURCE = 280;
 })
 export class RequestsList {
   private readonly requests = inject(RequestsService);
+  private readonly injector = inject(Injector);
 
   readonly projectId = input.required<string>();
+  /** A request to open at once, from "Apri la richiesta" in a task detail. */
+  readonly openId = input<string | null>(null);
 
   protected readonly state = signal<LoadState>('loading');
   private readonly list = signal<RequestSummary[]>([]);
@@ -84,6 +96,14 @@ export class RequestsList {
     try {
       this.list.set(await this.requests.listForProject(projectId));
       this.state.set('ready');
+      const open = this.list().find((r) => r.id === this.openId());
+      if (open) {
+        this.toggle(open);
+        afterNextRender(
+          () => document.getElementById(`request-${open.id}`)?.scrollIntoView({ block: 'start' }),
+          { injector: this.injector },
+        );
+      }
     } catch {
       // No details: they could contain project data (CLAUDE.md, Sicurezza).
       this.state.set('error');

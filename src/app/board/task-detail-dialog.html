@@ -34,6 +34,17 @@
               </p>
             }
 
+            @if (d.requestId || d.sourceQuote) {
+              <app-same-request
+                [requestId]="d.requestId"
+                [taskId]="d.id"
+                [projectId]="d.projectId"
+                [quote]="d.sourceQuote"
+                [openable]="openable()"
+                (openTask)="openTask.emit($event)"
+              />
+            }
+
             @if (d.status === 'done') {
               <section class="notes" aria-labelledby="detail-notes">
                 <div class="notes__head">

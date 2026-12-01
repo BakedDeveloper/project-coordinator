@@ -16,6 +16,7 @@ import { CLOCK } from '../shared/clock';
 import { BoardColumns } from './board-columns';
 import { buildColumns, doneSince, type BoardColumn } from './board.model';
 import { HistoryService } from './history.service';
+import { RequestsService, type RequestSummary } from '../data/requests.service';
 
 // 25 November 2026, 9:00 local time.
 const NOW = new Date(2026, 10, 25, 9, 0);
@@ -122,6 +123,8 @@ function detailOf(task: BoardTask): TaskDetail {
     hours: 0,
     source: task.source,
     closeNotes: task.closeNotes,
+    requestId: task.requestId,
+    sourceQuote: null,
   };
 }
 
@@ -1073,5 +1076,80 @@ describe('BoardColumns, undo and redo (issue #85)', () => {
     await fixture.whenStable();
 
     expect(moved).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('BoardColumns, the request of the cards (issue #88)', () => {
+  afterEach(() => document.body.querySelectorAll('app-board-columns').forEach((e) => e.remove()));
+
+  const SUMMARY: RequestSummary = {
+    id: 'r1',
+    title: 'Mail di Alfredo',
+    channel: 'email',
+    person: 'Alfredo',
+    date: '2026-11-12',
+    counts: {
+      total: 2,
+      done: 1,
+      onHold: 0,
+      blocked: 0,
+      needsAnswer: 0,
+      ready: 1,
+      doneWithQuestions: 0,
+      donePercent: 50,
+    },
+  };
+
+  it('reads the requests of the cards once and shows them with their counts', async () => {
+    const summaries = vi.fn(() => Promise.resolve(new Map([['r1', SUMMARY]])));
+    TestBed.overrideProvider(RequestsService, {
+      useValue: { summaries, detail: vi.fn(() => new Promise(() => undefined)) },
+    });
+    const { fixture, element } = await render([
+      boardTask({ id: 'a', title: 'A', priorityRank: 1, requestId: 'r1' }),
+      boardTask({ id: 'b', title: 'B', priorityRank: 2, requestId: 'r1' }),
+      boardTask({ id: 'c', title: 'C', priorityRank: 3 }),
+    ]);
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    expect(summaries).toHaveBeenCalledWith(['r1']);
+    const cards = [...element.querySelectorAll('button.card')].map((c) =>
+      c.textContent!.replace(/\s+/g, ' '),
+    );
+    expect(cards[0]).toContain('Richiesta: Mail di Alfredo, 1/2 fatti.');
+    expect(cards[1]).toContain('Mail di Alfredo');
+    expect(cards[2]).not.toContain('Richiesta');
+  });
+
+  it('opens another task of the same request in the popup', async () => {
+    TestBed.overrideProvider(RequestsService, {
+      useValue: {
+        summaries: () => Promise.resolve(new Map()),
+        detail: () => new Promise(() => undefined),
+      },
+    });
+    const tasks = [
+      boardTask({ id: 'a', title: 'A', priorityRank: 1, requestId: 'r1' }),
+      boardTask({ id: 'b', title: 'B', priorityRank: 2, requestId: 'r1' }),
+    ];
+    const { fixture, element } = await render(tasks);
+    const board = fixture.componentInstance as unknown as {
+      openDetail(task: BoardTask, card: HTMLElement): void;
+      openFromRequest(id: string): void;
+      shownIds(): ReadonlySet<string>;
+    };
+
+    board.openDetail(tasks[0], element.querySelector('button.card')!);
+    await fixture.whenStable();
+    expect([...board.shownIds()]).toEqual(['a', 'b']);
+    board.openFromRequest('b');
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    const dialog = element.querySelector('app-task-detail-dialog dialog')!;
+    expect(dialog.hasAttribute('open')).toBe(true);
+    expect(dialog.querySelector<HTMLInputElement>('input.field__input')!.value).toBe('B');
   });
 });

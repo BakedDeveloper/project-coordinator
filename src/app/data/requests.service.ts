@@ -100,20 +100,29 @@ export class RequestsService {
     if (result === null || result.error) {
       throw new RequestsError();
     }
-    return result.data.flatMap((row) =>
-      row.request_id === null
-        ? []
-        : [
-            {
-              id: row.request_id,
-              title: row.title ?? '',
-              channel: isSourceChannel(row.channel) ? row.channel : null,
-              person: row.person,
-              date: row.request_date,
-              counts: readCounts(row),
-            },
-          ],
-    );
+    return result.data.flatMap(toSummary);
+  }
+
+  /**
+   * The requests of these ids with their counts, by id: the board shows them on the cards
+   * ("Stessa richiesta · 3/7", issue #88).
+   */
+  async summaries(ids: readonly string[]): Promise<Map<string, RequestSummary>> {
+    if (ids.length === 0) {
+      return new Map();
+    }
+    const result = await this.supabase
+      .from('v_request_progress')
+      .select(`request_id, title, channel, person, request_date, ${COUNTS}`)
+      .in('request_id', [...new Set(ids)])
+      .then(
+        (r) => r,
+        () => null,
+      );
+    if (result === null || result.error) {
+      throw new RequestsError();
+    }
+    return new Map(result.data.flatMap(toSummary).map((s) => [s.id, s]));
   }
 
   /** One request with its source text and every task, closed ones too. */
@@ -210,8 +219,30 @@ export class RequestsService {
   }
 }
 
-/** The counts of a progress view row; a missing number counts as 0. */
-export function readCounts(row: {
+interface SummaryRow extends CountsRow {
+  request_id: string | null;
+  title: string | null;
+  channel: string | null;
+  person: string | null;
+  request_date: string | null;
+}
+
+function toSummary(row: SummaryRow): RequestSummary[] {
+  return row.request_id === null
+    ? []
+    : [
+        {
+          id: row.request_id,
+          title: row.title ?? '',
+          channel: isSourceChannel(row.channel) ? row.channel : null,
+          person: row.person,
+          date: row.request_date,
+          counts: readCounts(row),
+        },
+      ];
+}
+
+interface CountsRow {
   total: number | null;
   done: number | null;
   on_hold: number | null;
@@ -220,7 +251,10 @@ export function readCounts(row: {
   ready: number | null;
   done_with_questions: number | null;
   done_percent: number | null;
-}): GroupCounts {
+}
+
+/** The counts of a progress view row; a missing number counts as 0. */
+export function readCounts(row: CountsRow): GroupCounts {
   return {
     total: row.total ?? 0,
     done: row.done ?? 0,

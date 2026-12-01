@@ -81,6 +81,12 @@ export class ProjectPage {
     { initialValue: 'board' as ProjectTab },
   );
 
+  /** The request to open in the Richieste tab (`?richiesta=`), from a task detail. */
+  protected readonly openRequest = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('richiesta'))),
+    { initialValue: null },
+  );
+
   protected readonly columns = COLUMNS;
   protected readonly state = signal<LoadState>('loading');
   protected readonly today = signal(toIsoDate(this.clock()));

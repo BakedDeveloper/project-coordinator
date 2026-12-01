@@ -30,6 +30,7 @@ import { GroupHeader } from './group-header';
 import { GroupingMenu } from './grouping-menu';
 import { HistoryButtons } from './history-buttons';
 import { HistoryService } from './history.service';
+import { RequestsService, type RequestSummary } from '../data/requests.service';
 import { PausedProjectEntry } from './paused-project';
 import { SelectToggle } from './select-toggle';
 import { SelectionBar, type MoveOption } from './selection-bar';
@@ -131,6 +132,7 @@ export class BoardColumns {
   private readonly projects = inject(ProjectService);
   protected readonly settings = inject(LocalSettings);
   protected readonly history = inject(HistoryService);
+  private readonly requestsService = inject(RequestsService);
 
   readonly columns = input.required<BoardColumn[]>();
   /** Today as an ISO date, to tell due from overdue. */
@@ -173,6 +175,14 @@ export class BoardColumns {
   /** The task in the detail popup. */
   protected readonly detailTask = signal<BoardTask | null>(null);
   private readonly detailDialog = viewChild.required(TaskDetailDialog);
+
+  /** The ids of the tasks on the board: the popup can open them from "Stessa richiesta". */
+  protected readonly shownIds = computed(
+    () => new Set(this.shown().flatMap((c) => c.tasks.map((t) => t.id))),
+  );
+
+  /** The requests of the tasks on the board, with their counts (issue #88), by id. */
+  private readonly requestSummaries = signal<ReadonlyMap<string, RequestSummary>>(new Map());
   private detailReturnFocus: HTMLElement | null = null;
   /** Tasks being written, shown already moved. Reset when the page gives new columns. */
   /** Columns put in order by hand, shown in that order while it is written. */
@@ -363,6 +373,21 @@ export class BoardColumns {
       (saved) => this.doneTodayOnly.set(saved),
       () => undefined,
     );
+    // The requests of the cards, read again with every load of the board (the counts change).
+    effect(() => {
+      const ids = [
+        ...new Set(
+          this.columns().flatMap((c) =>
+            c.tasks.flatMap((t) => (t.requestId === null ? [] : [t.requestId])),
+          ),
+        ),
+      ];
+      void this.requestsService.summaries(ids).then(
+        (summaries) => this.requestSummaries.set(summaries),
+        // Without the requests the cards show the task's own source.
+        () => this.requestSummaries.set(new Map()),
+      );
+    });
     // After an undo or a redo the board loads again (the page listens to `moved`).
     let seen = untracked(() => this.history.revision());
     effect(() => {
@@ -519,6 +544,17 @@ export class BoardColumns {
   }
 
   /** The popup closed: back to the card that opened it, if it is still there. */
+  /** A task of the same request, from the popup (issue #88): its detail in the same popup. */
+  protected openFromRequest(id: string): void {
+    const task = this.shown()
+      .flatMap((c) => c.tasks)
+      .find((t) => t.id === id);
+    if (task) {
+      this.detailTask.set(task);
+      afterNextRender(() => this.detailDialog().reload(), { injector: this.injector });
+    }
+  }
+
   protected detailClosed(): void {
     this.detailTask.set(null);
     if (this.detailReturnFocus?.isConnected) {
@@ -898,6 +934,10 @@ export class BoardColumns {
     } finally {
       this.trashing.set(false);
     }
+  }
+
+  protected requestOf(task: BoardTask): RequestSummary | null {
+    return task.requestId === null ? null : (this.requestSummaries().get(task.requestId) ?? null);
   }
 
   private columnLabel(key: ColumnKey): string {

@@ -162,6 +162,12 @@
   font-size: 0.8125rem;
 }
 
+.card__request-count {
+  flex: none;
+  color: var(--color-text);
+  font-weight: 700;
+}
+
 .card__source-text {
   overflow: hidden;
   text-overflow: ellipsis;

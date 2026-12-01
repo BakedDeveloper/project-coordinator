@@ -1,0 +1,121 @@
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { formatShortDate, toIsoDate } from '../all-projects/all-projects.model';
+import { RequestsService, type RequestSummary, type RequestTask } from '../data/requests.service';
+import { GROUP_LABELS, doneLabel, sortTasks } from '../project/requests.model';
+import { ProgressBar } from '../shared/progress-bar';
+import { CHANNEL_LABELS } from '../shared/source-labels';
+
+type State =
+  | { kind: 'none' }
+  | { kind: 'loading' }
+  | { kind: 'error' }
+  | { kind: 'ready'; summary: RequestSummary; tasks: RequestTask[] };
+
+/**
+ * In the task detail (issue #88, idea 4): the sentence of the source the task comes from, word
+ * for word, and "Stessa richiesta": the request with its bar and every one of its tasks, closed
+ * ones too, this one highlighted. A task that is on the board opens its own detail.
+ */
+@Component({
+  selector: 'app-same-request',
+  imports: [ProgressBar, RouterLink],
+  templateUrl: './same-request.html',
+  styleUrl: './same-request.css',
+})
+export class SameRequest {
+  private readonly requests = inject(RequestsService);
+
+  readonly requestId = input<string | null>(null);
+  readonly taskId = input.required<string>();
+  readonly projectId = input.required<string>();
+  /** The exact sentence of the source, from the task. */
+  readonly quote = input<string | null>(null);
+  /** The tasks the board shows: those can open their detail. */
+  readonly openable = input<ReadonlySet<string>>(new Set());
+  readonly openTask = output<string>();
+
+  protected readonly state = signal<State>({ kind: 'none' });
+
+  protected readonly caption = computed(() => {
+    const state = this.state();
+    if (state.kind !== 'ready') {
+      return 'Dalla fonte del task';
+    }
+    const meta = this.meta(state.summary);
+    return meta ? `Da «${state.summary.title}» · ${meta}` : `Da «${state.summary.title}»`;
+  });
+
+  constructor() {
+    effect(() => {
+      const id = this.requestId();
+      void this.load(id);
+    });
+  }
+
+  protected async load(id = this.requestId()): Promise<void> {
+    if (id === null) {
+      this.state.set({ kind: 'none' });
+      return;
+    }
+    this.state.set({ kind: 'loading' });
+    try {
+      const [summaries, detail] = await Promise.all([
+        this.requests.summaries([id]),
+        this.requests.detail(id),
+      ]);
+      const summary = summaries.get(id);
+      if (this.requestId() !== id) {
+        return;
+      }
+      this.state.set(
+        summary ? { kind: 'ready', summary, tasks: sortTasks(detail.tasks) } : { kind: 'error' },
+      );
+    } catch {
+      // No details: they could contain project data (CLAUDE.md, Sicurezza).
+      if (this.requestId() === id) {
+        this.state.set({ kind: 'error' });
+      }
+    }
+  }
+
+  protected meta(summary: RequestSummary): string {
+    return [
+      summary.channel ? CHANNEL_LABELS[summary.channel] : null,
+      summary.person,
+      summary.date ? formatShortDate(summary.date) : null,
+    ]
+      .filter((part) => part !== null)
+      .join(' · ');
+  }
+
+  protected done(summary: RequestSummary): string {
+    return doneLabel(summary.counts);
+  }
+
+  /** "fatto il 20 nov · domanda aperta", "questo · si può fare", "aspetta una risposta"… */
+  protected stateOf(task: RequestTask): string {
+    const parts: string[] = [];
+    if (task.id === this.taskId()) {
+      parts.push('questo');
+    }
+    if (task.group === 'done') {
+      parts.push(
+        task.completedAt
+          ? `fatto il ${formatShortDate(toIsoDate(new Date(task.completedAt)))}`
+          : 'fatto',
+      );
+      if (task.hasOpenQuestions) {
+        parts.push('domanda aperta');
+      }
+    } else {
+      parts.push(GROUP_LABELS[task.group].toLowerCase());
+    }
+    return parts.join(' · ');
+  }
+
+  protected canOpen(task: RequestTask): boolean {
+    return task.id !== this.taskId() && this.openable().has(task.id);
+  }
+}

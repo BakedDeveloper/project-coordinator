@@ -74,7 +74,10 @@ const DETAIL: RequestDetail = {
   ],
 };
 
-async function setup(list: RequestSummary[] | Error = [ALL_DONE, OPEN]) {
+async function setup(
+  list: RequestSummary[] | Error = [ALL_DONE, OPEN],
+  openId: string | null = null,
+) {
   const service = {
     listForProject: vi.fn(() =>
       list instanceof Error ? Promise.reject(list) : Promise.resolve(list),
@@ -87,6 +90,7 @@ async function setup(list: RequestSummary[] | Error = [ALL_DONE, OPEN]) {
   }).compileComponents();
   const fixture = TestBed.createComponent(RequestsList);
   fixture.componentRef.setInput('projectId', 'p1');
+  fixture.componentRef.setInput('openId', openId);
   await fixture.whenStable();
   return { fixture, element: fixture.nativeElement as HTMLElement, service };
 }
@@ -154,6 +158,14 @@ describe('RequestsList (issue #88)', () => {
     toggle.click();
     await fixture.whenStable();
     expect(element.querySelector('#request-r1')).toBeNull();
+  });
+
+  it('opens at once the request asked by the address, from a task detail', async () => {
+    const { fixture, element, service } = await setup([ALL_DONE, OPEN], 'r1');
+    await fixture.whenStable();
+
+    expect(service.detail).toHaveBeenCalledWith('r1');
+    expect(element.querySelector('#request-r1')).not.toBeNull();
   });
 
   it('copies a summary for the reply', async () => {

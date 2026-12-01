@@ -26,6 +26,7 @@ import {
 import { LucideCircleQuestionMark } from '@lucide/angular';
 import { ChannelIcon } from '../shared/channel-icon';
 import { sourceSummary } from '../shared/source-labels';
+import { SameRequest } from './same-request';
 import { SourceFields } from './source-fields';
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
@@ -45,7 +46,7 @@ const COLUMN_LABELS = new Map(BOARD_COLUMNS.map((c) => [c.key, c.label]));
  */
 @Component({
   selector: 'app-task-detail-dialog',
-  imports: [ChannelIcon, SourceFields, LucideCircleQuestionMark],
+  imports: [ChannelIcon, SourceFields, LucideCircleQuestionMark, SameRequest],
   templateUrl: './task-detail-dialog.html',
   styleUrl: './task-detail-dialog.css',
 })
@@ -69,6 +70,10 @@ export class TaskDetailDialog {
   readonly reorder = output<'up' | 'down'>();
   readonly resetRank = output<BoardTask>();
   readonly closed = output<void>();
+  /** The tasks the board shows: "Stessa richiesta" can open their detail (issue #88). */
+  readonly openable = input<ReadonlySet<string>>(new Set());
+  /** A task of the same request was clicked. */
+  readonly openTask = output<string>();
 
   protected readonly impacts = IMPACTS;
   protected readonly state = signal<'loading' | 'ready' | 'error'>('loading');
@@ -102,6 +107,11 @@ export class TaskDetailDialog {
     } else {
       dialog.setAttribute('open', '');
     }
+    void this.load();
+  }
+
+  /** Reads the task again: another task was put in the open popup. */
+  reload(): void {
     void this.load();
   }
 

@@ -63,18 +63,32 @@ describe('readSignals', () => {
         close_open_questions: '\nChi paga?\n',
         last_changed_by: 'work',
         updated_at: at,
+        request_id: 'r1',
       }),
-    ).toEqual({ hasOpenQuestions: true, changedByProjectAt: at });
+    ).toEqual({ hasOpenQuestions: true, changedByProjectAt: at, requestId: 'r1' });
     expect(
-      readSignals({ close_open_questions: '  ', last_changed_by: 'manual', updated_at: at }),
-    ).toEqual({ hasOpenQuestions: false, changedByProjectAt: null });
+      readSignals({
+        close_open_questions: '  ',
+        last_changed_by: 'manual',
+        updated_at: at,
+        request_id: null,
+      }),
+    ).toEqual({ hasOpenQuestions: false, changedByProjectAt: null, requestId: null });
     expect(
-      readSignals({ close_open_questions: null, last_changed_by: 'github', updated_at: at })
-        .changedByProjectAt,
+      readSignals({
+        close_open_questions: null,
+        last_changed_by: 'github',
+        updated_at: at,
+        request_id: null,
+      }).changedByProjectAt,
     ).toBeNull();
     expect(
-      readSignals({ close_open_questions: null, last_changed_by: 'personal', updated_at: at })
-        .changedByProjectAt,
+      readSignals({
+        close_open_questions: null,
+        last_changed_by: 'personal',
+        updated_at: at,
+        request_id: null,
+      }).changedByProjectAt,
     ).toBe(at);
   });
 });

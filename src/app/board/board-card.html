@@ -49,7 +49,20 @@
     } @else if (date(); as d) {
       <span class="card__date" [class.card__date--overdue]="d.overdue">{{ d.text }}</span>
     }
-    @if (source(); as s) {
+    @if (request(); as r) {
+      <span class="card__source">
+        @if (r.channel; as channel) {
+          <app-channel-icon [channel]="channel" />
+        }
+        <span class="card__source-text"
+          ><span class="visually-hidden">Richiesta: </span>{{ r.title }}</span
+        >
+        <span class="card__request-count"
+          ><span class="visually-hidden">, </span>{{ r.counts.done }}/{{ r.counts.total
+          }}<span class="visually-hidden"> fatti.</span></span
+        >
+      </span>
+    } @else if (source(); as s) {
       <span class="card__source">
         @if (task().source.channel; as channel) {
           <app-channel-icon [channel]="channel" />

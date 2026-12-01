@@ -134,6 +134,31 @@ describe('RequestsService (issue #88)', () => {
     expect(detail.tasks[0].sourceQuote).toBe('l’export va benissimo');
   });
 
+  it('reads the requests of the board cards in one go, by id', async () => {
+    const { service, calls } = setup({
+      v_request_progress: {
+        data: [
+          {
+            request_id: 'r1',
+            title: 'Mail',
+            channel: null,
+            person: null,
+            request_date: null,
+            ...COUNTS,
+          },
+        ],
+        error: null,
+      },
+    });
+
+    const summaries = await service.summaries(['r1', 'r1', 'r2']);
+
+    expect(calls).toContainEqual(['v_request_progress', 'in', 'request_id', ['r1', 'r2']]);
+    expect(summaries.get('r1')?.counts.done).toBe(3);
+    expect(summaries.has('r2')).toBe(false);
+    await expect(service.summaries([])).resolves.toEqual(new Map());
+  });
+
   it('fails without database details', async () => {
     const { service } = setup({
       v_request_progress: { data: null, error: { message: 'secret detail' } },

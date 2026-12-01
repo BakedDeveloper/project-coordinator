@@ -202,6 +202,12 @@ La pagina di ogni mattina: tutti i task aperti di tutti i progetti, divisi per s
 - Aperta, la richiesta mostra il testo della fonte parola per parola (le prime righe, «Mostra tutto» per il resto), la nota o il link, e tutti i suoi task, anche quelli chiusi: gruppo, titolo, una riga (la nota di chiusura o la domanda aperta, la prossima azione, chi si aspetta), la data di chiusura e la sezione.
 - **«Prepara la risposta per …»** copia un riassunto da incollare nella risposta: fatto, in lavorazione, domande aperte.
 - La riga si apre con un bottone vero (`aria-expanded`); la barra si legge come una frase («3 fatti, 1 si può fare…»). Al telefono la barra e i conteggi vanno sotto il titolo.
+- L'indirizzo `?vista=richieste&richiesta=<id>` apre subito quella richiesta: ci porta «Apri la richiesta» dal dettaglio di un task.
+
+### Stessa richiesta: card e dettaglio (idea 4 della issue #88)
+
+- Sulla card di un task con una richiesta, al posto della fonte del task: l'icona del canale, il titolo della richiesta e «3/7» (fatti sul totale, dal database). Le card restano tutte della stessa altezza.
+- Nel dettaglio, sotto il titolo: la frase della fonte da cui nasce il task, parola per parola («Da «Mail di Alfredo…» · Email · Alfredo · 12 nov»); poi il riquadro **«Stessa richiesta»**: titolo, barra, «3 di 7 fatti» e tutti i task della richiesta, anche quelli chiusi (con la data e «domanda aperta»), questo evidenziato. Un task che è sulla board apre il suo dettaglio nello stesso popup; «Apri la richiesta» porta alla scheda Richieste del progetto.
 
 ## Mappa di un progetto con piano (E, oggi solo Nutrirea)
 

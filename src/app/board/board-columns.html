@@ -112,6 +112,7 @@
                   [selecting]="selecting()"
                   [selected]="isSelected(task)"
                   [returned]="history.touched().has(task.id)"
+                  [request]="requestOf(task)"
                   (opened)="openDetail(task, $event)"
                   (toggled)="toggleCard(task, column, $event.shift)"
                   (longPressed)="pressCard(task)"
@@ -209,6 +210,8 @@
   (saved)="moved.emit()"
   (moveTo)="moveFromDetail($event.task, $event.to)"
   (trashAsked)="trashFromDetail($event)"
+  [openable]="shownIds()"
+  (openTask)="openFromRequest($event)"
   (closed)="detailClosed()"
 />
 

@@ -27,6 +27,7 @@ export function boardTask(overrides: Partial<BoardTask> = {}): BoardTask {
     closeNotes: NO_CLOSE_NOTES,
     hasOpenQuestions: false,
     changedByProjectAt: null,
+    requestId: null,
     completedAt: null,
     ...overrides,
   };
