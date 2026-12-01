@@ -155,6 +155,25 @@ describe('board model', () => {
       ]);
     });
 
+    it('groups the tasks of a request by the request, whatever their own source (issue #88)', () => {
+      const tasks = [
+        ...TASKS_BY_SOURCE,
+        boardTask({ id: 'req-1', requestId: 'r1', source: src('call', '2026-11-30', 'Alfredo') }),
+        boardTask({ id: 'req-2', requestId: 'r1', source: src('teams', '2026-11-30', 'Alfredo') }),
+      ];
+      const groups = groupTasks(tasks, ['source']);
+      const request = groups.find((g) => g.requestId === 'r1')!;
+      expect(request.tasks.map((t) => t.id)).toEqual(['req-1', 'req-2']);
+      expect(request.empty).toBe(false);
+      expect(groups.filter((g) => g.requestId === null).map((g) => g.label)).toEqual([
+        'Email del 11/04 · Alfredo',
+        'Teams del 12/11 · Alfredo',
+        'Email del 11/04 · Andrea',
+        'Senza fonte',
+      ]);
+      expect(groups.at(-1)!.label).toBe('Senza fonte');
+    });
+
     it('stacks the levels in the order given', () => {
       const groups = groupTasks(TASKS_BY_SOURCE, ['project', 'channel', 'source']);
       const tree = (list: TaskGroup[]): unknown =>

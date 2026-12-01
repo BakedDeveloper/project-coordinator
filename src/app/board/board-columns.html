@@ -141,6 +141,7 @@
           @for (group of list; track group.key) {
             <app-group-header
               [group]="group"
+              [request]="group.requestId ? requestById(group.requestId) : null"
               [expanded]="isExpanded(column.key, group.key)"
               (toggled)="toggleExpanded(column.key, group.key)"
             />
