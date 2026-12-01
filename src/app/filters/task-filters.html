@@ -1,0 +1,194 @@
+<div class="bar">
+  <button
+    #trigger
+    type="button"
+    class="trigger"
+    aria-haspopup="dialog"
+    aria-controls="task-filters-panel"
+    [attr.aria-expanded]="open()"
+    [class.trigger--active]="chips().length > 0"
+    (click)="openPanel()"
+  >
+    <svg lucideListFilter class="trigger__icon" aria-hidden="true"></svg>
+    Filtri
+    @if (chips().length > 0) {
+      <span class="trigger__count">· {{ chips().length }}</span>
+    }
+  </button>
+  @if (chips().length > 0) {
+    <ul class="chips" aria-label="Filtri attivi">
+      @for (chip of chips(); track chip.key) {
+        <li class="chip">
+          <span class="chip__label">{{ chip.label }}</span>
+          <button
+            type="button"
+            class="chip__remove"
+            [attr.aria-label]="'Togli il filtro ' + chip.label"
+            (click)="remove(chip.key)"
+          >
+            <svg lucideX class="chip__icon" aria-hidden="true"></svg>
+          </button>
+        </li>
+      }
+    </ul>
+    <button type="button" class="reset-all" (click)="clear()">Azzera tutto</button>
+  }
+</div>
+@if (store.error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+<dialog
+  #dialog
+  id="task-filters-panel"
+  class="panel"
+  aria-labelledby="task-filters-title"
+  (close)="closed()"
+>
+  @if (open()) {
+    <div class="panel__head">
+      <h2 class="panel__title" id="task-filters-title">Filtri</h2>
+      <button
+        type="button"
+        class="panel__close"
+        aria-label="Chiudi i filtri"
+        (click)="closePanel()"
+      >
+        <svg lucideX class="panel__close-icon" aria-hidden="true"></svg>
+      </button>
+    </div>
+
+    <div class="panel__body">
+      @if (showProjects()) {
+        <details class="section" [open]="openSections().has('projects')">
+          <summary class="section__title">
+            Progetti
+            @if (filters().projects; as chosen) {
+              <span class="section__count">{{ chosen.length }}</span>
+            }
+          </summary>
+          <fieldset class="section__body section__body--grid">
+            <legend class="visually-hidden">Progetti da mostrare</legend>
+            @for (p of projects(); track p.id) {
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="isProjectChosen(p.id)"
+                  (change)="toggleProject(p.id)"
+                />
+                <span class="tile" aria-hidden="true" [style.background]="tileColor(p)"></span>
+                <span class="check__label">{{ p.name }}</span>
+              </label>
+            } @empty {
+              <p class="section__empty">Nessun progetto con task.</p>
+            }
+          </fieldset>
+        </details>
+
+        <details class="section" [open]="openSections().has('scope')">
+          <summary class="section__title">Ambito</summary>
+          <div class="section__body">
+            <div class="segmented" role="group" aria-label="Ambito">
+              <button
+                type="button"
+                class="segmented__option"
+                [attr.aria-pressed]="filters().scope === undefined"
+                (click)="chooseScope(undefined)"
+              >
+                Tutti
+              </button>
+              @for (s of scopes; track s) {
+                <button
+                  type="button"
+                  class="segmented__option"
+                  [attr.aria-pressed]="filters().scope === s"
+                  (click)="chooseScope(s)"
+                >
+                  {{ scopeLabels[s] }}
+                </button>
+              }
+            </div>
+          </div>
+        </details>
+      }
+
+      <details class="section" [open]="openSections().has('due')">
+        <summary class="section__title">Scadenza</summary>
+        <div class="section__body pills" role="group" aria-label="Scadenza">
+          @for (d of dues; track d) {
+            <button
+              type="button"
+              class="pill"
+              [attr.aria-pressed]="filters().due === d"
+              (click)="chooseDue(d)"
+            >
+              {{ dueLabels[d] }}
+            </button>
+          }
+        </div>
+      </details>
+
+      <details class="section" [open]="openSections().has('source')">
+        <summary class="section__title">Fonte</summary>
+        <div class="section__body">
+          <p class="section__label" id="filters-people">Chi</p>
+          <div class="pills" role="group" aria-labelledby="filters-people">
+            @for (person of people(); track person) {
+              <button
+                type="button"
+                class="pill"
+                [attr.aria-pressed]="isPersonChosen(person)"
+                (click)="togglePerson(person)"
+              >
+                {{ person }}
+              </button>
+            } @empty {
+              <p class="section__empty">Nessuna persona indicata sui task.</p>
+            }
+          </div>
+          <p class="section__label" id="filters-channels">Canale</p>
+          <div class="pills" role="group" aria-labelledby="filters-channels">
+            @for (c of channels; track c) {
+              <button
+                type="button"
+                class="pill"
+                [attr.aria-pressed]="isChannelChosen(c)"
+                (click)="toggleChannel(c)"
+              >
+                {{ channelLabels[c] }}
+              </button>
+            }
+            <button
+              type="button"
+              class="pill pill--muted"
+              [attr.aria-pressed]="filters().noSource === true"
+              (click)="toggleNoSource()"
+            >
+              Senza fonte
+            </button>
+          </div>
+        </div>
+      </details>
+
+      <details class="section" [open]="openSections().has('signals')">
+        <summary class="section__title">Segnali</summary>
+        <fieldset class="section__body section__body--list">
+          <legend class="visually-hidden">Segnali</legend>
+          @for (s of signals; track s) {
+            <label class="check">
+              <input type="checkbox" [checked]="isSignalChosen(s)" (change)="toggleSignal(s)" />
+              <span class="check__label">{{ signalLabels[s] }}</span>
+            </label>
+          }
+        </fieldset>
+      </details>
+    </div>
+
+    <div class="panel__foot">
+      <button type="button" class="panel__reset" (click)="clear()">Azzera</button>
+      <button type="button" class="panel__show" (click)="closePanel()">
+        Mostra {{ matchCount() }} task
+      </button>
+    </div>
+  }
+</dialog>

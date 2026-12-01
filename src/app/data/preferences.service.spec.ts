@@ -146,6 +146,54 @@ describe('PreferencesService', () => {
     });
   });
 
+  describe('task filters (issue #69)', () => {
+    const ID = '0b6c8f3e-1a2b-4c3d-8e9f-0123456789ab';
+
+    it('reads task_filters in the app form, none when no row or null', async () => {
+      const { service, select } = setup({
+        data: { task_filters: { projects: [ID], no_source: true, signals: ['blocked'] } },
+        error: null,
+      });
+      await expect(service.loadTaskFilters()).resolves.toEqual({
+        projects: [ID],
+        noSource: true,
+        signals: ['blocked'],
+      });
+      expect(select).toHaveBeenCalledWith('task_filters');
+
+      TestBed.resetTestingModule();
+      await expect(setup({ data: null, error: null }).service.loadTaskFilters()).resolves.toEqual(
+        {},
+      );
+      TestBed.resetTestingModule();
+      await expect(
+        setup({ data: { task_filters: null }, error: null }).service.loadTaskFilters(),
+      ).resolves.toEqual({});
+    });
+
+    it('upserts only task_filters, null with no filter on, and fails without details', async () => {
+      const { service, upsert } = setup({ error: null });
+      await service.saveTaskFilters({ due: 'week', noSource: true });
+      expect(upsert).toHaveBeenCalledWith(
+        { task_filters: { due: 'week', no_source: true } },
+        { onConflict: 'user_id' },
+      );
+      await service.saveTaskFilters({});
+      expect(upsert).toHaveBeenLastCalledWith({ task_filters: null }, { onConflict: 'user_id' });
+
+      TestBed.resetTestingModule();
+      const error = await setup({ error: { message: 'secret detail' } })
+        .service.saveTaskFilters({})
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(PreferencesUnavailableError);
+      expect(String(error)).not.toContain('secret');
+      TestBed.resetTestingModule();
+      await expect(
+        setup({ error: { message: 'x' } }).service.loadTaskFilters(),
+      ).rejects.toBeInstanceOf(PreferencesUnavailableError);
+    });
+  });
+
   describe('column grouping (issue #67)', () => {
     it('reads the levels of each column in their order; an empty choice stays empty', async () => {
       const { service, select } = setup({

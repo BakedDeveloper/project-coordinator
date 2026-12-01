@@ -59,6 +59,9 @@ import {
   type TaskGroup,
 } from './board.model';
 
+/** Why a column with tasks shows none: "Solo chiusi oggi", or the filters of issue #69. */
+type EmptyReason = 'today' | 'filters';
+
 /**
  * The board columns (docs/viste.md, "Colonne"), shared by the shared board and the
  * project board. On a phone only one column shows, chosen with the column tabs. The
@@ -101,6 +104,11 @@ export class BoardColumns {
   readonly showProject = input(true);
   /** Suspended projects, shown at the top of Sospeso instead of their tasks. */
   readonly pausedProjects = input<PausedProject[]>([]);
+  /**
+   * The tasks of each column before the filters of issue #69, for "5 di 18 task". Null when
+   * the page has no filters: the column's own count is the total.
+   */
+  readonly totals = input<Partial<Record<ColumnKey, number>> | null>(null);
 
   /** A task changed status in the database: the page reloads to get the new order. */
   readonly moved = output<void>();
@@ -180,16 +188,27 @@ export class BoardColumns {
   protected readonly displayed = computed(() => {
     const todayOnly = this.doneTodayOnly();
     const now = this.clock();
+    const totals = this.totals();
     return this.shown()
       .filter((column) => this.visible().includes(column.key))
-      .map((column) => ({
-        ...column,
-        total: column.tasks.length,
-        tasks:
+      .map((column) => {
+        const filtered = column.tasks.length;
+        // A card being moved can make the column longer than the total read before.
+        const total = Math.max(totals?.[column.key] ?? filtered, filtered);
+        const tasks =
           todayOnly && column.key === 'done'
             ? column.tasks.filter((task) => closedToday(task, now))
-            : column.tasks,
-      }));
+            : column.tasks;
+        const empty: EmptyReason | null =
+          tasks.length > 0
+            ? null
+            : todayOnly && column.key === 'done' && filtered > 0
+              ? 'today'
+              : total > 0
+                ? 'filters'
+                : null;
+        return { ...column, total, tasks, empty };
+      });
   });
 
   constructor() {

@@ -3,9 +3,19 @@ import { provideRouter } from '@angular/router';
 
 import { routes } from '../app.routes';
 import { BoardService, type BoardTask, type PausedProject } from '../data/board.service';
+import { PreferencesService } from '../data/preferences.service';
+import type { TaskFilters } from '../data/task-filters';
+import preferencesProviders from '../../testing/test-providers';
 import { CLOCK } from '../shared/clock';
 import { boardTask } from '../../testing/board-task.fixture';
 import { BoardPage } from './board.page';
+
+/** The shared preferences fake (test-providers.ts), to override one method. */
+const preferencesFake = (
+  preferencesProviders.find(
+    (p) => typeof p === 'object' && 'provide' in p && p.provide === PreferencesService,
+  ) as { useValue: object }
+).useValue;
 
 const TASKS: BoardTask[] = [
   boardTask({ id: 'a', title: 'Preventivo', status: 'todo', priorityRank: 1 }),
@@ -111,37 +121,64 @@ describe('BoardPage', () => {
     );
   });
 
-  it('filters by scope and by project', async () => {
+  it('filters by scope and by project from the panel, with chips and "X di Y" counts', async () => {
     const { element, fixture, button, click } = await setup(async () => TASKS);
+    const count = (key: string) =>
+      column(element, key).querySelector('.column__count')?.textContent?.trim();
 
-    await click(button('Personale'));
-    expect(button('Personale').getAttribute('aria-pressed')).toBe('true');
+    await click(button('Filtri'));
+    const panel = element.querySelector<HTMLElement>('#task-filters-panel')!;
+    expect(
+      Array.from(panel.querySelectorAll('.check__label'))
+        .slice(0, 2)
+        .map((l) => l.textContent),
+    ).toEqual(['Casa', 'Progetto 1']);
+
+    await click(button('Personale', panel));
+    expect(button('Personale', panel).getAttribute('aria-pressed')).toBe('true');
     expect(titles(element, 'todo')).toEqual(['Spesa']);
+    expect(count('todo')).toBe('1 di 2 task');
+    expect(column(element, 'blocked').textContent).toContain('Nessun task con questi filtri.');
+    expect(button('Mostra', panel).textContent?.trim()).toBe('Mostra 1 task');
 
-    await click(button('Tutti'));
-    const select = element.querySelector<HTMLSelectElement>('.project-filter__select')!;
-    expect(Array.from(select.options).map((o) => o.text)).toEqual([
-      'Tutti i progetti',
-      'Casa',
-      'Progetto 1',
-    ]);
-    select.value = 'p2';
-    select.dispatchEvent(new Event('change'));
+    await click(button('Tutti', panel));
+    const casa = panel.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[0];
+    casa.click();
     await fixture.whenStable();
     expect(titles(element, 'todo')).toEqual(['Spesa']);
     expect(titles(element, 'blocked')).toEqual([]);
+
+    const chips = Array.from(element.querySelectorAll('.chip__label')).map((c) => c.textContent);
+    expect(chips).toEqual(['Progetti: Casa']);
+    expect(button('Filtri').textContent).toContain('· 1');
+
+    await click(element.querySelector<HTMLButtonElement>('.chip__remove')!);
+    expect(titles(element, 'todo')).toEqual(['Preventivo', 'Spesa']);
+    expect(element.querySelector('.chip')).toBeNull();
   });
 
-  it('resets the project when the scope no longer includes it', async () => {
-    const { element, fixture, button, click } = await setup(async () => TASKS);
-    const select = element.querySelector<HTMLSelectElement>('.project-filter__select')!;
-    select.value = 'p2';
-    select.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
+  it('starts from the saved filters and saves each change', async () => {
+    const saved: TaskFilters = { scope: 'work', signals: ['blocked'] };
+    const save = vi.fn(() => Promise.resolve());
+    TestBed.overrideProvider(PreferencesService, {
+      useValue: {
+        ...preferencesFake,
+        loadTaskFilters: () => Promise.resolve(saved),
+        saveTaskFilters: save,
+      },
+    });
+    const { element, button, click } = await setup(async () => TASKS);
 
-    await click(button('Lavoro'));
+    expect(titles(element, 'todo')).toEqual([]);
+    expect(titles(element, 'blocked')).toEqual(['Demo']);
+    expect(Array.from(element.querySelectorAll('.chip__label')).map((c) => c.textContent)).toEqual([
+      'Ambito: Lavoro',
+      'Bloccato',
+    ]);
 
-    expect(titles(element, 'todo')).toEqual(['Preventivo']);
+    await click(button('Azzera tutto'));
+    expect(save).toHaveBeenCalledWith({});
+    expect(titles(element, 'todo')).toEqual(['Preventivo', 'Spesa']);
   });
 
   it('chooses the column shown on a phone with pressed tabs', async () => {

@@ -9,7 +9,16 @@ import { TaskCard } from '../all-projects/task-card';
 import { BoardColumns } from '../board/board-columns';
 import { NewTask } from '../board/new-task';
 import { ProjectBadge } from '../shared/project-badge';
-import { buildColumns, doneSince, projectBoardTasks } from '../board/board.model';
+import {
+  buildColumns,
+  doneSince,
+  projectBoardTasks,
+  type BoardFilter,
+  type ColumnKey,
+} from '../board/board.model';
+import { matchesFilters, sourcePeople, withoutProjectFilters } from '../filters/filter.model';
+import { FiltersStore } from '../filters/filters.store';
+import { TaskFiltersBar } from '../filters/task-filters';
 import { ProjectService, type ProjectDetail } from '../data/project.service';
 import { CLOCK } from '../shared/clock';
 import {
@@ -29,13 +38,15 @@ export type ProjectTab = 'board' | 'cronologia';
 
 const APP_NAME = 'Coordinatore';
 
+const ALL: BoardFilter = { scope: 'all', projectId: null };
+
 /**
  * One project (docs/viste.md): its board, and the Cronologia tab with the open tasks by date
  * (former view G).
  */
 @Component({
   selector: 'app-project-page',
-  imports: [TaskCard, BoardColumns, NewTask, RouterLink, ProjectBadge],
+  imports: [TaskCard, BoardColumns, NewTask, RouterLink, ProjectBadge, TaskFiltersBar],
   templateUrl: './project.page.html',
   styleUrl: './project.page.css',
   host: { '[class.narrow]': "tab() === 'cronologia'" },
@@ -44,6 +55,7 @@ export class ProjectPage {
   private readonly projects = inject(ProjectService);
   private readonly clock = inject(CLOCK);
   private readonly title = inject(Title);
+  private readonly filtersStore = inject(FiltersStore);
 
   private readonly route = inject(ActivatedRoute);
   private readonly id = toSignal(
@@ -62,6 +74,8 @@ export class ProjectPage {
   protected readonly today = signal(toIsoDate(this.clock()));
   protected readonly detail = signal<ProjectDetail | null>(null);
   private readonly since = signal(doneSince(this.clock()));
+  /** The time the filters compare with: the last load. */
+  private readonly now = signal(this.clock());
 
   protected readonly project = computed(() => this.detail()?.project ?? null);
   protected readonly color = computed(() => {
@@ -94,17 +108,41 @@ export class ProjectPage {
   protected readonly next = computed(() => nextToStart(this.tasks()));
   protected readonly todayLabel = computed(() => formatShortDate(this.today()));
 
-  protected readonly boardColumns = computed(() => {
+  private readonly boardTasks = computed(() => {
     const detail = this.detail();
-    return detail
-      ? buildColumns(projectBoardTasks(detail), { scope: 'all', projectId: null }, this.since())
-      : [];
+    return detail ? projectBoardTasks(detail) : [];
   });
+  /**
+   * The board within the filters of issue #69, without the project and scope ones: the
+   * project is this one.
+   */
+  protected readonly boardColumns = computed(() => {
+    const filters = withoutProjectFilters(this.filtersStore.filters());
+    const now = this.now();
+    return buildColumns(
+      this.boardTasks().filter((t) => matchesFilters(t, filters, now)),
+      ALL,
+      this.since(),
+    );
+  });
+  /** The column counts before the filters, for "5 di 18 task". */
+  protected readonly totals = computed(() => {
+    const totals: Partial<Record<ColumnKey, number>> = {};
+    for (const column of buildColumns(this.boardTasks(), ALL, this.since())) {
+      totals[column.key] = column.tasks.length;
+    }
+    return totals;
+  });
+  protected readonly matchCount = computed(() =>
+    this.boardColumns().reduce((sum, column) => sum + column.tasks.length, 0),
+  );
+  protected readonly people = computed(() => sourcePeople(this.boardTasks()));
 
   /** Counts the loads, so a slow answer for a previous project is dropped. */
   private loadCount = 0;
 
   constructor() {
+    void this.filtersStore.load();
     effect(() => {
       void this.load(this.id());
     });
@@ -125,6 +163,7 @@ export class ProjectPage {
         this.detail.set(detail);
         this.today.set(toIsoDate(now));
         this.since.set(doneSince(now));
+        this.now.set(now);
       }
     } catch {
       // The move is saved; the board keeps the moved card until the next load.
@@ -170,6 +209,7 @@ export class ProjectPage {
       }
       this.today.set(toIsoDate(now));
       this.since.set(doneSince(now));
+      this.now.set(now);
       if (detail === null) {
         this.title.setTitle(`Progetto non trovato · ${APP_NAME}`);
         this.state.set('not-found');

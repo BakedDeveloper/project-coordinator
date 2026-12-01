@@ -50,6 +50,20 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - In cima a **Fatto**, accanto a "Raggruppa", il bottone **"Solo chiusi oggi"** (issue #68, bozza del 30/11/2026). Acceso, Fatto mostra solo i task con `completed_at` nella giornata di oggi (ora locale) e il contatore diventa "2 di 5 task"; se oggi non è stato chiuso niente, "Nessun task chiuso oggi.". Spento, restano gli ultimi 14 giorni.
 - La scelta si salva in `user_preferences.done_today_only`, come le altre della board.
 
+### Filtri
+
+- Sotto il titolo della board c'è il bottone **"Filtri"** (issue #69, bozza A del 01/12/2026), che dice quanti filtri sono attivi ("Filtri · 4"). Apre un pannello con cinque sezioni:
+  - **Progetti**: uno o più, con il colore del progetto.
+  - **Ambito**: Tutti, Lavoro o Personale.
+  - **Scadenza**: Oggi, Questa settimana (fino a domenica) o Scaduti (data passata e task non fatto né annullato). Ripremere la scelta la toglie.
+  - **Fonte**: le persone scritte sui task, i canali, oppure **"Senza fonte"**, che esclude persone e canali.
+  - **Segnali**: Con domande aperte (nelle note di chiusura), Aspetta qualcuno, Bloccato, Domanda da fare (anche quelle per Simone), Cambiati dai progetti nelle ultime 24 ore (`last_changed_by` work o personal).
+- Filtri diversi si sommano; dentro un filtro basta un valore (Reply **o** Casa, Bloccato **o** Aspetta qualcuno).
+- I filtri attivi restano sotto il titolo come **chip**, ognuna con la ×, più **"Azzera tutto"**. Le colonne dicono "5 di 18 task"; una colonna svuotata dai filtri dice "Nessun task con questi filtri.". In fondo al pannello, "Mostra 12 task" lo chiude.
+- Su telefono il pannello sale dal basso e solo la prima sezione è aperta.
+- La scelta si salva in `user_preferences.task_filters` e vale per Board, Task e Calendario. Sulla board di un progetto non ci sono Progetti e Ambito, e "Azzera" non li tocca.
+- Anche i progetti sospesi in cima a Sospeso seguono Progetti e Ambito.
+
 ### Spostare i task
 
 - Si cambia stato trascinando una card fra Da fare, In corso, Sospeso, Fatto e Annullato (`@angular/cdk`), oppure con il bottone **"Sposta in…"** della card, che funziona da tastiera e su telefono. Il menu offre anche le colonne nascoste.
@@ -63,7 +77,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 
 - Il bottone **"Sospendi progetto"** nella pagina del progetto mette `projects.status = 'paused'` (issue #46); **"Riprendi progetto"** lo rimette `active`. Gli stati dei task non cambiano: alla ripresa ogni task torna dov'era.
 - I task di un progetto sospeso escono da tutte le colonne della board condivisa e dalle priorità (le letture prendono solo i progetti attivi).
-- In cima alla colonna **Sospeso** c'è una voce per ogni progetto sospeso: badge con il link al progetto, numero di task aperti, bottone **"Riprendi"**. Segue i filtri di ambito e progetto.
+- In cima alla colonna **Sospeso** c'è una voce per ogni progetto sospeso: badge con il link al progetto, numero di task aperti, bottone **"Riprendi"**. Segue i filtri Progetti e Ambito.
 - Nella pagina di un progetto sospeso un avviso lo dice; i task restano visibili sulla sua board, in ordine di creazione. Un progetto chiuso non si sospende né si riprende.
 
 ### Creare un task

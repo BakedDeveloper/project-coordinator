@@ -4,6 +4,7 @@ import type { ProjectScope } from './priorities.service';
 import { NO_CLOSE_NOTES, readCloseNotes, type CloseNotes } from './close-notes';
 import { readSource, type RequestSource } from './request-source';
 import { SUPABASE } from './supabase.client';
+import { readSignals, type TaskSignals } from './task-signals';
 
 export type ProjectStatus = 'active' | 'paused' | 'closed';
 export type OpenTaskStatus = 'todo' | 'in_progress';
@@ -20,7 +21,7 @@ export interface Project {
 }
 
 /** One open task of the project, from `v_tasks`. */
-export interface ProjectTask {
+export interface ProjectTask extends TaskSignals {
   id: string;
   title: string;
   nextAction: string | null;
@@ -109,9 +110,9 @@ export class ProjectUpdateError extends Error {
 // Literal strings: supabase-js derives the row types from them.
 const PROJECT_COLUMNS = 'id, name, scope, status, color, weekly_hours';
 const TASK_COLUMNS =
-  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, manual_rank, source_channel, source_person, source_date, source_note';
+  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, manual_rank, source_channel, source_person, source_date, source_note, close_open_questions, last_changed_by, updated_at';
 const DONE_TASK_COLUMNS =
-  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, completed_at, manual_rank, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions';
+  'id, title, next_action, status, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, created_at, completed_at, manual_rank, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions, last_changed_by, updated_at';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -247,6 +248,7 @@ export class ProjectService {
         createdAt: row.created_at ?? '',
         source: readSource(row),
         closeNotes: NO_CLOSE_NOTES,
+        ...readSignals(row),
         priorityRank: ranks.get(row.id) ?? null,
       });
     }
@@ -276,6 +278,7 @@ export class ProjectService {
         createdAt: row.created_at ?? '',
         source: readSource(row),
         closeNotes: readCloseNotes(row),
+        ...readSignals(row),
         completedAt: row.completed_at,
       });
     }
@@ -305,6 +308,7 @@ export class ProjectService {
         createdAt: row.created_at ?? '',
         source: readSource(row),
         closeNotes: NO_CLOSE_NOTES,
+        ...readSignals(row),
       });
     }
 

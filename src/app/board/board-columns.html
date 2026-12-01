@@ -140,12 +140,14 @@
               *ngTemplateOutlet="cards; context: { $implicit: column.tasks, depth: 0 }"
             />
           }
+        } @else if (column.empty === 'today') {
+          <p class="column__empty">Nessun task chiuso oggi.</p>
+        } @else if (column.empty === 'filters') {
+          <p class="column__empty">Nessun task con questi filtri.</p>
         } @else if (column.key === 'in_progress' && nextToStart(); as next) {
           <p class="column__empty">
             Niente in corso. Il prossimo da iniziare: <strong>{{ next.title }}</strong>
           </p>
-        } @else if (column.key === 'done' && column.total > 0) {
-          <p class="column__empty">Nessun task chiuso oggi.</p>
         } @else if (column.key !== 'on_hold' || pausedProjects().length === 0) {
           <p class="column__empty">Nessun task.</p>
         }

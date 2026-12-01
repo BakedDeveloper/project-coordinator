@@ -1,65 +1,100 @@
 import { Component, computed, inject, signal } from '@angular/core';
 
-import { SCOPE_FILTERS, toIsoDate, type ScopeFilter } from '../all-projects/all-projects.model';
+import { toIsoDate } from '../all-projects/all-projects.model';
 import { BoardService, type BoardTask, type PausedProject } from '../data/board.service';
+import { matchesFilters, sourcePeople } from '../filters/filter.model';
+import { FiltersStore } from '../filters/filters.store';
+import { TaskFiltersBar, type FilterProject } from '../filters/task-filters';
 import { CLOCK } from '../shared/clock';
 import { BoardColumns } from './board-columns';
 import { NewTask } from './new-task';
-import { buildColumns, doneSince, projectOptions } from './board.model';
+import { buildColumns, doneSince, type BoardFilter, type ColumnKey } from './board.model';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
-/** Shared board of docs/viste.md: every task of every active project, by status. */
+const ALL: BoardFilter = { scope: 'all', projectId: null };
+
+/**
+ * Shared board of docs/viste.md: every task of every active project, by status, within the
+ * filters of issue #69 (shared with the other views and saved).
+ */
 @Component({
   selector: 'app-board-page',
-  imports: [BoardColumns, NewTask],
+  imports: [BoardColumns, NewTask, TaskFiltersBar],
   templateUrl: './board.page.html',
   styleUrl: './board.page.css',
 })
 export class BoardPage {
   private readonly board = inject(BoardService);
   private readonly clock = inject(CLOCK);
+  private readonly filtersStore = inject(FiltersStore);
 
-  protected readonly scopes = SCOPE_FILTERS;
-  protected readonly scope = signal<ScopeFilter>('all');
-  protected readonly projectId = signal<string | null>(null);
   protected readonly state = signal<LoadState>('loading');
   protected readonly today = signal(toIsoDate(this.clock()));
 
   private readonly tasks = signal<BoardTask[]>([]);
   private readonly paused = signal<PausedProject[]>([]);
   private readonly since = signal(doneSince(this.clock()));
+  /** The time the filters compare with: the last load. */
+  private readonly now = signal(this.clock());
 
-  protected readonly projects = computed(() => projectOptions(this.tasks(), this.scope()));
-  protected readonly columns = computed(() =>
-    buildColumns(this.tasks(), { scope: this.scope(), projectId: this.projectId() }, this.since()),
+  private readonly allColumns = computed(() => buildColumns(this.tasks(), ALL, this.since()));
+  protected readonly columns = computed(() => {
+    const filters = this.filtersStore.filters();
+    const now = this.now();
+    return buildColumns(
+      this.tasks().filter((t) => matchesFilters(t, filters, now)),
+      ALL,
+      this.since(),
+    );
+  });
+  /** The column counts before the filters, for "5 di 18 task". */
+  protected readonly totals = computed(() => {
+    const totals: Partial<Record<ColumnKey, number>> = {};
+    for (const column of this.allColumns()) {
+      totals[column.key] = column.tasks.length;
+    }
+    return totals;
+  });
+  protected readonly matchCount = computed(() =>
+    this.columns().reduce((sum, column) => sum + column.tasks.length, 0),
   );
 
-  /** The suspended projects within the filters, for the top of Sospeso. */
-  protected readonly pausedProjects = computed(() =>
-    this.paused().filter(
-      (p) =>
-        (this.scope() === 'all' || p.scope === this.scope()) &&
-        (this.projectId() === null || p.id === this.projectId()),
-    ),
-  );
+  /** Every project with tasks on the board, and the suspended ones, by name. */
+  protected readonly filterProjects = computed(() => {
+    const byId = new Map<string, FilterProject>();
+    for (const t of this.tasks()) {
+      byId.set(t.projectId, {
+        id: t.projectId,
+        name: t.projectName,
+        color: t.projectColor,
+        scope: t.projectScope,
+      });
+    }
+    for (const p of this.paused()) {
+      byId.set(p.id, { id: p.id, name: p.name, color: p.color, scope: p.scope });
+    }
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'it'));
+  });
+  protected readonly people = computed(() => sourcePeople(this.tasks()));
+
+  /** The suspended projects within the project and scope filters, for the top of Sospeso. */
+  protected readonly pausedProjects = computed(() => {
+    const { projects, scope } = this.filtersStore.filters();
+    return this.paused().filter(
+      (p) => (!scope || p.scope === scope) && (!projects || projects.includes(p.id)),
+    );
+  });
 
   constructor() {
+    void this.filtersStore.load();
     void this.load();
   }
 
   protected async load(): Promise<void> {
     this.state.set('loading');
-    const now = this.clock();
     try {
-      const [tasks, paused] = await Promise.all([
-        this.board.load(doneSince(now)),
-        this.readPaused(),
-      ]);
-      this.tasks.set(tasks);
-      this.paused.set(paused);
-      this.today.set(toIsoDate(now));
-      this.since.set(doneSince(now));
+      await this.read();
       this.state.set('ready');
     } catch {
       // No details: they could contain project data (CLAUDE.md, Sicurezza).
@@ -69,37 +104,25 @@ export class BoardPage {
 
   /** After a move: reads again without the loading message, so the board stays in place. */
   protected async refresh(): Promise<void> {
-    const now = this.clock();
     try {
-      const [tasks, paused] = await Promise.all([
-        this.board.load(doneSince(now)),
-        this.readPaused(),
-      ]);
-      this.tasks.set(tasks);
-      this.paused.set(paused);
-      this.today.set(toIsoDate(now));
-      this.since.set(doneSince(now));
+      await this.read();
     } catch {
       // The move is saved; the board keeps the moved card until the next load.
     }
   }
 
+  private async read(): Promise<void> {
+    const now = this.clock();
+    const [tasks, paused] = await Promise.all([this.board.load(doneSince(now)), this.readPaused()]);
+    this.tasks.set(tasks);
+    this.paused.set(paused);
+    this.today.set(toIsoDate(now));
+    this.since.set(doneSince(now));
+    this.now.set(now);
+  }
+
   /** Without the suspended projects the board still works: they just do not show. */
   private readPaused(): Promise<PausedProject[]> {
     return this.board.pausedProjects().catch(() => []);
-  }
-
-  protected chooseScope(scope: ScopeFilter): void {
-    this.scope.set(scope);
-    // A project outside the new scope would leave the board empty for no visible reason.
-    const id = this.projectId();
-    if (id !== null && !this.projects().some((p) => p.id === id)) {
-      this.projectId.set(null);
-    }
-  }
-
-  protected chooseProject(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.projectId.set(value === '' ? null : value);
   }
 }

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { SUPABASE } from './supabase.client';
+import { taskFiltersColumn, toTaskFilters, type TaskFilters } from './task-filters';
 
 /** Theme choice, as `user_preferences.theme` stores it. */
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -161,6 +162,35 @@ export class PreferencesService {
       throw new PreferencesUnavailableError();
     }
     return result.data?.done_today_only ?? false;
+  }
+
+  /** The saved task filters (issue #69); none when never chosen. */
+  async loadTaskFilters(): Promise<TaskFilters> {
+    let result;
+    try {
+      result = await this.supabase.from('user_preferences').select('task_filters').maybeSingle();
+    } catch {
+      throw new PreferencesUnavailableError();
+    }
+    if (result.error) {
+      throw new PreferencesUnavailableError();
+    }
+    return toTaskFilters(result.data?.task_filters ?? null);
+  }
+
+  /** Saves the task filters; with none on, the column goes back to null. */
+  async saveTaskFilters(filters: TaskFilters): Promise<void> {
+    let result;
+    try {
+      result = await this.supabase
+        .from('user_preferences')
+        .upsert({ task_filters: taskFiltersColumn(filters) }, { onConflict: 'user_id' });
+    } catch {
+      throw new PreferencesUnavailableError();
+    }
+    if (result.error) {
+      throw new PreferencesUnavailableError();
+    }
   }
 
   async saveDoneTodayOnly(value: boolean): Promise<void> {

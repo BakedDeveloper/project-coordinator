@@ -1,0 +1,57 @@
+import { Injectable, inject, signal } from '@angular/core';
+
+import { PreferencesService } from '../data/preferences.service';
+import { NO_FILTERS, type TaskFilters } from '../data/task-filters';
+
+/**
+ * The task filters chosen by Simone (issue #69), one set for Board, Tasks and Calendar.
+ * Read once from the preferences; every change is saved. Saves run one after the other and
+ * each writes the filters of that moment, so the last choice is the one that stays.
+ */
+@Injectable({ providedIn: 'root' })
+export class FiltersStore {
+  private readonly preferences = inject(PreferencesService);
+
+  private readonly current = signal<TaskFilters>(NO_FILTERS);
+  readonly filters = this.current.asReadonly();
+  /** A message when the last change could not be saved. */
+  readonly error = signal<string | null>(null);
+
+  private loading: Promise<void> | null = null;
+  private saving: Promise<void> = Promise.resolve();
+  /** Changed before the saved filters arrived: those are dropped. */
+  private touched = false;
+
+  /** Reads the saved filters, the first time only. Without them the board shows everything. */
+  load(): Promise<void> {
+    this.loading ??= this.preferences.loadTaskFilters().then(
+      (saved) => {
+        if (!this.touched) {
+          this.current.set(saved);
+        }
+      },
+      () => undefined,
+    );
+    return this.loading;
+  }
+
+  set(filters: TaskFilters): void {
+    this.touched = true;
+    this.current.set(filters);
+    this.error.set(null);
+    this.saving = this.saving.then(() =>
+      this.preferences.saveTaskFilters(this.current()).then(
+        () => undefined,
+        () =>
+          this.error.set(
+            'Non sono riuscito a salvare i filtri. Restano attivi fino alla prossima apertura.',
+          ),
+      ),
+    );
+  }
+
+  /** Waits for the saves started so far (tests). */
+  settled(): Promise<void> {
+    return this.saving;
+  }
+}

@@ -76,7 +76,7 @@ describe('ProjectService', () => {
   it('reads the project, its open tasks with their rank and its open checkpoints', async () => {
     const { service, calls } = setup({
       projects: ok(project()),
-      v_tasks: ok([taskRow()]),
+      v_tasks: ok([taskRow({ last_changed_by: 'personal', updated_at: '2026-11-24T09:00:00Z' })]),
       checkpoints: ok([{ id: 'c1', name: 'Trasloco', due_date: '2026-12-01' }]),
       v_priorities: ok([{ id: 't1', priority_rank: 4 }]),
       'v_tasks#2': ok([
@@ -129,6 +129,8 @@ describe('ProjectService', () => {
           createdAt: '2026-11-20T10:00:00Z',
           source: NO_SOURCE,
           closeNotes: NO_CLOSE_NOTES,
+          hasOpenQuestions: false,
+          changedByProjectAt: '2026-11-24T09:00:00Z',
           priorityRank: 4,
         },
       ],
@@ -153,6 +155,8 @@ describe('ProjectService', () => {
           completedAt: '2026-11-24T16:00:00Z',
           source: NO_SOURCE,
           closeNotes: NO_CLOSE_NOTES,
+          hasOpenQuestions: false,
+          changedByProjectAt: null,
         },
       ],
       parkedTasks: [],

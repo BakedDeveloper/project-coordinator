@@ -4,6 +4,7 @@ import type { ProjectScope } from './priorities.service';
 import { NO_CLOSE_NOTES, readCloseNotes, type CloseNotes } from './close-notes';
 import { readSource, type RequestSource, type SourceRow } from './request-source';
 import { SUPABASE } from './supabase.client';
+import { readSignals, type SignalRow, type TaskSignals } from './task-signals';
 
 export type BoardTaskStatus = 'todo' | 'in_progress' | 'on_hold' | 'done' | 'cancelled';
 
@@ -11,7 +12,7 @@ export type BoardTaskStatus = 'todo' | 'in_progress' | 'on_hold' | 'done' | 'can
  * One task of the shared board: open (from `v_priorities`), or from `v_tasks` when it has
  * no priority: done recently, on hold (Sospeso) or cancelled (Annullato).
  */
-export interface BoardTask {
+export interface BoardTask extends TaskSignals {
   id: string;
   title: string;
   nextAction: string | null;
@@ -64,11 +65,11 @@ export class BoardUnavailableError extends Error {
 
 // Literal strings: supabase-js derives the row types from them.
 const OPEN_COLUMNS =
-  'id, title, next_action, status, project_id, project_name, project_scope, priority_rank, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, manual_rank, source_channel, source_person, source_date, source_note';
+  'id, title, next_action, status, project_id, project_name, project_scope, priority_rank, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, manual_rank, source_channel, source_person, source_date, source_note, close_open_questions, last_changed_by, updated_at';
 const PARKED_COLUMNS =
-  'id, title, next_action, status, project_id, project_name, project_scope, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, source_channel, source_person, source_date, source_note';
+  'id, title, next_action, status, project_id, project_name, project_scope, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, source_channel, source_person, source_date, source_note, close_open_questions, last_changed_by, updated_at';
 const DONE_COLUMNS =
-  'id, title, next_action, status, project_id, project_name, project_scope, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, completed_at, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions';
+  'id, title, next_action, status, project_id, project_name, project_scope, effective_due_date, checkpoint_name, blocks_others, is_blocked, is_waiting, has_question_to_ask, waiting_on, origin, completed_at, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions, last_changed_by, updated_at';
 
 /**
  * Reads the shared board: the open tasks of the active projects in `priority_rank` order
@@ -212,7 +213,7 @@ export class BoardService {
   }
 }
 
-interface CommonRow extends SourceRow {
+interface CommonRow extends SourceRow, SignalRow {
   title: string | null;
   next_action: string | null;
   project_name: string | null;
@@ -250,6 +251,7 @@ function common(
     waitingOn: row.waiting_on,
     fromGithub: row.origin === 'github',
     source: readSource(row),
+    ...readSignals(row),
   };
 }
 
