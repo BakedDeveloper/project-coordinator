@@ -2,8 +2,10 @@ import type { GroupCounts, RequestTask } from '../data/requests.service';
 import {
   barLabel,
   doneLabel,
+  groupCountLabel,
   pendingLabel,
   positionLabel,
+  remainingLabel,
   replyText,
   sortTasks,
   taskNote,
@@ -85,6 +87,16 @@ describe('requests model (issue #88)', () => {
       task({ id: 'one', position: 1, group: 'ready' }),
     ]);
     expect(sorted.map((t) => t.id)).toEqual(['one', 'two', 'none']);
+  });
+
+  it('says what is left of a section, and names a group with its count', () => {
+    expect(remainingLabel(counts({ total: 5, done: 1, ready: 2, needsAnswer: 1, onHold: 1 }))).toBe(
+      '2 si possono fare · 1 aspetta una risposta · 1 sospeso',
+    );
+    expect(remainingLabel(counts({ total: 2, done: 2 }))).toBe('tutto fatto');
+    expect(remainingLabel(counts({}))).toBe('nessun task');
+    expect(groupCountLabel('done', 16)).toBe('16 fatti');
+    expect(groupCountLabel('ready', 1)).toBe('1 si può fare');
   });
 
   it('prepares the reply: done, in progress, open questions', () => {

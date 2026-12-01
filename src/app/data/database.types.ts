@@ -226,6 +226,13 @@ export type Database = {
             referencedRelation: "projects"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "checkpoints_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
+          },
         ]
       }
       clients: {
@@ -298,6 +305,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "features_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
           },
         ]
       }
@@ -400,6 +414,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_people_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
           },
         ]
       }
@@ -512,6 +533,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "requests_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
           },
         ]
       }
@@ -639,6 +667,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
+          },
+          {
             foreignKeyName: "tasks_request_same_project"
             columns: ["request_id", "project_id"]
             isOneToOne: false
@@ -696,6 +731,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_entries_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
           },
           {
             foreignKeyName: "time_entries_task_id_project_id_fkey"
@@ -911,6 +953,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
+          },
+          {
             foreignKeyName: "tasks_request_same_project"
             columns: ["request_id", "project_id"]
             isOneToOne: false
@@ -925,6 +974,23 @@ export type Database = {
             referencedColumns: ["request_id", "project_id"]
           },
         ]
+      }
+      v_project_progress: {
+        Row: {
+          blocked: number | null
+          done: number | null
+          done_percent: number | null
+          done_with_questions: number | null
+          estimated_hours: number | null
+          estimated_hours_done: number | null
+          needs_answer: number | null
+          on_hold: number | null
+          project_id: string | null
+          ready: number | null
+          total: number | null
+        }
+        ComputedFields: never
+        Relationships: []
       }
       v_request_progress: {
         Row: {
@@ -955,6 +1021,13 @@ export type Database = {
             referencedRelation: "projects"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "requests_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
+          },
         ]
       }
       v_section_progress: {
@@ -965,6 +1038,7 @@ export type Database = {
           done_with_questions: number | null
           estimated_hours: number | null
           estimated_hours_done: number | null
+          feature_color: string | null
           feature_id: string | null
           feature_name: string | null
           needs_answer: number | null
@@ -972,6 +1046,7 @@ export type Database = {
           position: number | null
           project_id: string | null
           ready: number | null
+          requests: number | null
           total: number | null
         }
         ComputedFields: never
@@ -1005,6 +1080,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
           },
           {
             foreignKeyName: "tasks_request_same_project"
@@ -1090,6 +1172,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
           },
           {
             foreignKeyName: "tasks_request_same_project"

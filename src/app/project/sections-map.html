@@ -1,0 +1,107 @@
+@switch (state()) {
+  @case ('loading') {
+    <p class="message" role="status">Carico le sezioni…</p>
+  }
+  @case ('error') {
+    <div class="message message--error" role="alert">
+      <p>Non riesco a caricare le sezioni.</p>
+      <button type="button" class="button" (click)="load()">Riprova</button>
+    </div>
+  }
+  @default {
+    @if (progress(); as p) {
+      @if (p.project.total === 0) {
+        <p class="message">Nessun task in questo progetto.</p>
+      } @else {
+        <div class="overview">
+          <p class="overview__percent">
+            {{ p.project.donePercent ?? 0 }}%<span class="overview__label"> fatto</span>
+          </p>
+          <app-progress-bar class="overview__bar" [counts]="p.project" />
+          <ul class="legend" aria-label="Task del progetto per gruppo">
+            @for (item of legend(); track item.group) {
+              <li class="legend__item">
+                <span class="dot" [class]="'dot group--' + item.group" aria-hidden="true"></span
+                >{{ item.text }}
+              </li>
+            }
+          </ul>
+        </div>
+
+        <ul class="tiles">
+          @for (section of p.sections; track key(section)) {
+            <li class="tile-slot" [style.flex-grow]="section.counts.total || 1">
+              <button
+                type="button"
+                class="tile"
+                [class.tile--none]="section.featureId === null"
+                [attr.aria-expanded]="openKey() === key(section)"
+                aria-controls="section-tasks"
+                (click)="toggle(section)"
+              >
+                <span class="tile__head">
+                  <span
+                    class="tile__color"
+                    [style.background]="section.color"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="tile__name">{{ name(section) }}</span>
+                  <span class="tile__meta">{{ meta(section) }}</span>
+                </span>
+                <span class="tile__percent"
+                  >{{ percent(section) }}<span class="tile__label"> fatto</span></span
+                >
+                <app-progress-bar [counts]="section.counts" />
+                <span class="tile__remaining">{{ remaining(section) }}</span>
+                @for (task of pending(section); track task.id) {
+                  <span class="tile__pending">
+                    <span
+                      class="dot"
+                      [class]="'dot group--' + task.group"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="tile__pending-text">{{ task.title }}: {{ note(task) }}</span>
+                  </span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+
+        <section class="panel" id="section-tasks" aria-live="polite">
+          @if (openSection(); as section) {
+            <div class="panel__head">
+              <h2 class="panel__title">{{ name(section) }} · {{ section.counts.total }} task</h2>
+              <button type="button" class="button" (click)="openKey.set(null)">Chiudi</button>
+            </div>
+            <ul class="tasks">
+              @for (task of openTasks(); track task.id) {
+                <li class="task">
+                  <span class="task__group" [class]="'task__group ink--' + task.group"
+                    ><span
+                      class="dot"
+                      [class]="'dot group--' + task.group"
+                      aria-hidden="true"
+                    ></span
+                    >{{ groupLabels[task.group] }}<span class="visually-hidden">: </span></span
+                  >
+                  <span class="task__main">
+                    <span class="task__title" [textContent]="task.title"></span>
+                    @if (note(task); as n) {
+                      <span class="task__note"><span class="visually-hidden">. </span>{{ n }}</span>
+                    }
+                    @if (requestLabel(task); as r) {
+                      <span class="task__note"
+                        ><span class="visually-hidden">. </span>Richiesta: {{ r }}</span
+                      >
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    }
+  }
+}

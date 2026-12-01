@@ -46,7 +46,7 @@ Viste (con `security_invoker`, rispettano la RLS di chi legge):
   2. hanno una domanda ancora da fare;
   3. il resto, per impatto.
 - `v_task_groups`: ogni task non annullato e fuori dal cestino in un gruppo, in quest'ordine: `done` (con `has_open_questions` se le note di chiusura hanno domande aperte), `on_hold`, `blocked`, `needs_answer` (attese o domande da fare), `ready`.
-- `v_section_progress` (per sezione, più una riga `feature_id` null per i task senza sezione) e `v_request_progress` (per richiesta): `total`, il conteggio di ogni gruppo, `done_with_questions`, `done_percent` (sul numero di task; null senza task), `estimated_hours` ed `estimated_hours_done`.
+- `v_project_progress` (per progetto), `v_section_progress` (per sezione, più una riga `feature_id` null per i task senza sezione; con `requests`, quante richieste la toccano, e `feature_color`) e `v_request_progress` (per richiesta; con `last_position`, il numero più alto dei suoi task): `total`, il conteggio di ogni gruppo, `done_with_questions`, `done_percent` (sul numero di task; null senza task), `estimated_hours` ed `estimated_hours_done`.
 
 ## Limiti da ricordare
 

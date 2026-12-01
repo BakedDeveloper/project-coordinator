@@ -167,3 +167,29 @@ export function replyText(title: string, tasks: readonly RequestTask[]): string 
     ...section('Domande aperte:', questions),
   ].join('\n');
 }
+
+/**
+ * What is left of a section or a project (issue #88, idea 1): "2 si possono fare · 2 aspettano
+ * risposta · 1 bloccato", or "tutto fatto", from the counts read from the database.
+ */
+export function remainingLabel(counts: GroupCounts): string {
+  if (counts.total === 0) {
+    return 'nessun task';
+  }
+  const parts = (
+    [
+      ['ready', counts.ready],
+      ['needs_answer', counts.needsAnswer],
+      ['blocked', counts.blocked],
+      ['on_hold', counts.onHold],
+    ] as const
+  )
+    .filter(([, n]) => n > 0)
+    .map(([group, n]) => `${n} ${n === 1 ? SPOKEN[group][0] : SPOKEN[group][1]}`);
+  return parts.length === 0 ? 'tutto fatto' : parts.join(' · ');
+}
+
+/** "16 fatti", "1 si può fare": a group with its count, read aloud. */
+export function groupCountLabel(group: ProgressGroup, n: number): string {
+  return `${n} ${n === 1 ? SPOKEN[group][0] : SPOKEN[group][1]}`;
+}
