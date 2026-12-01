@@ -7,6 +7,7 @@ import {
   LucideKeyRound,
   LucideLock,
   LucideMessageCircleQuestionMark,
+  LucideSun,
 } from '@lucide/angular';
 
 import {
@@ -43,6 +44,7 @@ import { sourceShort } from '../shared/source-labels';
     LucideKeyRound,
     LucideLock,
     LucideMessageCircleQuestionMark,
+    LucideSun,
   ],
   templateUrl: './board-card.html',
   styleUrl: './board-card.css',

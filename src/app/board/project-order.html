@@ -1,0 +1,84 @@
+@if (focused(); as names) {
+  <p class="focus-tag">
+    <svg lucideSun class="focus-tag__icon" aria-hidden="true"></svg>
+    Focus di oggi: {{ names }}
+  </p>
+}
+<button #trigger type="button" class="open" (click)="open(trigger)">
+  <svg lucideListOrdered class="open__icon" aria-hidden="true"></svg>
+  Ordine progetti
+</button>
+
+<dialog #dialog class="panel" aria-labelledby="project-order-title" (close)="closed()">
+  <div class="panel__head">
+    <h2 class="panel__title" id="project-order-title">Ordine dei progetti</h2>
+    <button type="button" class="button" (click)="close()">Fine</button>
+  </div>
+  <p class="panel__hint">
+    Trascina o usa Su e Giù: i task dei primi progetti vengono prima, dopo quelli che hai ordinato a
+    mano. Il sole mette un progetto a fuoco per oggi: i suoi task vanno in cima fino a mezzanotte.
+  </p>
+  @if (error(); as message) {
+    <p class="panel__error" role="alert">{{ message }}</p>
+  }
+  <ol
+    class="list"
+    cdkDropList
+    [cdkDropListData]="projects()"
+    [cdkDropListDisabled]="busy()"
+    (cdkDropListDropped)="dropped($event)"
+  >
+    @for (project of projects(); track project.id; let i = $index, last = $last) {
+      <li
+        class="row"
+        [class.row--focus]="project.focusToday"
+        cdkDrag
+        [cdkDragData]="project"
+        cdkDragPreviewContainer="parent"
+      >
+        <span class="row__grip" cdkDragHandle aria-hidden="true">
+          <svg lucideGripVertical class="row__icon"></svg>
+        </span>
+        <span class="row__number">{{ project.position ?? '–' }}</span>
+        <span
+          class="row__color"
+          [style.background]="projectColor(project.id, project.color)"
+          aria-hidden="true"
+        ></span>
+        <span class="row__name">{{ project.name }}</span>
+        <span class="row__actions">
+          <button
+            type="button"
+            class="icon"
+            [class.icon--on]="project.focusToday"
+            [attr.aria-pressed]="project.focusToday"
+            [attr.aria-label]="'A fuoco oggi: ' + project.name"
+            [disabled]="busy()"
+            (click)="toggleFocus(project)"
+          >
+            <svg lucideSun class="row__icon" aria-hidden="true"></svg>
+          </button>
+          <button
+            type="button"
+            class="icon"
+            [attr.aria-label]="'Sposta su: ' + project.name"
+            [disabled]="busy() || i === 0"
+            (click)="move(i, -1)"
+          >
+            <svg lucideChevronUp class="row__icon" aria-hidden="true"></svg>
+          </button>
+          <button
+            type="button"
+            class="icon"
+            [attr.aria-label]="'Sposta giù: ' + project.name"
+            [disabled]="busy() || last"
+            (click)="move(i, 1)"
+          >
+            <svg lucideChevronDown class="row__icon" aria-hidden="true"></svg>
+          </button>
+        </span>
+      </li>
+    }
+  </ol>
+  <p class="panel__hint">«–»: un progetto mai ordinato, dopo gli altri.</p>
+</dialog>

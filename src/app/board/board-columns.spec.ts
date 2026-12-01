@@ -16,6 +16,7 @@ import { CLOCK } from '../shared/clock';
 import { BoardColumns } from './board-columns';
 import { buildColumns, doneSince, type BoardColumn } from './board.model';
 import { HistoryService } from './history.service';
+import { ProjectPriorityService } from '../data/project-priority.service';
 import { RequestsService, type RequestSummary } from '../data/requests.service';
 
 // 25 November 2026, 9:00 local time.
@@ -76,6 +77,7 @@ async function render(
         },
       },
       { provide: CLOCK, useValue: () => NOW },
+      { provide: ProjectPriorityService, useValue: { list: () => Promise.resolve([]) } },
     ],
   }).compileComponents();
   const fixture = TestBed.createComponent(BoardColumns);
@@ -1153,5 +1155,18 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     const dialog = element.querySelector('app-task-detail-dialog dialog')!;
     expect(dialog.hasAttribute('open')).toBe(true);
     expect(dialog.querySelector<HTMLInputElement>('input.field__input')!.value).toBe('B');
+  });
+});
+
+describe('BoardColumns, the order of the projects (issue #70)', () => {
+  afterEach(() => document.body.querySelectorAll('app-board-columns').forEach((e) => e.remove()));
+
+  it('offers "Ordine progetti" on the shared board only', async () => {
+    const shared = await render([boardTask({ id: 'a', title: 'A', priorityRank: 1 })]);
+    expect(shared.element.querySelector('.board-tools app-project-order')).not.toBeNull();
+
+    shared.fixture.componentRef.setInput('showProject', false);
+    await shared.fixture.whenStable();
+    expect(shared.element.querySelector('.board-tools app-project-order')).toBeNull();
   });
 });

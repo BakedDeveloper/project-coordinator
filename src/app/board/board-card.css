@@ -162,6 +162,19 @@
   font-size: 0.8125rem;
 }
 
+/* A project in focus today (issue #70): an amber border and a sun next to the project. */
+.card--focus {
+  border-color: var(--color-warning-border);
+  box-shadow: inset 0 0 0 1px var(--color-warning-border);
+}
+
+.card__focus {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--color-warning-text);
+}
+
 /* The number of the task within its request (issue #88), before the title. */
 .card__number {
   display: inline-block;

@@ -34,6 +34,7 @@ Punti da sapere per l'app:
 - `tasks.position` e `tasks.estimated_hours`: ordine e stima nel piano. Oggi li ha solo Nutrirea (50 task, 275 ore, 10 ore a settimana).
 - `tasks.description`: dettagli anche tecnici, mai dati sensibili.
 - `projects.status`: `active`, `paused`, `closed`; i progetti chiusi restano visibili (`closed_at`).
+- Priorità dei progetti (issue #70, migrazione `20261201234259_project_priority.sql`): `projects.priority_position` (ordine fisso, unico, null = senza ordine) e `projects.focus_on` (il giorno del focus, ora italiana con `today_rome()`). L'app li scrive solo con `set_project_order(uuid[])` e `set_project_focus(uuid, boolean)`. `v_tasks` espone `project_priority_position` e `project_focus_today`.
 - `projects.color` e `features.color`: colori `#rrggbb` (progetto scuro con testo bianco, feature chiara con testo scuro), impostati dalla migrazione `20261124104220_colors_and_priority_rank.sql`.
 - Badge dei progetti (migrazioni `20261125171545_project_badges.sql` e `20261126183310_logos_in_database.sql`): `projects.short_name` (nome breve, es. Fleet), `projects.logo` (logo vero del progetto), `projects.icon` (nome di un'icona Lucide, ripiego quando il logo manca; l'app mostra solo le icone del suo catalogo, `src/app/shared/project-icons.ts`). `clients` ha nome e `logo`; si collega a `projects.client` **per nome**, senza vincolo, così la skill può scrivere clienti nuovi. Il badge mostra il logo del cliente e quello del progetto, tutti e due.
 - Richieste e sezioni (issue #87, migrazioni `20261201190831_requests.sql` e `20261201191445_on_hold_progress_group.sql`): `requests` è una mail, una riunione o una chiamata di un progetto, con `source_text` (il testo parola per parola); non si cancella. `tasks.request_id` punta a una richiesta dello stesso progetto, `tasks.source_quote` è la frase esatta da cui nasce il task. La sezione è `tasks.feature_id`. Testi e frasi non vanno mai nei log.
@@ -41,7 +42,7 @@ Punti da sapere per l'app:
 
 Viste (con `security_invoker`, rispettano la RLS di chi legge):
 - `v_tasks`: ogni task con `project_name`, `project_scope`, `project_status`, `checkpoint_name`, `checkpoint_due_date`, `effective_due_date`, `waiting_on`, `is_waiting`, `has_question_to_ask`, `is_blocked`, `blocks_others`, `last_activity`.
-- `v_priorities`: i task aperti dei progetti attivi con `priority_level` e `priority_rank` (1, 2, 3… con la stessa regola; a pari merito vale l'ordine nel piano, poi l'id). L'app ordina per `priority_rank`. Livelli:
+- `v_priorities`: i task aperti dei progetti attivi con `priority_level` e `priority_rank`. L'ordine: focus di oggi, ordine a mano dei task (`manual_rank`), ordine fisso dei progetti, poi i livelli qui sotto (a pari merito vale l'ordine nel piano, poi l'id). L'app ordina per `priority_rank`. Livelli:
   1. bloccano qualcuno o la scadenza effettiva è entro 7 giorni;
   2. hanno una domanda ancora da fare;
   3. il resto, per impatto.

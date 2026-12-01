@@ -29,6 +29,7 @@ import { ColumnsMenu } from './columns-menu';
 import { GroupHeader } from './group-header';
 import { GroupingMenu } from './grouping-menu';
 import { HistoryButtons } from './history-buttons';
+import { ProjectOrder } from './project-order';
 import { HistoryService } from './history.service';
 import { RequestsService, type RequestSummary } from '../data/requests.service';
 import { PausedProjectEntry } from './paused-project';
@@ -118,6 +119,7 @@ type EmptyReason = 'today' | 'filters';
     LucideCheck,
     SelectToggle,
     HistoryButtons,
+    ProjectOrder,
   ],
   templateUrl: './board-columns.html',
   styleUrl: './board-columns.css',

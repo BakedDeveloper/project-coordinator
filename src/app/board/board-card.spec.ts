@@ -265,3 +265,22 @@ describe('BoardCard with a request (issue #88)', () => {
     expect(title.textContent).toBe('4/7 della richiesta:Export anche in Excel');
   });
 });
+
+describe('BoardCard of a project in focus (issue #70)', () => {
+  it('has a sun next to the project and an amber border on the shared board', async () => {
+    await TestBed.configureTestingModule({ imports: [BoardCard] }).compileComponents();
+    const fixture = TestBed.createComponent(BoardCard);
+    fixture.componentRef.setInput('task', boardTask({ title: 'Uno', projectFocus: true }));
+    fixture.componentRef.setInput('today', '2026-11-25');
+    await fixture.whenStable();
+    const card = (fixture.nativeElement as HTMLElement).querySelector('button.card')!;
+
+    expect(card.classList).toContain('card--focus');
+    expect(card.querySelector('.card__focus')).not.toBeNull();
+    expect(card.textContent).toContain('A fuoco oggi.');
+
+    fixture.componentRef.setInput('showProject', false);
+    await fixture.whenStable();
+    expect(card.classList).not.toContain('card--focus');
+  });
+});

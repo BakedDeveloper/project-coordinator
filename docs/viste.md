@@ -92,6 +92,13 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - Un task cambiato dopo l'operazione (per esempio da un account di progetto) resta com'è: l'app confronta il suo `updated_at` con quello lasciato dall'operazione. L'avviso lo nomina e resta finché non si chiude.
 - Eliminare per sempre dal Cestino non si annulla, e la conferma lo dice.
 
+### Ordine dei progetti e focus di oggi
+
+- Scelto il 01/12/2026 dalla bozza B (issue #70, canvas pagina «Priorità progetti»). Sulla board condivisa, accanto a «Seleziona», il bottone **«Ordine progetti»** apre un pannello con i progetti attivi: si ordinano trascinandoli o con Su e Giù (bottoni veri, per la tastiera). Ogni cambio si salva subito con `set_project_order` e la board si ricarica. Un progetto mai ordinato mostra «–» e viene dopo gli altri.
+- Il sole mette un progetto **a fuoco per oggi** (`set_project_focus`): i suoi task vanno in cima finché a Roma non è mezzanotte. Accanto al bottone si legge «Focus di oggi: …»; le card di quel progetto hanno il sole accanto al nome e il bordo ambra.
+- L'ordine delle priorità (`v_priorities`): focus di oggi, poi l'ordine a mano dei task, poi l'ordine fisso dei progetti, poi la regola automatica.
+- Al telefono il pannello si apre dal basso. Gli account dei progetti non toccano né l'ordine né il focus (riga `project_priority` di `agent_instructions`).
+
 ### Sospendere un progetto
 
 - Il bottone **"Sospendi progetto"** nella pagina del progetto mette `projects.status = 'paused'` (issue #46); **"Riprendi progetto"** lo rimette `active`. Gli stati dei task non cambiano: alla ripresa ogni task torna dov'era.

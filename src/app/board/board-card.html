@@ -8,6 +8,7 @@
   [class.card--selecting]="selecting()"
   [class.card--selected]="selecting() && selected()"
   [class.card--returned]="returned()"
+  [class.card--focus]="showProject() && task().projectFocus"
   [attr.aria-pressed]="selecting() ? selected() : null"
   [style.--project-color]="color()"
   (click)="activate($event, card)"
@@ -32,6 +33,10 @@
         [color]="color()"
         [plain]="true"
       />
+      @if (task().projectFocus) {
+        <svg lucideSun class="card__focus" aria-hidden="true"></svg
+        ><span class="visually-hidden"> A fuoco oggi.</span>
+      }
       @if (rank(); as r) {
         <span class="card__rank">#{{ r }}<span class="visually-hidden"> in priorità.</span></span>
       }
