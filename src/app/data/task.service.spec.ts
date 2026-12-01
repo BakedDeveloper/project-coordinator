@@ -12,7 +12,7 @@ interface Result {
 function setup(result: Result | Promise<never>) {
   const calls: [string, ...unknown[]][] = [];
   const builder: Record<string, unknown> = {};
-  for (const method of ['update', 'insert', 'delete', 'eq', 'neq', 'select', 'single']) {
+  for (const method of ['update', 'insert', 'delete', 'eq', 'neq', 'in', 'select', 'single']) {
     builder[method] = (...args: unknown[]) => {
       calls.push([method, ...args]);
       return builder;
@@ -178,6 +178,46 @@ describe('TaskService', () => {
       const { service } = setup({ data: [], error: null });
       await expect(service.setManualRanks(['a'])).rejects.toBeInstanceOf(TaskUpdateError);
       await expect(service.clearManualRank('a')).rejects.toBeInstanceOf(TaskUpdateError);
+    });
+  });
+  describe('undo and redo (issue #85)', () => {
+    it('reads the last change of each task', async () => {
+      const { service, calls } = setup({
+        data: [{ id: 'a', updated_at: 'v1' }],
+        error: null,
+      });
+
+      const versions = await service.versions(['a', 'gone']);
+
+      expect(calls).toContainEqual(['select', 'id, updated_at']);
+      expect(calls).toContainEqual(['in', 'id', ['a', 'gone']]);
+      expect([...versions]).toEqual([['a', 'v1']]);
+    });
+
+    it('writes a status only if the task did not change, never of a GitHub task', async () => {
+      const { service, calls } = setup({ data: [{ id: 'a' }], error: null });
+
+      await expect(service.patchIfUnchanged('a', { status: 'todo' }, 'v1')).resolves.toBe(true);
+
+      expect(calls).toContainEqual(['update', { status: 'todo' }]);
+      expect(calls).toContainEqual(['neq', 'origin', 'github']);
+      expect(calls).toContainEqual(['eq', 'id', 'a']);
+      expect(calls).toContainEqual(['eq', 'updated_at', 'v1']);
+    });
+
+    it('writes a manual rank, and says false when the task changed in the meantime', async () => {
+      const { service, calls } = setup({ data: [], error: null });
+
+      await expect(service.patchIfUnchanged('a', { manualRank: null }, 'v1')).resolves.toBe(false);
+      expect(calls).toContainEqual(['update', { manual_rank: null }]);
+    });
+
+    it('fails without details', async () => {
+      const { service } = setup({ data: null, error: { message: 'secret detail' } });
+      await expect(service.versions(['a'])).rejects.toBeInstanceOf(TaskUpdateError);
+      await expect(service.patchIfUnchanged('a', { status: 'done' }, 'v1')).rejects.toBeInstanceOf(
+        TaskUpdateError,
+      );
     });
   });
 });

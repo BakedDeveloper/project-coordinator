@@ -7,6 +7,7 @@
   [class.card--clean]="clean()"
   [class.card--selecting]="selecting()"
   [class.card--selected]="selecting() && selected()"
+  [class.card--returned]="returned()"
   [attr.aria-pressed]="selecting() ? selected() : null"
   [style.--project-color]="color()"
   (click)="activate($event, card)"

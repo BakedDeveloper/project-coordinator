@@ -14,7 +14,8 @@ import { TrashHasHoursError, TrashService } from '../data/trash.service';
 import { TaskDetailService, type TaskDetail } from '../data/task-detail.service';
 import { CLOCK } from '../shared/clock';
 import { BoardColumns } from './board-columns';
-import { buildColumns, doneSince } from './board.model';
+import { buildColumns, doneSince, type BoardColumn } from './board.model';
+import { HistoryService } from './history.service';
 
 // 25 November 2026, 9:00 local time.
 const NOW = new Date(2026, 10, 25, 9, 0);
@@ -984,5 +985,93 @@ describe('BoardColumns, selecting several tasks (issue #82)', () => {
 
     expect(element.querySelector('app-confirm-dialog dialog')!.hasAttribute('open')).toBe(false);
     expect(bar(element)!.textContent).toContain('Nessuno può andare nel cestino. 1 task di GitHub');
+  });
+});
+
+describe('BoardColumns, undo and redo (issue #85)', () => {
+  afterEach(() => document.body.querySelectorAll('app-board-columns').forEach((e) => e.remove()));
+
+  const TASKS = () => [
+    boardTask({ id: 'a', title: 'A', priorityRank: 1 }),
+    boardTask({ id: 'b', title: 'B', priorityRank: 2, manualRank: 1 }),
+  ];
+
+  /** The protected parts of the board these tests drive. */
+  interface Board {
+    move(task: BoardTask, to: 'in_progress'): Promise<void>;
+    reorder(column: BoardColumn, from: number, to: number): Promise<void>;
+    trash(task: BoardTask): Promise<void>;
+  }
+
+  it('shows the arrows next to "Seleziona"', async () => {
+    const { element } = await render(TASKS());
+    const tools = element.querySelector('.board-tools')!;
+    expect(tools.querySelector('app-history-buttons')).not.toBeNull();
+    expect(tools.textContent).toContain('Annulla');
+    expect(tools.textContent).toContain('Ripeti');
+  });
+
+  it('keeps a move, an order by hand and the trash for undo', async () => {
+    const { fixture } = await render(TASKS());
+    const record = vi.spyOn(TestBed.inject(HistoryService), 'record').mockResolvedValue();
+    const board = fixture.componentInstance as unknown as Board;
+
+    await board.move(TASKS()[0], 'in_progress');
+    expect(record).toHaveBeenLastCalledWith({
+      kind: 'status',
+      items: [{ id: 'a', title: 'A', before: 'todo', after: 'in_progress' }],
+    });
+
+    await board.reorder({ key: 'todo', label: 'Da fare', tasks: TASKS() } as BoardColumn, 1, 0);
+    // B already had rank 1: only A changes, from the automatic order to 2.
+    expect(record).toHaveBeenLastCalledWith({
+      kind: 'order',
+      column: 'Da fare',
+      items: [{ id: 'a', title: 'A', before: null, after: 2 }],
+    });
+
+    await board.trash(TASKS()[1]);
+    expect(record).toHaveBeenLastCalledWith({
+      kind: 'trash',
+      items: [{ id: 'b', title: 'B', before: null, after: null }],
+    });
+  });
+
+  it('keeps a move of several tasks as one step, without the ones that failed', async () => {
+    // A goes, B fails.
+    const setStatus = vi.fn(() => Promise.resolve());
+    setStatus.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('offline'));
+    const { fixture } = await render(TASKS(), setStatus);
+    const record = vi.spyOn(TestBed.inject(HistoryService), 'record').mockResolvedValue();
+    const board = fixture.componentInstance as unknown as {
+      moveMany(tasks: BoardTask[], to: 'done'): Promise<void>;
+    };
+
+    await board.moveMany(TASKS(), 'done');
+
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith({
+      kind: 'status',
+      items: [{ id: 'a', title: 'A', before: 'todo', after: 'done' }],
+    });
+  });
+
+  it('keeps nothing when the write fails', async () => {
+    const setStatus = vi.fn(() => Promise.reject(new Error('offline')));
+    const { fixture } = await render(TASKS(), setStatus);
+    const record = vi.spyOn(TestBed.inject(HistoryService), 'record').mockResolvedValue();
+
+    await (fixture.componentInstance as unknown as Board).move(TASKS()[0], 'in_progress');
+
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('loads again after an undo or a redo', async () => {
+    const { fixture, moved } = await render(TASKS());
+
+    TestBed.inject(HistoryService).revision.update((r) => r + 1);
+    await fixture.whenStable();
+
+    expect(moved).toHaveBeenCalledTimes(1);
   });
 });

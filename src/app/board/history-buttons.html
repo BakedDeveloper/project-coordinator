@@ -1,0 +1,53 @@
+<div class="arrows" role="group" aria-label="Cronologia">
+  <span class="slot">
+    <button
+      type="button"
+      class="arrow"
+      [disabled]="history.undoLabel() === null || history.busy()"
+      aria-describedby="history-undo-tip"
+      aria-keyshortcuts="Control+Z Meta+Z"
+      (click)="act('undo')"
+    >
+      <svg lucideUndo2 class="arrow__icon" aria-hidden="true"></svg>
+      <span class="visually-hidden">Annulla</span>
+    </button>
+    <span class="tip" id="history-undo-tip" role="tooltip"
+      >{{ undoTip() }}&ngsp;<kbd class="tip__key">{{ keys.undo }}</kbd></span
+    >
+  </span>
+  <span class="slot">
+    <button
+      type="button"
+      class="arrow"
+      [disabled]="history.redoLabel() === null || history.busy()"
+      aria-describedby="history-redo-tip"
+      aria-keyshortcuts="Control+Shift+Z Control+Y Meta+Shift+Z"
+      (click)="act('redo')"
+    >
+      <svg lucideRedo2 class="arrow__icon" aria-hidden="true"></svg>
+      <span class="visually-hidden">Ripeti</span>
+    </button>
+    <span class="tip" id="history-redo-tip" role="tooltip"
+      >{{ redoTip() }}&ngsp;<kbd class="tip__key">{{ keys.redo }}</kbd></span
+    >
+  </span>
+</div>
+
+<div class="notice-region" role="status" [class.notice-region--raised]="raised()">
+  @if (history.notice(); as notice) {
+    <div class="notice">
+      <p class="notice__text">{{ notice.text }}</p>
+      @if (notice.changed) {
+        <p class="notice__changed">{{ notice.changed }}</p>
+      }
+      <div class="notice__actions">
+        @if (notice.action === 'redo') {
+          <button type="button" class="notice__button" (click)="act('redo')">Ripeti</button>
+        } @else if (notice.action === 'undo') {
+          <button type="button" class="notice__button" (click)="act('undo')">Annulla</button>
+        }
+        <button type="button" class="notice__button" (click)="history.dismiss()">Chiudi</button>
+      </div>
+    </div>
+  }
+</div>
