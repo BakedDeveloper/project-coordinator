@@ -1,0 +1,113 @@
+<div class="head">
+  <h1 class="head__title">Task</h1>
+  <span class="switch" role="group" aria-label="Dividi per">
+    <span class="switch__label" aria-hidden="true">Dividi per</span>
+    <button
+      type="button"
+      [attr.aria-pressed]="mode() === 'sezioni'"
+      (click)="go({ dividi: 'sezioni' })"
+    >
+      Sezioni
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="mode() === 'richieste'"
+      (click)="go({ dividi: 'richieste' })"
+    >
+      Richieste
+    </button>
+  </span>
+  <button
+    type="button"
+    class="button closed"
+    [attr.aria-pressed]="withClosed()"
+    (click)="go({ chiusi: !withClosed() })"
+  >
+    <span class="box" aria-hidden="true"></span>Anche fatti e annullati
+  </button>
+</div>
+<app-task-filters
+  class="filters-slot"
+  [projects]="filterProjects()"
+  [people]="people()"
+  [matchCount]="matchCount()"
+/>
+
+@switch (state()) {
+  @case ('loading') {
+    <p class="message" role="status">Carico i task…</p>
+  }
+  @case ('error') {
+    <div class="message message--error" role="alert">
+      <p>Non riesco a caricare i task.</p>
+      <button type="button" class="button" (click)="load()">Riprova</button>
+    </div>
+  }
+  @default {
+    @if (nodes().length === 0) {
+      <p class="message">Nessun task con questi filtri.</p>
+    } @else {
+      <div class="layout">
+        <app-tasks-tree
+          class="panel"
+          [nodes]="nodes()"
+          [mode]="mode()"
+          [selected]="selected()"
+          (choose)="go({ ramo: $event })"
+        />
+        @if (shown(); as s) {
+          <section class="list" aria-labelledby="tasks-list-title">
+            <h2 class="list__head" id="tasks-list-title" aria-live="polite">
+              <span
+                class="badge"
+                [style.background]="projectColor(s.node.project.id, s.node.project.color)"
+                >{{ s.node.project.shortName }}</span><span class="visually-hidden">: </span>
+              <span class="list__title">{{ s.group ? s.group.name : s.node.project.name }}</span>
+              <span class="count"><span class="visually-hidden">, </span>{{ s.count }} task</span>
+            </h2>
+            @if (s.group?.detail; as detail) {
+              <p class="detail">{{ detail }}</p>
+            }
+            @for (group of s.groups; track trackGroup(group)) {
+              @if (!s.group) {
+                <h3 class="group">
+                  @if (mode() === 'sezioni') {
+                    <i class="dot" [style.background]="group.color" aria-hidden="true"></i>
+                  }
+                  <span [textContent]="group.name"></span>
+                  <span class="count"
+                    ><span class="visually-hidden">, </span>{{ group.tasks.length }} task</span
+                  >
+                </h3>
+              }
+              <ul class="tasks">
+                @for (task of group.tasks; track task.id) {
+                  @let d = due(task);
+                  <li class="task">
+                    <button type="button" class="task__title" (click)="open(task, $event)">
+                      @if (mode() === 'richieste' && task.requestPosition !== null) {
+                        <span class="number" [textContent]="task.requestPosition + '. '"></span>
+                      }
+                      <span [textContent]="task.title"></span>
+                    </button>
+                    <span class="task__meta">
+                      <span class="pill" [class]="'pill pill--' + task.status">{{
+                        statusLabels[task.status]
+                      }}</span>
+                      @if (sourceShort(task.source); as source) {
+                        <span>{{ source }}</span>
+                      }
+                      @if (d) {
+                        <span class="due" [class.late]="d.late">{{ d.text }}</span>
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+      </div>
+    }
+  }
+}

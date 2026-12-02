@@ -1,0 +1,163 @@
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+
+import { formatShortDate, projectColor, toIsoDate } from '../all-projects/all-projects.model';
+import {
+  TasksTreeService,
+  type TasksTree as TreeData,
+  type TreeTask,
+} from '../data/tasks-tree.service';
+import { matchesFilters, sourcePeople } from '../filters/filter.model';
+import { FiltersStore } from '../filters/filters.store';
+import { TaskFiltersBar, type FilterProject } from '../filters/task-filters';
+import { CLOCK } from '../shared/clock';
+import { sourceShort } from '../shared/source-labels';
+import { STATUS_LABELS } from '../task-detail/task-detail.model';
+import { TaskDetailNav, afterDetailChanges } from '../task-detail/task-detail-nav';
+import { TasksTree } from './tasks-tree';
+import { buildTree, projectOf, type TreeGroup, type TreeMode } from './tasks-tree.model';
+
+type LoadState = 'loading' | 'ready' | 'error';
+
+/**
+ * The Tasks section (issue #72, sketch B): on the left the projects with their sections or
+ * their requests (Simone's choice of 02/12/2026: both), on the right the tasks of the chosen
+ * branch with status, source and due date. The shared filters apply (issue #69). Open tasks
+ * only, unless "Anche fatti e annullati" is on. Division, branch and closed tasks are in the
+ * address: `?dividi=richieste&ramo=<project>/<request>&chiusi=1`.
+ */
+@Component({
+  selector: 'app-tasks-page',
+  imports: [TaskFiltersBar, TasksTree],
+  templateUrl: './tasks.page.html',
+  styleUrl: './tasks.page.css',
+})
+export class TasksPage {
+  private readonly service = inject(TasksTreeService);
+  private readonly clock = inject(CLOCK);
+  private readonly router = inject(Router);
+  private readonly filtersStore = inject(FiltersStore);
+  private readonly detail = inject(TaskDetailNav);
+  private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, {
+    requireSync: true,
+  });
+
+  protected readonly mode = computed<TreeMode>(() =>
+    this.params().get('dividi') === 'richieste' ? 'richieste' : 'sezioni',
+  );
+  protected readonly withClosed = computed(() => this.params().get('chiusi') === '1');
+
+  protected readonly state = signal<LoadState>('loading');
+  private readonly data = signal<TreeData>({ projects: [], sections: [], requests: [], tasks: [] });
+  protected readonly today = signal(toIsoDate(this.clock()));
+  private readonly now = signal(this.clock());
+
+  private readonly filtered = computed(() => {
+    const filters = this.filtersStore.filters();
+    const now = this.now();
+    return this.data().tasks.filter((t) => matchesFilters(t, filters, now));
+  });
+  protected readonly nodes = computed(() => buildTree(this.data(), this.filtered(), this.mode()));
+  protected readonly matchCount = computed(() => this.filtered().length);
+
+  /** The branch in the address if it still shows, else its project, else the first project. */
+  protected readonly selected = computed(() => {
+    const nodes = this.nodes();
+    const wanted = this.params().get('ramo') ?? '';
+    const project = nodes.find((n) => n.project.id === projectOf(wanted));
+    if (project) {
+      return project.project.id === wanted || project.groups.some((g) => g.key === wanted)
+        ? wanted
+        : project.project.id;
+    }
+    return nodes[0]?.project.id ?? '';
+  });
+
+  /** The right side: the chosen project with its groups, or the one chosen group. */
+  protected readonly shown = computed(() => {
+    const key = this.selected();
+    const node = this.nodes().find((n) => n.project.id === projectOf(key));
+    if (!node) {
+      return null;
+    }
+    const group = node.groups.find((g) => g.key === key) ?? null;
+    return {
+      node,
+      group,
+      groups: group ? [group] : node.groups,
+      count: group ? group.tasks.length : node.count,
+    };
+  });
+
+  protected readonly filterProjects = computed<FilterProject[]>(() =>
+    [...this.data().projects]
+      .map((p) => ({ id: p.id, name: p.name, color: p.color, scope: p.scope }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'it')),
+  );
+  protected readonly people = computed(() => sourcePeople(this.data().tasks));
+
+  protected readonly projectColor = projectColor;
+  protected readonly statusLabels = STATUS_LABELS;
+  protected readonly sourceShort = sourceShort;
+
+  constructor() {
+    void this.filtersStore.load();
+    effect(() => {
+      const withClosed = this.withClosed();
+      untracked(() => void this.load(withClosed));
+    });
+    afterDetailChanges(() => void this.load(this.withClosed(), true));
+  }
+
+  protected async load(withClosed = this.withClosed(), quiet = false): Promise<void> {
+    if (!quiet) {
+      this.state.set('loading');
+    }
+    try {
+      const data = await this.service.load(withClosed);
+      const now = this.clock();
+      this.data.set(data);
+      this.now.set(now);
+      this.today.set(toIsoDate(now));
+      this.state.set('ready');
+    } catch {
+      // No details: they could contain project data (CLAUDE.md, Sicurezza).
+      if (!quiet) {
+        this.state.set('error');
+      }
+    }
+  }
+
+  protected go(params: { dividi?: TreeMode; ramo?: string; chiusi?: boolean }): void {
+    const chiusi = params.chiusi ?? this.withClosed();
+    void this.router.navigate([], {
+      queryParams: {
+        dividi: params.dividi ?? this.mode(),
+        ramo: params.ramo ?? this.selected(),
+        chiusi: chiusi ? '1' : null,
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  protected open(task: TreeTask, event: Event): void {
+    this.detail.open(task.id, event.currentTarget as HTMLElement);
+  }
+
+  /** "Scaduto il 26 nov" for an open task past its date, "Scade il 2 dic" otherwise. */
+  protected due(task: TreeTask): { text: string; late: boolean } | null {
+    const date = task.effectiveDueDate;
+    if (date === null) {
+      return null;
+    }
+    const open = task.status !== 'done' && task.status !== 'cancelled';
+    const late = open && date < this.today();
+    return { text: `${late ? 'Scaduto il' : 'Scade il'} ${formatShortDate(date)}`, late };
+  }
+
+  protected trackGroup(group: TreeGroup): string {
+    return group.key;
+  }
+}

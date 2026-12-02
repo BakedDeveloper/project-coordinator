@@ -1,0 +1,58 @@
+<ul
+  class="tree"
+  role="tree"
+  [attr.aria-label]="mode() === 'sezioni' ? 'Progetti e sezioni' : 'Progetti e richieste'"
+>
+  @for (node of nodes(); track node.project.id) {
+    @let open = expanded().has(node.project.id);
+    <li
+      role="treeitem"
+      aria-level="1"
+      [attr.data-key]="node.project.id"
+      [attr.aria-expanded]="open"
+      [attr.aria-selected]="selected() === node.project.id"
+      [attr.tabindex]="tabStop() === node.project.id ? 0 : -1"
+      (click)="pick(node.project.id, $event)"
+      (keydown)="keydown($event)"
+    >
+      <span class="row row--project">
+        <span class="chevron" [class.chevron--open]="open" aria-hidden="true">
+          <svg lucideChevronRight [size]="14" aria-hidden="true"></svg>
+        </span>
+        <span
+          class="badge"
+          aria-hidden="true"
+          [style.background]="projectColor(node.project.id, node.project.color)"
+          >{{ node.project.shortName }}</span
+        >
+        <span class="name">{{ node.project.name }}</span>
+        <span class="count"><span class="visually-hidden">, </span>{{ node.count }} task</span>
+      </span>
+      @if (open) {
+        <ul role="group">
+          @for (group of node.groups; track group.key) {
+            <li
+              role="treeitem"
+              aria-level="2"
+              [attr.data-key]="group.key"
+              [attr.aria-selected]="selected() === group.key"
+              [attr.tabindex]="tabStop() === group.key ? 0 : -1"
+              (click)="pick(group.key, $event)"
+              (keydown)="keydown($event)"
+            >
+              <span class="row row--group" [class.row--none]="group.id === null">
+                @if (mode() === 'sezioni') {
+                  <i class="dot" [style.background]="group.color" aria-hidden="true"></i>
+                }
+                <span class="name">{{ group.name }}</span>
+                <span class="count"
+                  ><span class="visually-hidden">, </span>{{ group.tasks.length }} task</span
+                >
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </li>
+  }
+</ul>
