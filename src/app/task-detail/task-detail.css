@@ -71,8 +71,9 @@
 
 .title {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.125rem;
+  gap: 0.25rem 0.125rem;
   margin: 0;
   font-size: 1.375rem;
   line-height: 1.3;
@@ -133,6 +134,8 @@
 }
 
 .editable--title {
+  /* Beside the reference when there is room, under it on a phone. */
+  flex: 1 1 18rem;
   font-weight: 700;
 }
 
