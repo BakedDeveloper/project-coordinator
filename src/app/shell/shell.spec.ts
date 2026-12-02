@@ -66,6 +66,7 @@ describe('Shell', () => {
     ).toEqual([
       ['Board', '/'],
       ['Priorità', '/priorita'],
+      ['Calendario', '/calendario'],
       ['Cestino', '/cestino'],
       ['Personalizza', '/personalizzazione'],
     ]);

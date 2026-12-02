@@ -248,6 +248,19 @@ Prende il posto della Cronologia nei progetti con un piano (`projects.weekly_hou
 - **Vista compatta** (pulsante "Altezza dei task: Proporzionale alle ore | Compatta"): tutte le righe uguali, stesso ordine. I binari mostrano data di inizio nel piano e ore di ogni task; checkpoint, ore fatte e oggi si posizionano dentro la riga giusta. Va detto chiaramente che l'altezza non è più la durata.
 - Pulsanti "Vai a oggi" e "Vai al prossimo checkpoint".
 
+## Calendario
+
+- Issue #71, bozze nel canvas, pagina «Calendario». Voce **Calendario** nel menu, `/calendario`.
+- Mostra solo ciò che è aperto (scelta del 02/12/2026):
+  - la scadenza effettiva dei task aperti (Da fare, In corso, Sospeso) dei progetti attivi;
+  - i checkpoint non completati, con la bandierina;
+  - le attese con una domanda ancora da fare, nel giorno entro cui chiederla, con la clessidra («Chiedere a Alfredo: …»).
+- Ogni voce comincia con il nome breve del progetto nel suo colore. Ciò che è scaduto è rosso e in alto c'è «N in ritardo». Il bottone **«Progetti (N)»** apre l'elenco dei progetti con scadenze nel periodo e quante ne hanno.
+- **Mese**: una tabella da lunedì, oggi evidenziato, i giorni fuori mese sbiaditi, al massimo tre voci per giorno e «+N altri», che apre la settimana di quel giorno. **Settimana**: sette colonne con i titoli interi.
+- Frecce e «Oggi» cambiano periodo; da tastiera ← → e T. Vista e giorno stanno nell'indirizzo (`?vista=settimana&giorno=2026-12-02`).
+- Un clic su un task o su una domanda apre il dettaglio del task (`?task=`, issue #106); i checkpoint sono solo testo. Dopo una modifica fatta nel dettaglio il calendario si ricarica.
+- Al telefono un elenco per giorno: prima «In ritardo», poi «Oggi» e i giorni successivi del periodo che hanno qualcosa.
+
 ## Oggi
 
 Per decidere cosa fare oggi in tutti i progetti e in che ordine. Prende il posto dell'elenco per priorità (ex vista F), che diventa la sua prima colonna.

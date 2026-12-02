@@ -1,0 +1,260 @@
+:host {
+  display: block;
+}
+
+.head,
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.head__title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.head__period {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.nav,
+.switch {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.switch {
+  margin-left: auto;
+  padding: 0.1875rem;
+  border-radius: 0.5rem;
+  background: var(--color-surface-muted);
+}
+
+.switch button {
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.switch [aria-pressed='true'] {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.legend {
+  margin: 0.75rem 0;
+  font-size: 0.8125rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button--icon {
+  justify-content: center;
+  width: 2.5rem;
+  padding: 0;
+}
+
+.button--small {
+  min-height: 2rem;
+  font-size: 0.8125rem;
+}
+
+.icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.projects {
+  position: relative;
+}
+
+.projects__list {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  z-index: 5;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 14rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+  box-shadow: 0 0.75rem 2rem var(--color-shadow);
+  list-style: none;
+}
+
+.projects__item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.tag {
+  padding: 0 0.3125rem;
+  border-radius: 0.1875rem;
+  color: var(--color-on-project);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.muted {
+  color: var(--color-text-secondary);
+}
+
+.late-count {
+  margin-left: auto;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: var(--color-error-surface);
+  color: var(--color-status-blocked);
+  font-weight: 700;
+}
+
+.message {
+  color: var(--color-text-secondary);
+}
+
+.message--error {
+  color: var(--color-status-blocked);
+}
+
+.month {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: var(--color-surface);
+}
+
+.month th {
+  padding: 0.375rem 0.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  text-align: left;
+}
+
+.day {
+  height: 7rem;
+  padding: 0.25rem;
+  border: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.day > * + * {
+  margin-top: 0.1875rem;
+}
+
+.day__number {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.day--today {
+  background: var(--color-nav-active);
+}
+
+.day--today .day__number,
+.list__label--today {
+  color: var(--color-nav-active-text);
+}
+
+.day--outside {
+  opacity: 0.5;
+}
+
+.more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.week__day {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-height: 20rem;
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+}
+
+.week__label,
+.list__label {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.list__label--late {
+  color: var(--color-status-blocked);
+}
+
+.narrow {
+  display: none;
+}
+
+.list__day {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-bottom: 1rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Phone: a list by day instead of the grid. */
+@media (max-width: 48rem) {
+  .wide {
+    display: none;
+  }
+
+  .narrow {
+    display: block;
+  }
+
+  .switch {
+    display: none;
+  }
+}

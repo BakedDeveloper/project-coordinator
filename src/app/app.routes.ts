@@ -28,6 +28,12 @@ export const routes: Routes = [
           import('./all-projects/all-projects.page').then((m) => m.AllProjectsPage),
       },
       {
+        // Every due date (issue #71).
+        path: 'calendario',
+        title: 'Calendario · Coordinatore',
+        loadComponent: () => import('./calendar/calendar.page').then((m) => m.CalendarPage),
+      },
+      {
         path: 'cestino',
         title: 'Cestino · Coordinatore',
         loadComponent: () => import('./trash/trash.page').then((m) => m.TrashPage),
