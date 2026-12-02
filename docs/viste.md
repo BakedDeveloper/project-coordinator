@@ -251,7 +251,7 @@ Prende il posto della Cronologia nei progetti con un piano (`projects.weekly_hou
 ## Task
 
 - Issue #72, bozza **B** del 02/12/2026 (canvas, pagina «Task ad albero»). Voce **Task** nel menu, `/task`.
-- **A sinistra un albero** (`role="tree"`): i progetti attivi nell'ordine dei progetti (#70), con quanti task hanno, e sotto ciascuno i suoi rami. In fondo a ogni progetto «Senza sezione» o «Senza richiesta». Progetti e rami senza task non compaiono.
+- **A sinistra un albero** (`role="tree"`): i progetti attivi nell'ordine dei progetti (#70), con quanti task hanno, e sotto ciascuno i suoi rami. In fondo a ogni progetto «Senza sezione» o «Senza richiesta». Progetti e rami senza task non compaiono. I titoli vanno a capo, non si tagliano.
 - **«Dividi per: Sezioni | Richieste»** (scelta di Simone del 02/12/2026): i rami sono le sezioni (`features`, nella loro posizione, col loro colore) oppure le richieste (`requests`, la più recente prima).
 - **A destra i task del ramo scelto**: titolo, stato, fonte, scadenza («Scaduto il 26 nov» in rosso se è aperto e passato). Scegliendo un progetto, tutti i suoi task divisi per ramo. Per una richiesta, sotto il titolo chi l'ha chiesta, come e quando, e i task col loro numero nella richiesta, in quell'ordine.
 - Tastiera: ↑ ↓ cambiano riga, → apre il progetto o entra nei rami, ← risale o chiude, Home e Fine, Invio sceglie il ramo. Un clic sulla freccia apre o chiude il progetto senza sceglierlo.
