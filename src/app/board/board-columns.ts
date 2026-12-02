@@ -32,6 +32,7 @@ import { GroupingMenu } from './grouping-menu';
 import { HistoryButtons } from './history-buttons';
 import { ProjectOrder } from './project-order';
 import { HistoryService } from './history.service';
+import { ProjectUpdatesService, type ProjectUpdate } from '../data/project-updates.service';
 import { RequestsService, type RequestSummary } from '../data/requests.service';
 import { PausedProjectEntry } from './paused-project';
 import { SelectToggle } from './select-toggle';
@@ -138,6 +139,7 @@ export class BoardColumns {
   protected readonly history = inject(HistoryService);
   private readonly detail = inject(TaskDetailNav);
   private readonly requestsService = inject(RequestsService);
+  private readonly updatesService = inject(ProjectUpdatesService);
 
   readonly columns = input.required<BoardColumn[]>();
   /** Today as an ISO date, to tell due from overdue. */
@@ -182,6 +184,8 @@ export class BoardColumns {
 
   /** The requests of the tasks on the board, with their counts (issue #88), by id. */
   private readonly requestSummaries = signal<ReadonlyMap<string, RequestSummary>>(new Map());
+  /** The last update of each project by the Claude accounts, for the project headings (#115). */
+  private readonly lastUpdates = signal<ReadonlyMap<string, ProjectUpdate>>(new Map());
   /** Tasks being written, shown already moved. Reset when the page gives new columns. */
   /** Columns put in order by hand, shown in that order while it is written. */
   private readonly ordered = linkedSignal<BoardColumn[], ReadonlyMap<ColumnKey, string[]>>({
@@ -370,6 +374,15 @@ export class BoardColumns {
         (summaries) => this.requestSummaries.set(summaries),
         // Without the requests the cards show the task's own source.
         () => this.requestSummaries.set(new Map()),
+      );
+    });
+    // The last update of each project, read again with every load of the board (issue #115).
+    effect(() => {
+      this.columns();
+      void this.updatesService.latest().then(
+        (latest) => this.lastUpdates.set(latest),
+        // Without them the headings just do not say when the project was updated.
+        () => this.lastUpdates.set(new Map()),
       );
     });
     // The detail popup offers Su and Giù of this board, and the board loads again after a change
@@ -878,6 +891,10 @@ export class BoardColumns {
     } finally {
       this.trashing.set(false);
     }
+  }
+
+  protected updateOf(projectId: string): ProjectUpdate | null {
+    return this.lastUpdates().get(projectId) ?? null;
   }
 
   protected requestById(id: string): RequestSummary | null {

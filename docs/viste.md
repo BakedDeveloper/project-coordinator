@@ -162,6 +162,12 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - **In Personalizzazione si sceglie lo stile**, con l'anteprima dei sei stati: icona e parola (predefinito), pillola tenue, pallino, anello di avanzamento, badge pieno, percorso a tappe, cartellino, tessera. Salvato su questo dispositivo.
 - Dove: titoli delle colonne e linguette del telefono, menu Colonne, Sposta in…, bottoni Inizia e Fatto (solo l'icona), Stato nel dettaglio, cronologia («l'ha spostato da ○ Da fare a ◐ In corso»), pagina Task.
 
+### Aggiornamenti dei progetti
+
+- Issue #115, bozza **B** del 02/12/2026 (tela, pagina «Aggiornamenti dei progetti»). Un **aggiornamento** è l'insieme delle modifiche di un account di Claude (lavoro o personale) a un progetto senza pause di più di 30 minuti. Lo calcola il database (`v_project_updates` su `v_project_activity`, dal registro `activity_log`). Le modifiche fatte da Simone nell'app non contano.
+- **Sulla board**, nell'intestazione di ogni progetto (con il raggruppamento per progetto) c'è la pillola «↻ 2 ore fa», evidenziata se l'aggiornamento è delle ultime 24 ore. Nella pagina del progetto, accanto al titolo, «↻ Aggiornato 2 ore fa da Claude lavoro».
+- Un clic apre il popup **«Aggiornamenti del progetto»** (`?aggiornamenti=<progetto>`): a sinistra gli ultimi aggiornamenti (quando, chi, quante modifiche); a destra cosa ha fatto quello scelto. Prima le richieste nuove con il riferimento `[💬15]`, poi una riga per task con `[💬13 | 9/10]`: «Nuovo», oppure il cambio di stato con le etichette degli stati e i campi cambiati, le attese e i blocchi. In fondo il resto del progetto (sezioni, checkpoint, persone). I titoli aprono il dettaglio del task o il popup della richiesta.
+
 ### Icona del progetto
 
 - Ogni progetto ha un'**icona disegnata** presa da una libreria (proposta: Lucide, da confermare nella sua issue). Nel database se ne salva il nome (`projects.icon`).

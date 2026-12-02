@@ -2,6 +2,7 @@ import type { Provider } from '@angular/core';
 
 import { BadgeService } from '../app/data/badge.service';
 import { PreferencesService } from '../app/data/preferences.service';
+import { ProjectUpdatesService } from '../app/data/project-updates.service';
 import { TaskDetailService } from '../app/data/task-detail.service';
 import { TaskService } from '../app/data/task.service';
 
@@ -16,6 +17,15 @@ import { TaskService } from '../app/data/task.service';
 const providers: Provider[] = [
   { provide: BadgeService, useValue: { badges: () => Promise.resolve(new Map()) } },
   { provide: TaskService, useValue: { setStatus: () => Promise.resolve() } },
+  // The last update of each project on the board headings (issue #115).
+  {
+    provide: ProjectUpdatesService,
+    useValue: {
+      latest: () => Promise.resolve(new Map()),
+      list: () => Promise.resolve([]),
+      detail: () => Promise.resolve({ rows: [], refs: { tasks: new Map(), requests: new Map() } }),
+    },
+  },
   {
     provide: TaskDetailService,
     useValue: { load: () => Promise.resolve(null), sourcePeople: () => Promise.resolve([]) },

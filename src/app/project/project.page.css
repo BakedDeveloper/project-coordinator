@@ -54,6 +54,18 @@
   font-weight: 600;
 }
 
+/* The last update by the accounts (issue 115): opens «Aggiornamenti del progetto». */
+.updated {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .notice {
   margin: 0 0 1rem;
   padding: 0.5rem 0.75rem;

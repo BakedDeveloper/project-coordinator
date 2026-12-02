@@ -54,3 +54,15 @@
     >
   </button>
 }
+@if (updated(); as u) {
+  <button
+    type="button"
+    class="updated"
+    [class.updated--recent]="u.recent"
+    [title]="'Aggiornato ' + u.ago + ' da ' + u.who"
+    (click)="openUpdates($event)"
+  >
+    <span aria-hidden="true">↻</span> {{ u.ago
+    }}<span class="visually-hidden">: aggiornamenti del progetto, l'ultimo da {{ u.who }}</span>
+  </button>
+}

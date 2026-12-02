@@ -149,6 +149,47 @@
   height: 1rem;
 }
 
+/* The last update of a project (issue 115): a pill on the right of the project heading. */
+:host(.has-update) {
+  position: relative;
+}
+
+:host(.has-update) .group {
+  padding-right: 7.5rem;
+}
+
+.updated {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 7rem;
+  padding: 0.125rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.updated--recent {
+  background: var(--color-ref-surface);
+  color: var(--color-ref-text);
+  font-weight: 700;
+}
+
+.updated:hover,
+.updated:focus-visible {
+  text-decoration: underline;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

@@ -1,0 +1,140 @@
+<dialog #dialog class="detail" aria-labelledby="project-updates-title" (close)="closed()">
+  <header class="head">
+    @if (project(); as p) {
+      <app-project-badge [projectId]="p.id" [name]="p.name" [color]="projectColor(p.id, p.color)" />
+    }
+    <h2 class="title" id="project-updates-title">Aggiornamenti del progetto</h2>
+    <span class="head__actions">
+      <button type="button" class="button button--ghost" (click)="copyLink()">
+        {{ copied() ? 'Link copiato' : 'Copia link' }}
+      </button>
+      <button type="button" class="icon-button" (click)="close()">
+        <svg lucideX class="icon" aria-hidden="true"></svg
+        ><span class="visually-hidden">Chiudi</span>
+      </button>
+    </span>
+  </header>
+
+  @switch (state()) {
+    @case ('loading') {
+      <p class="status" role="status">Carico gli aggiornamenti…</p>
+    }
+    @case ('error') {
+      <div class="status" role="alert">
+        <p>Non riesco a leggere gli aggiornamenti.</p>
+        <button type="button" class="button" (click)="retry()">Riprova</button>
+      </div>
+    }
+    @default {
+      @if (updates().length === 0) {
+        <p class="status">Gli account di Claude non hanno ancora aggiornato questo progetto.</p>
+      } @else {
+        <div class="layout">
+          <nav class="runs" aria-label="Ultimi aggiornamenti">
+            <h3 class="label">Ultimi aggiornamenti</h3>
+            <ul class="runs__list">
+              @for (u of updates(); track u.source + u.number) {
+                <li>
+                  <button
+                    type="button"
+                    class="run"
+                    [attr.aria-current]="selected() === u ? 'true' : null"
+                    (click)="choose(u)"
+                  >
+                    <b>{{ when(u) }}</b>
+                    <small>{{ changedBy(u.source) }} · {{ short(u) }}</small>
+                  </button>
+                </li>
+              }
+            </ul>
+          </nav>
+
+          <section class="main" aria-labelledby="project-update-heading" aria-live="polite">
+            @if (selected(); as u) {
+              <div>
+                <h3 class="heading" id="project-update-heading">{{ heading() }}</h3>
+                <p class="muted">{{ counts(u) }}</p>
+              </div>
+            }
+            @switch (detailState()) {
+              @case ('loading') {
+                <p class="muted" role="status">Carico le modifiche…</p>
+              }
+              @case ('error') {
+                <p class="muted" role="alert">
+                  Non riesco a leggere le modifiche di questo aggiornamento.
+                </p>
+              }
+              @default {
+                @if (summary(); as s) {
+                  @if (s.requests.length > 0) {
+                    <div>
+                      <h4 class="label">Richieste nuove</h4>
+                      <ul class="rows">
+                        @for (r of s.requests; track r.id) {
+                          <li class="row">
+                            <button type="button" class="link" (click)="openRequest(r.id, $event)">
+                              <app-source-ref
+                                [source]="refs().requests.get(r.id)?.number ?? null"
+                              /><span [textContent]="r.title"></span>
+                            </button>
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                  @if (s.tasks.length > 0) {
+                    <div>
+                      <h4 class="label">Cosa è cambiato nei task</h4>
+                      <ul class="rows">
+                        @for (t of s.tasks; track t.taskId) {
+                          @let ref = refs().tasks.get(t.taskId);
+                          <li class="row">
+                            <span class="what">{{
+                              t.created ? 'Nuovo' : t.move ? 'Stato' : 'Modificato'
+                            }}</span>
+                            <span class="change">
+                              <button
+                                type="button"
+                                class="link"
+                                (click)="openTask(t.taskId, $event)"
+                              >
+                                <app-source-ref
+                                  [source]="ref?.requestNumber ?? null"
+                                  [position]="ref?.position ?? null"
+                                  [last]="ref?.last ?? null"
+                                /><span [textContent]="ref?.title ?? t.title ?? 'Task'"></span>
+                              </button>
+                              @if (t.move; as m) {
+                                <span class="move"
+                                  ><app-status [status]="m.from" /> → <app-status [status]="m.to"
+                                /></span>
+                              }
+                              @if (t.notes.length > 0) {
+                                <span class="muted">{{ t.notes.join(' · ') }}</span>
+                              }
+                            </span>
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                  @if (s.other.length > 0) {
+                    <div>
+                      <h4 class="label">Il resto del progetto</h4>
+                      <ul class="rows">
+                        @for (o of s.other; track o) {
+                          <li class="row muted">{{ o }}</li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                }
+              }
+            }
+          </section>
+        </div>
+      }
+    }
+  }
+</dialog>

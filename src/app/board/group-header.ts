@@ -5,7 +5,11 @@ import { projectColor } from '../all-projects/all-projects.model';
 import { ChannelIcon } from '../shared/channel-icon';
 import { ProjectBadge } from '../shared/project-badge';
 import { formatShortDate } from '../all-projects/all-projects.model';
+import type { ProjectUpdate } from '../data/project-updates.service';
 import type { RequestSummary } from '../data/requests.service';
+import { ProjectUpdatesNav } from '../project-updates/project-updates-nav';
+import { agoText, isRecent } from '../project-updates/project-updates.model';
+import { changedBy } from '../task-detail/task-detail.model';
 import { doneLabel } from '../project/requests.model';
 import { ProgressBar } from '../shared/progress-bar';
 import { RequestDetailNav } from '../request-detail/request-detail-nav';
@@ -31,10 +35,15 @@ import type { TaskGroup } from './board.model';
   ],
   templateUrl: './group-header.html',
   styleUrl: './group-header.css',
-  host: { '[style.--depth]': 'group().depth', '[class.has-request]': '!!request()' },
+  host: {
+    '[style.--depth]': 'group().depth',
+    '[class.has-request]': '!!request()',
+    '[class.has-update]': '!!updated()',
+  },
 })
 export class GroupHeader {
   private readonly requestNav = inject(RequestDetailNav);
+  private readonly updatesNav = inject(ProjectUpdatesNav);
 
   readonly group = input.required<TaskGroup>();
   readonly expanded = input(false);
@@ -44,8 +53,34 @@ export class GroupHeader {
    * person and date, and a bar with the progress of the whole request, from the database.
    */
   readonly request = input<RequestSummary | null>(null);
+  /**
+   * The last update of the project by the Claude accounts (issue #115, sketch B): «↻ 2 ore fa»
+   * next to a project heading, highlighted in the last 24 hours; a click opens the updates.
+   */
+  readonly update = input<ProjectUpdate | null>(null);
+
+  protected readonly updated = computed(() => {
+    const u = this.update();
+    if (!u || !this.group().project) {
+      return null;
+    }
+    const now = new Date();
+    return {
+      ago: agoText(u.endedAt, now),
+      who: changedBy(u.source),
+      recent: isRecent(u.endedAt, now),
+    };
+  });
 
   protected readonly projectColor = projectColor;
+
+  /** The popup «Aggiornamenti del progetto» (issue #115), from the pill next to the heading. */
+  protected openUpdates(event: Event): void {
+    const project = this.group().project;
+    if (project) {
+      this.updatesNav.open(project.id, event.currentTarget as HTMLElement);
+    }
+  }
 
   /** The request popup (issue #110), from the button next to the heading. */
   protected openRequest(id: string, event: Event): void {

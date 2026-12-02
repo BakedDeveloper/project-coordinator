@@ -35,6 +35,10 @@ import {
   undatedCells,
 } from './project.model';
 import { afterDetailChanges } from '../task-detail/task-detail-nav';
+import { ProjectUpdatesService, type ProjectUpdate } from '../data/project-updates.service';
+import { ProjectUpdatesNav } from '../project-updates/project-updates-nav';
+import { agoText } from '../project-updates/project-updates.model';
+import { changedBy } from '../task-detail/task-detail.model';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 /** The tab of the project page, from the `vista` query parameter. */
@@ -73,6 +77,15 @@ export class ProjectPage {
   private readonly clock = inject(CLOCK);
   private readonly title = inject(Title);
   private readonly filtersStore = inject(FiltersStore);
+  private readonly updatesService = inject(ProjectUpdatesService);
+  private readonly updatesNav = inject(ProjectUpdatesNav);
+
+  /** The last update of the project by the Claude accounts (issue #115); null when none. */
+  private readonly lastUpdate = signal<ProjectUpdate | null>(null);
+  protected readonly updated = computed(() => {
+    const u = this.lastUpdate();
+    return u ? `Aggiornato ${agoText(u.endedAt, this.now())} da ${changedBy(u.source)}` : null;
+  });
 
   private readonly route = inject(ActivatedRoute);
   private readonly id = toSignal(
@@ -225,12 +238,31 @@ export class ProjectPage {
     }
   }
 
+  /** The popup «Aggiornamenti del progetto» (issue #115). */
+  protected openUpdates(event: Event): void {
+    this.updatesNav.open(this.id(), event.currentTarget as HTMLElement);
+  }
+
+  private readUpdate(id: string): void {
+    this.lastUpdate.set(null);
+    void this.updatesService.list(id, 1).then(
+      (updates) => {
+        if (id === this.id()) {
+          this.lastUpdate.set(updates[0] ?? null);
+        }
+      },
+      // Without it the page just does not say when the project was updated.
+      () => undefined,
+    );
+  }
+
   protected shortDate(isoDate: string): string {
     return formatShortDate(isoDate);
   }
 
   private async load(id: string): Promise<void> {
     const current = ++this.loadCount;
+    this.readUpdate(id);
     this.state.set('loading');
     this.detail.set(null);
     const now = this.clock();

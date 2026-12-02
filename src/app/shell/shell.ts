@@ -30,6 +30,7 @@ import { TrashService } from '../data/trash.service';
 import { LocalSettings } from '../shared/local-settings';
 import { ThemeService } from '../theme/theme.service';
 import { SidebarProjects } from './sidebar-projects';
+import { ProjectUpdatesPopup } from '../project-updates/project-updates';
 import { RequestDetailPopup } from '../request-detail/request-detail';
 import { TaskDetailPopup } from '../task-detail/task-detail';
 
@@ -64,6 +65,7 @@ const WIDE = '(min-width: 48rem)';
     LucidePanelLeftClose,
     LucidePanelLeftOpen,
     LucideTrash2,
+    ProjectUpdatesPopup,
     RequestDetailPopup,
     TaskDetailPopup,
   ],
