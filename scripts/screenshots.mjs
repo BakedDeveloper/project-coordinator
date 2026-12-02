@@ -1,0 +1,154 @@
+// `pnpm screenshots` (issue #113): screenshots of the running app with fake data, to look at
+// every interface change before it reaches Simone.
+//
+// - The app must be running: `pnpm start` (http://localhost:4200), or set SCREENSHOT_URL.
+// - It drives the Chrome installed on the computer (puppeteer-core downloads no browser);
+//   another path with CHROME_PATH.
+// - Every call to Supabase is answered here with scripts/screenshots/fake-data.mjs: no account,
+//   no real data, nothing leaves for Supabase. The session in the browser is fake too.
+// - Shots go to screenshots/<theme>/<name>.png (ignored by Git). Only some of them:
+//   `pnpm screenshots board-wide,detail`.
+
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import puppeteer from 'puppeteer-core';
+
+import { id, rows } from './screenshots/fake-data.mjs';
+
+const BASE = process.env.SCREENSHOT_URL || 'http://localhost:4200';
+const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const OUT = join(process.cwd(), 'screenshots');
+const ONLY = (process.argv[2] || '').split(',').filter(Boolean);
+const THEMES = (process.env.THEMES || 'dark,light').split(',');
+const PROJECT_REF = 'cmyocabucpfzsvqyvspc';
+
+/** name, address, width, height; boards open every group. */
+const SHOTS = [
+  ['board-wide', '/', 1900, 950],
+  ['board-laptop', '/', 1280, 800],
+  ['board-phone', '/', 390, 844],
+  ['detail', `/?task=${id('a1')}`, 1600, 950],
+  ['detail-phone', `/?task=${id('a1')}`, 390, 844],
+  ['request', `/?richiesta=${id('r13')}`, 1600, 950],
+  ['tasks', `/task?dividi=richieste&ramo=${id('p1')}`, 1600, 950],
+  ['calendar', '/calendario', 1600, 950],
+].filter(([name]) => ONLY.length === 0 || ONLY.includes(name));
+
+/** The PostgREST filters the app uses: eq, in, is, gte, lte. */
+function filter(list, params) {
+  let out = list;
+  for (const [key, value] of params) {
+    if (['select', 'order', 'limit', 'offset', 'or'].includes(key)) continue;
+    const dot = value.indexOf('.');
+    const op = value.slice(0, dot);
+    const arg = value.slice(dot + 1);
+    if (op === 'eq') out = out.filter((r) => String(r[key]) === arg);
+    else if (op === 'in') {
+      const set = arg
+        .replace(/^\(|\)$/g, '')
+        .split(',')
+        .map((s) => s.replace(/"/g, ''));
+      out = out.filter((r) => set.includes(String(r[key])));
+    } else if (op === 'is' && arg === 'null') out = out.filter((r) => r[key] == null);
+    else if (op === 'gte') out = out.filter((r) => r[key] != null && String(r[key]) >= arg);
+    else if (op === 'lte') out = out.filter((r) => r[key] != null && String(r[key]) <= arg);
+  }
+  return out;
+}
+
+async function shoot(browser, theme, [name, address, width, height]) {
+  const page = await browser.newPage();
+  await page.setViewport({ width, height });
+  await page.setRequestInterception(true);
+  let answered = 0;
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (!url.hostname.endsWith('.supabase.co')) {
+      void request.continue();
+      return;
+    }
+    answered += 1;
+    const headers = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': '*',
+      'access-control-allow-methods': '*',
+      'content-type': 'application/json',
+    };
+    const table = url.pathname.match(/^\/rest\/v1\/([\w]+)$/)?.[1];
+    if (request.method() !== 'GET' || !table) {
+      void request.respond({
+        status: request.method() === 'OPTIONS' ? 204 : 200,
+        headers,
+        body: '[]',
+      });
+      return;
+    }
+    const found = filter(rows(table, theme), url.searchParams);
+    const single = (request.headers()['accept'] || '').includes('vnd.pgrst.object');
+    void request.respond({
+      status: 200,
+      headers,
+      body: JSON.stringify(single ? (found[0] ?? null) : found),
+    });
+  });
+  page.on('pageerror', (error) => console.log(`  [${name}] page error: ${error.message}`));
+  await page.evaluateOnNewDocument(
+    (ref, theme) => {
+      const expires = Math.floor(Date.now() / 1000) + 3600;
+      localStorage.setItem(
+        `sb-${ref}-auth-token`,
+        JSON.stringify({
+          access_token: 'fake',
+          refresh_token: 'fake',
+          token_type: 'bearer',
+          expires_in: 3600,
+          expires_at: expires,
+          user: {
+            id: '00000000-0000-0000-0000-000000000000',
+            aud: 'authenticated',
+            role: 'authenticated',
+            app_metadata: {},
+            user_metadata: {},
+            created_at: new Date().toISOString(),
+          },
+        }),
+      );
+      localStorage.setItem('coordinator.theme', theme);
+    },
+    PROJECT_REF,
+    theme,
+  );
+  await page.goto(BASE + address, { waitUntil: 'networkidle0', timeout: 60_000 });
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  if (name.startsWith('board')) {
+    // Open every group, level after level, to see the cards.
+    for (let i = 0; i < 4; i++) {
+      await page.$$eval('app-group-header button.group[aria-expanded="false"]', (buttons) =>
+        buttons.forEach((b) => b.click()),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+  }
+  const dir = join(OUT, theme);
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `${name}.png`);
+  await page.screenshot({ path: file });
+  console.log(`  ${theme}/${name}.png (${answered} Supabase calls answered here)`);
+  await page.close();
+}
+
+const browser = await puppeteer.launch({
+  executablePath: CHROME,
+  headless: true,
+  args: ['--no-first-run', '--no-default-browser-check'],
+});
+try {
+  console.log(`Screenshots of ${BASE} in ${OUT}`);
+  for (const theme of THEMES) {
+    for (const shot of SHOTS) {
+      await shoot(browser, theme, shot);
+    }
+  }
+} finally {
+  await browser.close();
+}

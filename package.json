@@ -9,7 +9,8 @@
     "watch": "node scripts/write-config.mjs && ng build --watch --configuration development",
     "test": "node scripts/write-config.mjs --if-missing && ng test",
     "gen:types": "supabase gen types typescript --project-id cmyocabucpfzsvqyvspc --schema public > src/app/data/database.types.ts",
-    "lint": "ng lint && node scripts/check-styles.mjs"
+    "lint": "ng lint && node scripts/check-styles.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "private": true,
   "packageManager": "pnpm@12.16.1",
@@ -36,6 +37,7 @@
     "eslint": "^10.14.0",
     "jsdom": "^30.0.0",
     "prettier": "^3.8.1",
+    "puppeteer-core": "24.10.0",
     "supabase": "3.0.0",
     "typescript": "~6.0.2",
     "typescript-eslint": "8.72.2",

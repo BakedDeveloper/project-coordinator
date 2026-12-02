@@ -63,6 +63,7 @@ docs/                architettura e specifica delle viste
 - Accessibilità: bottoni veri (`<button>`), etichette sui campi, contrasto almeno 4.5:1, la vista funziona anche alla larghezza di un telefono.
 - Prima di aggiungere una dipendenza spiega perché serve; preferisci quelle ufficiali di Angular e Supabase.
 - Lavora a piccoli passi: ogni passo deve compilare e passare i test prima del successivo. Commit piccoli e descrittivi.
+- **Prima di aprire una PR che cambia l'interfaccia, guarda le schermate**: con l'app avviata, `pnpm screenshots` (issue #113) le salva in `screenshots/` con dati finti, senza account e senza dati veri, in tema scuro e chiaro, largo e telefono. Aprile e controlla che niente sia tagliato, sovrapposto o fuori dai riquadri; scrivi nella PR cosa hai guardato.
 
 ## Organizzazione del lavoro
 

@@ -20,3 +20,5 @@ Thumbs.db
 /coverage
 # configurazione generata da scripts/write-config.mjs
 src/app/data/supabase-config.generated.ts
+# schermate di pnpm screenshots (dati finti)
+/screenshots
