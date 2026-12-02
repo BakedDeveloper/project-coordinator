@@ -1,0 +1,287 @@
+// Fake data for `pnpm screenshots` (issue #113): invented projects, requests and tasks shaped
+// like the real views, so every page can be drawn without an account and without real data.
+// Dates are relative to today, so "scade 4 dic" and "in ritardo" always make sense.
+
+const now = new Date();
+const nowIso = now.toISOString();
+const day = (n) =>
+  new Date(now.getFullYear(), now.getMonth(), now.getDate() + n, 12).toISOString().slice(0, 10);
+
+/** A stable uuid from a short name: the app accepts only uuids in its addresses. */
+export const id = (name) =>
+  `00000000-0000-4000-8000-${[...name]
+    .map((c) => c.charCodeAt(0).toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 12)
+    .padStart(12, '0')}`;
+
+export const PROJECTS = [
+  ['p1', 'Reply – Cliente Alfa', 'Alfa', 'work', '#1c7a80', 'active', 1],
+  ['p2', 'Reply – Beta migrazione tenant', 'Beta', 'work', '#b42328', 'active', 2],
+  ['p3', 'Reply – Gamma Fleet', 'Fleet', 'work', '#2f5f93', 'active', 3],
+  ['p4', 'Reply – Gamma DOC', 'DOC', 'work', '#5b3f9e', 'active', 4],
+  ['p5', 'Ricette', 'Ricette', 'personal', '#b3266b', 'active', 5],
+  ['p6', 'Certificazione', 'Certificazione', 'personal', '#2a6f1f', 'active', 6],
+  ['p7', 'Project Coordinator', 'Coordinatore', 'personal', '#7a2f8f', 'active', 7],
+  ['p8', 'Competenze IA', 'Competenze IA', 'personal', '#a35200', 'active', 8],
+  ['p9', 'Acquisto notebook', 'Notebook', 'personal', '#555e6a', 'paused', null],
+  ['p10', 'Sito personale', 'Sito', 'personal', '#c2410c', 'paused', null],
+  ['p11', 'Casa', 'Casa', 'personal', '#6b5a2a', 'paused', null],
+].map(([key, name, short_name, scope, color, status, priority_position]) => ({
+  id: id(key),
+  name,
+  short_name,
+  scope,
+  color,
+  status,
+  priority_position,
+  logo: null,
+  icon: null,
+  client: null,
+  focus_on: key === 'p1' ? day(0) : null,
+  weekly_hours: null,
+  start_date: null,
+  description: null,
+  created_at: nowIso,
+  updated_at: nowIso,
+}));
+
+const project = (key) => PROJECTS.find((p) => p.id === id(key));
+
+export const FEATURES = [
+  { id: id('f1'), project_id: id('p1'), name: 'App e segnalazioni', color: '#a5c9ed', position: 1 },
+];
+
+export const REQUESTS = [
+  [
+    'r13',
+    13,
+    'Lista attività di Marco (punti 1–12) e scambio di domande e risposte',
+    'teams',
+    -2,
+    10,
+  ],
+  [
+    'r7',
+    7,
+    'Chiamata con Marco su ricerca, fornitori doppi e manuale utente da aggiornare',
+    'call',
+    -9,
+    1,
+  ],
+  [
+    'r5',
+    5,
+    'Messaggi di Marco sulla firma non acquisita e sulle cartelle del libro firma',
+    'teams',
+    -9,
+    3,
+  ],
+].map(([key, number, title, channel, offset, last]) => ({
+  id: id(key),
+  request_id: id(key),
+  project_id: id('p1'),
+  number,
+  title,
+  channel,
+  person: 'Marco',
+  request_date: day(offset),
+  last_position: last,
+  note: 'Marco aspetta i punti 1–4 per la demo di venerdì.',
+  source_text:
+    '1. Correggere i refusi nelle etichette.\n2. Il pulsante «Finalizza» si vede appena.\n3. Far firmare l’offerta.',
+  total: 10,
+  done: 2,
+  ready: 3,
+  needs_answer: 4,
+  blocked: 1,
+  on_hold: 0,
+  done_with_questions: 1,
+  done_percent: 20,
+  estimated_hours: 0,
+  estimated_hours_done: 0,
+}));
+
+let position = 0;
+function task(o) {
+  position += 1;
+  const p = project(o.project || 'p1');
+  const request = o.request ? REQUESTS.find((r) => r.id === id(o.request)) : null;
+  const done = o.status === 'done';
+  return {
+    id: id(o.key),
+    title: o.title,
+    status: o.status || 'todo',
+    project_id: p.id,
+    project_name: p.name,
+    project_scope: p.scope,
+    project_status: p.status,
+    project_priority_position: p.priority_position,
+    project_focus_today: p.focus_on === day(0),
+    feature_id: o.feature ? id(o.feature) : null,
+    next_action: o.next || null,
+    description: o.description || null,
+    impact: 'medium',
+    due_date: o.due ?? null,
+    effective_due_date: o.due ?? null,
+    checkpoint_id: null,
+    checkpoint_name: null,
+    checkpoint_due_date: null,
+    blocks_others: false,
+    is_blocked: false,
+    is_waiting: false,
+    has_question_to_ask: !!o.ask,
+    waiting_on: null,
+    origin: 'manual',
+    manual_rank: null,
+    source_channel: request ? null : (o.channel ?? null),
+    source_person: request ? null : (o.person ?? null),
+    source_date: null,
+    source_note: null,
+    source_quote: request ? 'ti direi di sì a tutti i punti' : null,
+    close_request: null,
+    close_solution: done ? 'Fatto e verificato.' : null,
+    close_open_questions: o.questions || null,
+    last_changed_by: 'work',
+    updated_at: nowIso,
+    created_at: nowIso,
+    completed_at: done ? `${day(o.doneDay ?? 0)}T10:00:00Z` : null,
+    request_id: request ? request.id : null,
+    request_position: o.pos ?? null,
+    request_number: request ? request.number : null,
+    estimated_hours: null,
+    position,
+    kind: 'task',
+    trashed_at: null,
+    github_issue_number: null,
+    last_activity: nowIso,
+    priority_level: 3,
+  };
+}
+
+export const TASKS = [
+  task({
+    key: 'a1',
+    title:
+      'App: correggere i refusi nelle etichette e il pulsante quasi invisibile in «Da correggere»',
+    status: 'in_progress',
+    request: 'r13',
+    pos: 9,
+    feature: 'f1',
+    next: 'Decidere come portare in Test e Prod le correzioni dell’app (a mano o export da Dev)',
+    description: 'COSA:\n- refusi nelle etichette;\n- il pulsante «Finalizza» si vede appena.',
+  }),
+  task({
+    key: 'a2',
+    title: 'Far firmare l’offerta su SharePoint a chi prende in carico (AD o DG)',
+    status: 'in_progress',
+    request: 'r13',
+    pos: 3,
+    due: day(2),
+    questions: '- Chi firma?',
+  }),
+  task({
+    key: 'a3',
+    title: 'Libro firma: portare in Test e Prod la firma della relazione tecnica',
+    status: 'in_progress',
+    request: 'r13',
+    pos: 1,
+    due: day(2),
+  }),
+  task({ key: 'a4', title: 'Libro firma: aggiungere anche il contratto', request: 'r13', pos: 2 }),
+  task({
+    key: 'a5',
+    title: 'Controllare in Prod che finalizzando una richiesta si crei il suo Excel',
+    status: 'done',
+    request: 'r13',
+    pos: 8,
+    questions: '- Va bene anche in Test?',
+  }),
+  task({
+    key: 'a6',
+    title: 'Rendere di nuovo automatico l’Excel su SharePoint',
+    status: 'done',
+    request: 'r13',
+    pos: 7,
+    doneDay: -1,
+    questions: '- Uno\n- Due',
+  }),
+  task({
+    key: 'a7',
+    title: 'Ricerca: togliere i fornitori doppi',
+    request: 'r7',
+    pos: 1,
+    due: day(-3),
+  }),
+  task({
+    key: 'a8',
+    title: 'Firma non acquisita: capire perché',
+    request: 'r5',
+    pos: 2,
+    ask: true,
+  }),
+  task({
+    key: 'b1',
+    title: 'Migrare gli utenti del tenant',
+    project: 'p2',
+    channel: 'email',
+    person: 'Giulia Rossi del Procurement',
+  }),
+  task({ key: 'b2', title: 'Aggiornare Angular alla 22', project: 'p7' }),
+  task({ key: 'b3', title: 'Testi newsletter', status: 'in_progress', project: 'p5', due: day(1) }),
+  task({ key: 'b4', title: 'Export viaggi', status: 'on_hold', project: 'p3' }),
+];
+
+let rank = 0;
+for (const t of TASKS) {
+  if (t.status === 'todo' || t.status === 'in_progress') {
+    rank += 1;
+    t.priority_rank = rank;
+  }
+}
+
+export function preferences(theme) {
+  return {
+    theme,
+    board_columns: null,
+    column_grouping: {
+      todo: ['project', 'source'],
+      in_progress: ['project', 'source'],
+      done: ['project', 'source'],
+    },
+    grouping_all: null,
+    done_today_only: false,
+    task_filters: null,
+  };
+}
+
+/** The rows of a table or view, as PostgREST would return them before filtering. */
+export function rows(name, theme) {
+  switch (name) {
+    case 'projects':
+      return PROJECTS;
+    case 'v_priorities':
+      return TASKS.filter((t) => t.status === 'todo' || t.status === 'in_progress');
+    case 'v_tasks':
+    case 'tasks':
+      return TASKS;
+    case 'requests':
+    case 'v_request_progress':
+      return REQUESTS;
+    case 'features':
+      return FEATURES;
+    case 'v_task_groups':
+      return TASKS.map((t) => ({
+        id: t.id,
+        request_id: t.request_id,
+        project_id: t.project_id,
+        feature_id: t.feature_id,
+        progress_group: t.status === 'done' ? 'done' : 'ready',
+        has_open_questions: !!t.close_open_questions,
+      }));
+    case 'user_preferences':
+      return [preferences(theme)];
+    default:
+      return [];
+  }
+}
