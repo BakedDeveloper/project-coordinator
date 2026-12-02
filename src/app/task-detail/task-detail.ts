@@ -77,7 +77,7 @@ const COLUMN_LABELS = new Map(BOARD_COLUMNS.map((c) => [c.key, c.label]));
     SourceRef,
   ],
   templateUrl: './task-detail.html',
-  styleUrl: './task-detail.css',
+  styleUrls: ['./task-detail.css', './task-detail-buttons.css'],
 })
 export class TaskDetailPopup {
   protected readonly nav = inject(TaskDetailNav);

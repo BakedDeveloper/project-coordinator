@@ -3,19 +3,19 @@
 }
 
 /*
- * Compact card (issue #66, "Colore 2"): same height for every card (two title lines at most),
- * a border in the project colour and the project name written in it. The shades come from
- * the theme (src/styles.css, --project-*), so they stay readable on light and dark themes.
+ * Compact card (issue #66, "Colore 2"): a border in the project colour and the project name
+ * written in it. The shades come from the theme (src/styles.css, --project-*), so they stay
+ * readable on light and dark themes. The card is as tall as its content: the whole title and
+ * the request title are never cut (issue 110), so it has no fixed height.
  */
 .card {
   display: grid;
   /* One column no wider than the card: a long source or request title shortens with "…"
      instead of widening every card of the column. */
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
+  align-content: start;
   gap: 0.375rem;
   width: 100%;
-  height: 7.25rem;
   padding: 0.625rem 0.75rem;
   --project-edge: color-mix(
     in srgb,
@@ -29,12 +29,6 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
-}
-
-/* On a project board there is no badge: a shorter card, still all the same. */
-.card--no-project {
-  grid-template-rows: 1fr auto;
-  height: 5.25rem;
 }
 
 /* Selection mode (issue #82): room for the checkbox on the left. */
