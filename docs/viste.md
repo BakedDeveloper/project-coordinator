@@ -156,6 +156,12 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - Issue #110 (canvas, «Popup della richiesta»). Si apre da tutta l'app con `?richiesta=<id>`, come `?task=` per i task: dal bottone accanto all'intestazione di un gruppo per fonte, da «Apri la richiesta» nel dettaglio del task e nella pagina Task, dai titoli delle richieste nella pagina Task.
 - In alto progetto, riferimento della fonte, titolo, «Copia link» e Chiudi. A sinistra il testo della fonte parola per parola e tutti i task della richiesta, numerati: un clic apre il dettaglio del task. A destra avanzamento, chi l'ha chiesta, canale, data, sezioni toccate e nota. Solo lettura: le richieste le scrivono gli account.
 
+### Etichette degli stati
+
+- Issue #116, varianti sulla tela, pagina «Etichette degli stati». Uno stato si disegna sempre con lo stesso componente (`app-status`): un'icona con una forma propria (Da fare cerchio vuoto, In corso mezzo pieno, Bloccato lucchetto, Sospeso pausa, Fatto spunta, Annullato croce in un cerchio tratteggiato), il colore della colonna e la parola. Il colore non è mai l'unico segnale.
+- **In Personalizzazione si sceglie lo stile**, con l'anteprima dei sei stati: icona e parola (predefinito), pillola tenue, pallino, anello di avanzamento, badge pieno, percorso a tappe, cartellino, tessera. Salvato su questo dispositivo.
+- Dove: titoli delle colonne e linguette del telefono, menu Colonne, Sposta in…, bottoni Inizia e Fatto (solo l'icona), Stato nel dettaglio, cronologia («l'ha spostato da ○ Da fare a ◐ In corso»), pagina Task.
+
 ### Icona del progetto
 
 - Ogni progetto ha un'**icona disegnata** presa da una libreria (proposta: Lucide, da confermare nella sua issue). Nel database se ne salva il nome (`projects.icon`).

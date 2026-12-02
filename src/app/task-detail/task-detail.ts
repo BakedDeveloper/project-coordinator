@@ -8,14 +8,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import {
-  LucideCheck,
-  LucideFlag,
-  LucideLink,
-  LucidePlay,
-  LucideTrash2,
-  LucideX,
-} from '@lucide/angular';
+import { LucideFlag, LucideLink, LucideTrash2, LucideX } from '@lucide/angular';
 
 import { formatShortDate, projectColor, toIsoDate } from '../all-projects/all-projects.model';
 import { BOARD_COLUMNS, moveTargets, type TargetColumn } from '../board/board.model';
@@ -38,8 +31,8 @@ import { MoveMenu } from './move-menu';
 import { TaskDetailNav } from './task-detail-nav';
 import { TaskHistory } from './task-history';
 import {
-  STATUS_LABELS,
   changeText,
+  statusMove,
   changedBy,
   daysUntil,
   dueIn,
@@ -47,6 +40,7 @@ import {
   priorityReason,
   whenText,
 } from './task-detail.model';
+import { StatusLabel } from '../shared/status-label';
 
 type Field = 'title' | 'nextAction' | 'description' | 'dueDate' | 'impact' | 'source' | 'notes';
 
@@ -62,14 +56,13 @@ const COLUMN_LABELS = new Map(BOARD_COLUMNS.map((c) => [c.key, c.label]));
 @Component({
   selector: 'app-task-detail',
   imports: [
+    StatusLabel,
     ProjectBadge,
     SameRequest,
     SourceFields,
     ConfirmDialog,
     LucideX,
     LucideLink,
-    LucidePlay,
-    LucideCheck,
     LucideTrash2,
     LucideFlag,
     MoveMenu,
@@ -109,7 +102,6 @@ export class TaskDetailPopup {
   protected readonly trashError = signal<string | null>(null);
 
   protected readonly impacts = IMPACTS;
-  protected readonly statusLabels = STATUS_LABELS;
   protected readonly projectColor = projectColor;
 
   protected readonly targets = computed(() => {
@@ -182,11 +174,15 @@ export class TaskDetailPopup {
 
   protected readonly historyLines = computed(() => {
     const now = this.clock();
-    return this.changes().map((c) => ({
-      when: whenText(c.at, now),
-      who: changedBy(c.source),
-      what: changeText(c),
-    }));
+    return this.changes().map((c) => {
+      const move = statusMove(c);
+      return {
+        when: whenText(c.at, now),
+        who: changedBy(c.source),
+        move,
+        what: changeText(c, move !== null),
+      };
+    });
   });
 
   constructor() {

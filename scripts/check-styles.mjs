@@ -93,6 +93,19 @@ const SURFACES = ['--color-background', '--color-surface', '--color-surface-mute
 const PAIRS = [
   ...TEXT_ON_SURFACES.flatMap((text) => SURFACES.map((surface) => [text, surface])),
   ['--color-on-accent', '--color-accent'],
+  // Status labels (issue #116): the word on its soft background, the text on a solid badge.
+  ...[
+    ['--color-status-todo', '--color-status-todo-surface'],
+    ['--color-status-in-progress-text', '--color-status-in-progress-surface'],
+    ['--color-status-blocked', '--color-status-blocked-surface'],
+    ['--color-status-on-hold', '--color-status-on-hold-surface'],
+    ['--color-status-done', '--color-status-done-surface'],
+    ['--color-status-cancelled', '--color-status-cancelled-surface'],
+  ].flatMap(([ink, soft]) => [
+    [ink, soft],
+    ['--color-on-status', ink],
+  ]),
+  ['--color-status-cancelled', '--color-surface'],
   ['--color-status-blocked', '--color-error-surface'],
   // Side menu (issue #66)
   ['--color-text', '--color-sidebar'],

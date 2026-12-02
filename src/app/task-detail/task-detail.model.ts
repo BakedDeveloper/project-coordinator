@@ -87,8 +87,28 @@ const COLUMN_PHRASES: Record<string, string> = {
   estimated_hours: 'ha cambiato la stima',
 };
 
-/** One change in words: "spostato da In corso a Da fare", "ha cambiato la scadenza: 4 dic". */
-export function changeText(change: TaskChange): string {
+/**
+ * The status move of a change, when there is one between two known statuses (issue #116): the
+ * history shows it with the status labels instead of words.
+ */
+export function statusMove(change: TaskChange): { from: TaskStatus; to: TaskStatus } | null {
+  const c =
+    change.operation === 'UPDATE' ? change.changes.find((x) => x.column === 'status') : null;
+  return c && isTaskStatus(c.before) && isTaskStatus(c.after)
+    ? { from: c.before, to: c.after }
+    : null;
+}
+
+function isTaskStatus(value: unknown): value is TaskStatus {
+  return typeof value === 'string' && value in STATUS_LABELS;
+}
+
+/**
+ * One change in words: "spostato da In corso a Da fare", "ha cambiato la scadenza: 4 dic".
+ * `withoutMove`: the status move is shown apart (statusMove), the words say the rest only;
+ * empty when nothing else changed.
+ */
+export function changeText(change: TaskChange, withoutMove = false): string {
   if (change.operation === 'INSERT') {
     return 'ha creato il task';
   }
@@ -99,6 +119,9 @@ export function changeText(change: TaskChange): string {
   const columns = new Set(change.changes.map((c) => c.column));
   for (const c of change.changes) {
     if (c.column === 'status') {
+      if (withoutMove) {
+        continue;
+      }
       const from = STATUS_LABELS[c.before as TaskStatus] ?? String(c.before);
       const to = STATUS_LABELS[c.after as TaskStatus] ?? String(c.after);
       parts.push(`l'ha spostato da ${from} a ${to}`);
@@ -122,7 +145,10 @@ export function changeText(change: TaskChange): string {
   if (['close_request', 'close_solution', 'close_open_questions'].some((k) => columns.has(k))) {
     parts.push('ha scritto le note di chiusura');
   }
-  return parts.length === 0 ? 'ha modificato il task' : parts.join(', ');
+  if (parts.length === 0) {
+    return withoutMove ? '' : 'ha modificato il task';
+  }
+  return parts.join(', ');
 }
 
 /** "oggi 9:14", "ieri 18:02", "28 nov" — the moment of a change, short. */

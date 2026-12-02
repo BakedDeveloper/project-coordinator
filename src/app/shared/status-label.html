@@ -1,0 +1,23 @@
+@if (style() === 'steps') {
+  <span class="steps" aria-hidden="true">
+    <i [class.on]="step() >= 1"></i><i [class.on]="step() >= 2"></i><i [class.on]="step() >= 3"></i>
+  </span>
+} @else if (style() === 'dot') {
+  <i class="dot" aria-hidden="true"></i>
+} @else {
+  <span class="tile" aria-hidden="true">
+    <svg class="glyph" viewBox="0 0 16 16">
+      <circle class="ring" cx="8" cy="8" r="6.2" />
+      @if (style() === 'ring') {
+        <circle class="arc" cx="8" cy="8" r="6.2" [attr.stroke-dasharray]="arc()" />
+      }
+      @if (half()) {
+        <path class="half" d="M8 3.6A4.4 4.4 0 0 1 8 12.4Z" />
+      }
+      @if (mark()) {
+        <path class="mark" [attr.d]="mark()" />
+      }
+    </svg>
+  </span>
+}
+<span class="name" [class.visually-hidden]="!showName()">{{ name() }}</span>

@@ -21,7 +21,7 @@
           (change)="toggled.emit({ key: column.key, show: $any($event.target).checked })"
           (keydown.escape)="close(trigger)"
         />
-        {{ column.label }}
+        <app-status [status]="column.key" />
       </label>
     }
   </fieldset>

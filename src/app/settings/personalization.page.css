@@ -1,6 +1,6 @@
 :host {
   display: block;
-  max-width: 40rem;
+  max-width: 48rem;
 }
 
 .title {
@@ -49,4 +49,13 @@
   padding-bottom: 0.375rem;
   color: var(--color-text-secondary);
   font-size: 0.8125rem;
+}
+
+/* The six statuses in the look of a choice (issue 116). */
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: 0.5rem 0.75rem;
+  padding-bottom: 0.75rem;
 }

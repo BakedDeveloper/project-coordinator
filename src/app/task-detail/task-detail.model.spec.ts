@@ -1,6 +1,7 @@
 import type { TaskChange, TaskDetail } from '../data/task-detail.service';
 import {
   changeText,
+  statusMove,
   changedBy,
   dueIn,
   hoursText,
@@ -84,5 +85,18 @@ describe('task detail model (issue #106)', () => {
     expect(hoursText(1.5, 4)).toBe('1,5 di 4 stimate');
     expect(hoursText(0, null)).toBe('nessuna');
     expect(hoursText(1, null)).toBe('1 ora');
+  });
+
+  it('takes the status move apart, for the status labels (issue #116)', () => {
+    const moved = update([
+      { column: 'status', before: 'todo', after: 'in_progress' },
+      { column: 'due_date', before: null, after: '2026-12-04' },
+    ]);
+    expect(statusMove(moved)).toEqual({ from: 'todo', to: 'in_progress' });
+    expect(changeText(moved, true)).toBe('ha cambiato la scadenza: 4 dic');
+    expect(changeText(update([{ column: 'status', before: 'todo', after: 'done' }]), true)).toBe(
+      '',
+    );
+    expect(statusMove(update([{ column: 'title', before: 'a', after: 'b' }]))).toBeNull();
   });
 });

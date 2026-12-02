@@ -1,10 +1,12 @@
 import { Component, input, output, signal } from '@angular/core';
 
 import type { TargetColumn } from '../board/board.model';
+import { StatusLabel } from '../shared/status-label';
 
 /** "Sposta in…" of the task detail (issue #106): a button and the columns the task can go to. */
 @Component({
   selector: 'app-move-menu',
+  imports: [StatusLabel],
   host: { '(keydown.escape)': 'escape($event)' },
   template: `
     <button
@@ -21,7 +23,9 @@ import type { TargetColumn } from '../board/board.model';
       <ul class="menu" id="task-detail-move">
         @for (t of targets(); track t.key) {
           <li>
-            <button type="button" class="item" (click)="pick(t.key)">{{ t.label }}</button>
+            <button type="button" class="item" (click)="pick(t.key)">
+              <app-status [status]="t.key" />
+            </button>
           </li>
         }
       </ul>

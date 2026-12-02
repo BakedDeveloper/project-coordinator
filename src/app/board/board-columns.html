@@ -15,7 +15,9 @@
       [attr.aria-pressed]="currentKey() === column.key"
       (click)="current.set(column.key)"
     >
-      {{ column.label }} <span class="column-tab__count">{{ column.tasks.length }}</span>
+      <app-status [status]="column.key" />&ngsp;<span class="column-tab__count">{{
+        column.tasks.length
+      }}</span>
     </button>
   }
 </div>
@@ -36,11 +38,14 @@
       [attr.aria-labelledby]="'column-' + column.key"
     >
       <h2 class="column__header" [id]="'column-' + column.key">
-        <span class="column__label">{{ column.label }}</span>&ngsp;<span class="column__count">{{
-          column.tasks.length === column.total
-            ? column.total + ' task'
-            : column.tasks.length + ' di ' + column.total + ' task'
-        }}</span>
+        <app-status class="column__label" [status]="column.key" [large]="true" />&ngsp;<span
+          class="column__count"
+          >{{
+            column.tasks.length === column.total
+              ? column.total + ' task'
+              : column.tasks.length + ' di ' + column.total + ' task'
+          }}</span
+        >
       </h2>
       @if (column.total > 0) {
         <div class="column__tools">

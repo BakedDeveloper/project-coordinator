@@ -217,26 +217,6 @@
   font-size: 0.8125rem;
 }
 
-.pill {
-  padding: 0 0.5rem;
-  border-radius: 999px;
-  background: var(--color-surface-muted);
-  font-weight: 700;
-}
-
-.pill--todo {
-  color: var(--color-status-todo);
-}
-.pill--in_progress {
-  color: var(--color-status-in-progress-text);
-}
-.pill--on_hold {
-  color: var(--color-status-on-hold);
-}
-.pill--done {
-  color: var(--color-status-done);
-}
-
 .due {
   margin-left: auto;
 }

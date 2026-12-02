@@ -2,6 +2,7 @@ import { Component, inject, input, output, signal } from '@angular/core';
 
 import { LocalSettings } from '../shared/local-settings';
 import { BOARD_COLUMNS, type ColumnKey } from './board.model';
+import { StatusLabel } from '../shared/status-label';
 
 /** One change in the "Colonne" menu. */
 export interface ColumnToggle {
@@ -15,6 +16,7 @@ export interface ColumnToggle {
  */
 @Component({
   selector: 'app-columns-menu',
+  imports: [StatusLabel],
   templateUrl: './columns-menu.html',
   styleUrl: './columns-menu.css',
 })

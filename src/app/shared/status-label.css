@@ -1,0 +1,172 @@
+/* The label of a status (issue 116). --ink is the status colour readable on the surfaces,
+   --soft its light background. */
+:host {
+  --ink: var(--color-status-todo);
+  --soft: var(--color-status-todo-surface);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+:host(.s--in_progress) {
+  --ink: var(--color-status-in-progress-text);
+  --soft: var(--color-status-in-progress-surface);
+}
+:host(.s--blocked) {
+  --ink: var(--color-status-blocked);
+  --soft: var(--color-status-blocked-surface);
+}
+:host(.s--on_hold) {
+  --ink: var(--color-status-on-hold);
+  --soft: var(--color-status-on-hold-surface);
+}
+:host(.s--done) {
+  --ink: var(--color-status-done);
+  --soft: var(--color-status-done-surface);
+}
+:host(.s--cancelled) {
+  --ink: var(--color-status-cancelled);
+  --soft: var(--color-status-cancelled-surface);
+}
+:host(.is-plain) {
+  --ink: currentColor;
+}
+:host(.is-large) {
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.tile {
+  display: inline-flex;
+  flex: none;
+  color: var(--ink);
+}
+.glyph {
+  width: 1.125em;
+  height: 1.125em;
+}
+.ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+:host(.s--cancelled) .ring {
+  stroke-dasharray: 2.2 1.6;
+}
+.arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+.half {
+  fill: currentColor;
+}
+.mark {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+/* 2 · soft pill, 7 · tag: the word in the colour, on its light background. */
+:host(.look--soft),
+:host(.look--tag) {
+  padding: 0.25rem 0.625rem 0.25rem 0.4375rem;
+  background: var(--soft);
+  color: var(--ink);
+}
+:host(.look--soft) {
+  border-radius: 999px;
+}
+:host(.look--tag) {
+  padding-right: 0.875rem;
+  border-left: 3px solid var(--ink);
+  font-weight: 700;
+  clip-path: polygon(0 0, calc(100% - 0.5rem) 0, 100% 50%, calc(100% - 0.5rem) 100%, 0 100%);
+}
+
+/* 4 · progress ring: a track, the arc of how far the work went; Fatto is a full disc. */
+:host(.look--ring) .ring {
+  stroke: var(--color-status-track);
+}
+:host(.look--ring.s--cancelled) .ring {
+  stroke: currentColor;
+}
+:host(.look--ring.s--done) .ring {
+  fill: currentColor;
+  stroke: currentColor;
+}
+:host(.look--ring.s--done) .mark {
+  stroke: var(--color-on-status);
+}
+:host(.look--ring.s--cancelled) .name {
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+}
+
+/* 5 · solid badge: the colour as background, light text. */
+:host(.look--solid) {
+  padding: 0.25rem 0.625rem 0.25rem 0.4375rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--color-on-status);
+  font-weight: 700;
+}
+:host(.look--solid) .tile {
+  color: var(--color-on-status);
+}
+
+/* 6 · steps: Da fare → In corso → Fatto, lit up to where the task is. */
+.steps {
+  display: inline-flex;
+  gap: 2px;
+}
+.steps i {
+  width: 0.5625rem;
+  height: 0.3125rem;
+  border-radius: 2px;
+  background: var(--color-status-track);
+}
+.steps i.on {
+  background: var(--ink);
+}
+:host(.look--steps) {
+  color: var(--ink);
+  font-weight: 700;
+}
+:host(.look--steps.is-side) .name {
+  font-style: italic;
+}
+
+/* 8 · tile: the icon in a light square. */
+:host(.look--tile) .tile {
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 0.375rem;
+  background: var(--soft);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
