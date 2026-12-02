@@ -7,6 +7,7 @@ import {
   PreferencesService,
   type BoardColumnKey,
   type ColumnGrouping,
+  type GroupLevel,
 } from '../data/preferences.service';
 import { ProjectService } from '../data/project.service';
 import { TaskService } from '../data/task.service';
@@ -29,6 +30,8 @@ interface Preferences {
   saveColumnGrouping?: (grouping: ColumnGrouping) => Promise<void>;
   loadDoneTodayOnly?: () => Promise<boolean>;
   saveDoneTodayOnly?: (value: boolean) => Promise<void>;
+  loadGroupingAll?: () => Promise<GroupLevel[] | null>;
+  saveGroupingAll?: (levels: readonly GroupLevel[] | null) => Promise<void>;
 }
 
 async function render(
@@ -63,6 +66,8 @@ async function render(
           saveColumnGrouping: () => Promise.resolve(),
           loadDoneTodayOnly: () => Promise.resolve(false),
           saveDoneTodayOnly: () => Promise.resolve(),
+          loadGroupingAll: () => Promise.resolve(null),
+          saveGroupingAll: () => Promise.resolve(),
           ...preferences,
         },
       },
@@ -378,6 +383,56 @@ describe('BoardColumns', () => {
     expect(element.querySelector('[data-column="todo"] .group')?.textContent).toContain('Alfa');
     // The groups start closed: no card until one is opened.
     expect(element.querySelector('[data-column="todo"] .item')).toBeNull();
+  });
+
+  it('uses the same grouping in every column when asked, and gives each its own back (issue #103)', async () => {
+    const saveGroupingAll = vi.fn(() => Promise.resolve());
+    const saveColumnGrouping = vi.fn(() => Promise.resolve());
+    const { fixture, element } = await render(
+      [
+        boardTask({ id: 'a', title: 'A1', projectId: 'pa', projectName: 'Alfa' }),
+        boardTask({
+          id: 'b',
+          title: 'B1',
+          status: 'in_progress',
+          projectId: 'pa',
+          projectName: 'Alfa',
+        }),
+      ],
+      undefined,
+      {
+        loadBoardColumns: () => Promise.resolve(null),
+        saveBoardColumns: () => Promise.resolve(),
+        loadColumnGrouping: () => Promise.resolve<ColumnGrouping>({ todo: ['project'] }),
+        saveColumnGrouping,
+        saveGroupingAll,
+      },
+    );
+    expect(trigger(element, 'todo').textContent).toContain('Progetto');
+
+    // On: every column starts as a plain list.
+    await openGrouping(fixture, element, 'todo');
+    const all = () =>
+      element.querySelector<HTMLInputElement>('[data-column="todo"] .grouping__all input')!;
+    all().click();
+    await fixture.whenStable();
+    expect(saveGroupingAll).toHaveBeenLastCalledWith([]);
+    expect(trigger(element, 'todo').textContent).toContain('Raggruppa');
+
+    // A choice in one column applies to all of them.
+    level(element, 'todo', 'Fonte specifica').click();
+    await fixture.whenStable();
+    expect(saveGroupingAll).toHaveBeenLastCalledWith(['source']);
+    expect(trigger(element, 'todo').textContent).toContain('Fonte specifica');
+    expect(trigger(element, 'in_progress').textContent).toContain('Fonte specifica');
+    expect(saveColumnGrouping).not.toHaveBeenCalled();
+
+    // Off: each column has its own grouping again.
+    all().click();
+    await fixture.whenStable();
+    expect(saveGroupingAll).toHaveBeenLastCalledWith(null);
+    expect(trigger(element, 'todo').textContent).toContain('Progetto');
+    expect(trigger(element, 'in_progress').textContent).toContain('Raggruppa');
   });
 
   it('stacks the levels: project, then channel, then the cards', async () => {

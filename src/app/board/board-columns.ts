@@ -157,6 +157,8 @@ export class BoardColumns {
 
   /** How each column is grouped: the levels in order (issue #67). */
   private readonly grouping = signal<ColumnGrouping>(DEFAULT_COLUMN_GROUPING);
+  /** The grouping shared by every column (issue #103); null: each column has its own. */
+  protected readonly groupingAll = signal<GroupLevel[] | null>(null);
 
   /** The levels this board offers: by project only where cards of several projects meet. */
   protected readonly availableLevels = computed(() => availableLevels(this.showProject()));
@@ -371,6 +373,10 @@ export class BoardColumns {
       },
       () => undefined,
     );
+    this.preferences.loadGroupingAll().then(
+      (saved) => this.groupingAll.set(saved),
+      () => undefined,
+    );
     this.preferences.loadDoneTodayOnly().then(
       (saved) => this.doneTodayOnly.set(saved),
       () => undefined,
@@ -410,10 +416,27 @@ export class BoardColumns {
     );
   }
 
-  /** The levels a column is grouped by, among those this board offers. */
+  /**
+   * The levels a column is grouped by, among those this board offers: the shared grouping when
+   * "Usa per tutte le colonne" is on (issue #103), else the column's own.
+   */
   protected levelsOf(key: ColumnKey): GroupLevel[] {
     const available = this.availableLevels();
-    return (this.grouping()[key] ?? []).filter((level) => available.includes(level));
+    const levels = this.groupingAll() ?? this.grouping()[key] ?? [];
+    return levels.filter((level) => available.includes(level));
+  }
+
+  /**
+   * "Usa per tutte le colonne": on, every column starts as a plain list and the next grouping
+   * chosen applies to all; off, each column has its own grouping again.
+   */
+  protected setSameForAll(on: boolean): void {
+    const next = on ? [] : null;
+    this.groupingAll.set(next);
+    this.preferences.saveGroupingAll(next).then(
+      () => this.error.set(null),
+      () => this.error.set('Non sono riuscito a salvare il raggruppamento. Riprova.'),
+    );
   }
 
   protected isGrouped(key: ColumnKey): boolean {
@@ -421,6 +444,14 @@ export class BoardColumns {
   }
 
   protected setLevels(key: ColumnKey, levels: GroupLevel[]): void {
+    if (this.groupingAll() !== null) {
+      this.groupingAll.set(levels);
+      this.preferences.saveGroupingAll(levels).then(
+        () => this.error.set(null),
+        () => this.error.set('Non sono riuscito a salvare il raggruppamento. Riprova.'),
+      );
+      return;
+    }
     const next: ColumnGrouping = { ...this.grouping(), [key]: levels };
     if (levels.length === 0) {
       delete next[key];

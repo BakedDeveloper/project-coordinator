@@ -237,4 +237,32 @@ describe('PreferencesService', () => {
       expect(toColumnGrouping(null)).toEqual({});
     });
   });
+
+  describe('same grouping for all the columns (issue #103)', () => {
+    it('reads the shared levels, [] for a plain list, null when each column has its own', async () => {
+      const { service, select } = setup({
+        data: { grouping_all: ['source', 'person', 'project'] },
+        error: null,
+      });
+      await expect(service.loadGroupingAll()).resolves.toEqual(['source', 'project']);
+      expect(select).toHaveBeenCalledWith('grouping_all');
+
+      TestBed.resetTestingModule();
+      await expect(
+        setup({ data: { grouping_all: [] }, error: null }).service.loadGroupingAll(),
+      ).resolves.toEqual([]);
+      TestBed.resetTestingModule();
+      await expect(
+        setup({ data: { grouping_all: null }, error: null }).service.loadGroupingAll(),
+      ).resolves.toBeNull();
+    });
+
+    it('upserts only grouping_all; null turns it off', async () => {
+      const { service, upsert } = setup({ error: null });
+      await service.saveGroupingAll(['project', 'project']);
+      expect(upsert).toHaveBeenCalledWith({ grouping_all: ['project'] }, { onConflict: 'user_id' });
+      await service.saveGroupingAll(null);
+      expect(upsert).toHaveBeenLastCalledWith({ grouping_all: null }, { onConflict: 'user_id' });
+    });
+  });
 });

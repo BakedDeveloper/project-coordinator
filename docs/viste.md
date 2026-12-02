@@ -45,6 +45,8 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - Di base è raggruppata solo **Fatto**, per progetto. La scelta si salva in `user_preferences.column_grouping` e vale su ogni dispositivo; i gruppi aperti no.
 - Sulla board di un progetto il livello Progetto non c'è: restano Canale e Fonte specifica.
 
+- **«Usa per tutte le colonne»** (issue #103), in fondo al menu «Raggruppa» di ogni colonna: accesa, tutte le colonne partono da un elenco semplice e il raggruppamento scelto in una colonna vale per tutte; spenta, ogni colonna ritrova il suo. Salvata in `user_preferences.grouping_all` (null = spenta), uguale su ogni dispositivo.
+
 ### Solo chiusi oggi
 
 - In cima a **Fatto**, accanto a "Raggruppa", il bottone **"Solo chiusi oggi"** (issue #68, bozza del 30/11/2026). Acceso, Fatto mostra solo i task con `completed_at` nella giornata di oggi (ora locale) e il contatore diventa "2 di 5 task"; se oggi non è stato chiuso niente, "Nessun task chiuso oggi.". Spento, restano gli ultimi 14 giorni.
