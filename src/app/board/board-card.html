@@ -35,10 +35,12 @@
       />
       @if (task().projectFocus) {
         <svg lucideSun class="card__focus" aria-hidden="true"></svg
-        ><span class="visually-hidden"> A fuoco oggi.</span>
+        ><span class="visually-hidden"> {{ 'A fuoco oggi.' | t }}</span>
       }
       @if (rank(); as r) {
-        <span class="card__rank">#{{ r }}<span class="visually-hidden"> in priorità.</span></span>
+        <span class="card__rank"
+          >#{{ r }}<span class="visually-hidden"> {{ 'in priorità.' | t }}</span></span
+        >
       }
     </span>
   }
@@ -53,18 +55,20 @@
   @if (request(); as r) {
     @if (!underRequest()) {
       <span class="card__request"
-        ><span class="visually-hidden">Richiesta: </span>{{ r.title }}</span
+        ><span class="visually-hidden">{{ 'Richiesta:' | t }} </span>{{ r.title }}</span
       >
     }
   }
   <span class="card__foot">
     @if (!showProject()) {
       @if (rank(); as r) {
-        <span class="card__rank">#{{ r }}<span class="visually-hidden"> in priorità.</span></span>
+        <span class="card__rank"
+          >#{{ r }}<span class="visually-hidden"> {{ 'in priorità.' | t }}</span></span
+        >
       }
     }
     @if (busy()) {
-      <span class="card__date">Salvo…</span>
+      <span class="card__date">{{ 'Salvo…' | t }}</span>
     } @else if (date(); as d) {
       <span class="card__date" [class.card__date--overdue]="d.overdue">{{ d.text }}</span>
     }
@@ -73,35 +77,37 @@
         @if (task().source.channel; as channel) {
           <app-channel-icon [channel]="channel" />
         }
-        <span class="card__source-text"><span class="visually-hidden">Fonte: </span>{{ s }}</span>
+        <span class="card__source-text"
+          ><span class="visually-hidden">{{ 'Fonte:' | t }} </span>{{ s }}</span
+        >
       </span>
     }
     @if (openQuestions() > 0) {
       <span class="card__questions">
         <svg lucideCircleQuestionMark class="card__notes-icon" aria-hidden="true"></svg>
-        {{ openQuestions() }} {{ openQuestions() === 1 ? 'domanda aperta' : 'domande aperte' }}
+        {{ openQuestions() | tp: '1 domanda aperta' : '{n} domande aperte' }}
       </span>
     } @else if (hasNotes()) {
       <span class="card__notes">
         <svg lucideFileText class="card__notes-icon" aria-hidden="true"></svg>
-        note
+        {{ 'note' | t }}
       </span>
     }
     <span class="card__signals">
       @if (task().blocksOthers) {
         <svg lucideKeyRound class="signal" aria-hidden="true"></svg>
-        <span class="visually-hidden">Sblocca altri.</span>
+        <span class="visually-hidden">{{ 'Sblocca altri.' | t }}</span>
       }
       @if (task().hasQuestionToAsk) {
         <svg lucideMessageCircleQuestionMark class="signal" aria-hidden="true"></svg>
-        <span class="visually-hidden">Domanda da fare.</span>
+        <span class="visually-hidden">{{ 'Domanda da fare.' | t }}</span>
       } @else if (task().isWaiting) {
         <svg lucideHourglass class="signal" aria-hidden="true"></svg>
-        <span class="visually-hidden">Aspetta qualcuno.</span>
+        <span class="visually-hidden">{{ 'Aspetta qualcuno.' | t }}</span>
       }
       @if (task().isBlocked) {
         <svg lucideLock class="signal signal--blocked" aria-hidden="true"></svg>
-        <span class="visually-hidden">Bloccato.</span>
+        <span class="visually-hidden">{{ 'Bloccato.' | t }}</span>
       }
     </span>
   </span>

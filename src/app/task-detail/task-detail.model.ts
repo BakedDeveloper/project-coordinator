@@ -1,15 +1,20 @@
 import { formatShortDate } from '../all-projects/all-projects.model';
 import type { TaskChange, TaskDetail, TaskStatus } from '../data/task-detail.service';
+import { labels, locale, plural, t } from '../i18n/i18n';
 
-export const STATUS_LABELS: Record<TaskStatus, string> = {
+export const STATUS_LABELS: Readonly<Record<TaskStatus, string>> = labels({
   todo: 'Da fare',
   in_progress: 'In corso',
   on_hold: 'Sospeso',
   done: 'Fatto',
   cancelled: 'Annullato',
-};
+});
 
-const IMPACT_LABELS: Record<string, string> = { high: 'alta', medium: 'media', low: 'bassa' };
+const IMPACT_LABELS: Readonly<Record<string, string>> = labels({
+  high: 'alta',
+  medium: 'media',
+  low: 'bassa',
+});
 
 /** Days from `today` to `iso` (both `YYYY-MM-DD`): negative when past. */
 export function daysUntil(iso: string, today: string): number {
@@ -22,15 +27,15 @@ export function daysUntil(iso: string, today: string): number {
 export function dueIn(iso: string, today: string): string {
   const days = daysUntil(iso, today);
   if (days === 0) {
-    return 'scade oggi';
+    return t('scade oggi');
   }
   if (days === 1) {
-    return 'scade domani';
+    return t('scade domani');
   }
   if (days > 1) {
-    return `scade tra ${days} giorni`;
+    return t('scade tra {n} giorni', { n: days });
   }
-  return days === -1 ? 'scaduto da 1 giorno' : `scaduto da ${-days} giorni`;
+  return days === -1 ? t('scaduto da 1 giorno') : t('scaduto da {n} giorni', { n: -days });
 }
 
 /**
@@ -42,18 +47,18 @@ export function priorityReason(detail: TaskDetail, today: string): string | null
     return null;
   }
   if (detail.manualRank !== null) {
-    return 'ordinato a mano';
+    return t('ordinato a mano');
   }
   switch (detail.priorityLevel) {
     case 1:
       if (detail.blocksOthers) {
-        return 'sblocca altri task';
+        return t('sblocca altri task');
       }
       return detail.effectiveDueDate ? dueIn(detail.effectiveDueDate, today) : null;
     case 2:
-      return 'ha una domanda da fare';
+      return t('ha una domanda da fare');
     case 3:
-      return `importanza ${IMPACT_LABELS[detail.impact] ?? detail.impact}`;
+      return t('importanza {level}', { level: IMPACT_LABELS[detail.impact] ?? detail.impact });
     default:
       return null;
   }
@@ -63,17 +68,17 @@ export function priorityReason(detail: TaskDetail, today: string): string | null
 export function changedBy(source: string): string {
   switch (source) {
     case 'work':
-      return 'Claude lavoro';
+      return t('Claude lavoro');
     case 'personal':
-      return 'Claude personale';
+      return t('Claude personale');
     case 'github':
       return 'GitHub';
     default:
-      return 'Tu';
+      return t('Tu');
   }
 }
 
-const COLUMN_PHRASES: Record<string, string> = {
+const COLUMN_PHRASES: Readonly<Record<string, string>> = labels({
   title: 'ha cambiato il titolo',
   next_action: 'ha aggiornato la prossima azione',
   description: 'ha aggiornato la descrizione',
@@ -85,7 +90,7 @@ const COLUMN_PHRASES: Record<string, string> = {
   source_quote: 'ha scritto la frase della fonte',
   checkpoint_id: 'ha cambiato il checkpoint',
   estimated_hours: 'ha cambiato la stima',
-};
+});
 
 /**
  * The status move of a change, when there is one between two known statuses (issue #116): the
@@ -110,10 +115,10 @@ function isTaskStatus(value: unknown): value is TaskStatus {
  */
 export function changeText(change: TaskChange, withoutMove = false): string {
   if (change.operation === 'INSERT') {
-    return 'ha creato il task';
+    return t('ha creato il task');
   }
   if (change.operation === 'DELETE') {
-    return 'ha eliminato il task';
+    return t('ha eliminato il task');
   }
   const parts: string[] = [];
   const columns = new Set(change.changes.map((c) => c.column));
@@ -124,14 +129,14 @@ export function changeText(change: TaskChange, withoutMove = false): string {
       }
       const from = STATUS_LABELS[c.before as TaskStatus] ?? String(c.before);
       const to = STATUS_LABELS[c.after as TaskStatus] ?? String(c.after);
-      parts.push(`l'ha spostato da ${from} a ${to}`);
+      parts.push(t("l'ha spostato da {from} a {to}", { from, to }));
     } else if (c.column === 'trashed_at') {
-      parts.push(c.after === null ? "l'ha tolto dal cestino" : "l'ha messo nel cestino");
+      parts.push(c.after === null ? t("l'ha tolto dal cestino") : t("l'ha messo nel cestino"));
     } else if (c.column === 'due_date') {
       parts.push(
         typeof c.after === 'string'
-          ? `ha cambiato la scadenza: ${formatShortDate(c.after)}`
-          : 'ha tolto la scadenza',
+          ? t('ha cambiato la scadenza: {date}', { date: formatShortDate(c.after) })
+          : t('ha tolto la scadenza'),
       );
     } else if (COLUMN_PHRASES[c.column]) {
       parts.push(COLUMN_PHRASES[c.column]);
@@ -140,13 +145,13 @@ export function changeText(change: TaskChange, withoutMove = false): string {
   if (
     ['source_channel', 'source_person', 'source_date', 'source_note'].some((k) => columns.has(k))
   ) {
-    parts.push('ha cambiato la fonte');
+    parts.push(t('ha cambiato la fonte'));
   }
   if (['close_request', 'close_solution', 'close_open_questions'].some((k) => columns.has(k))) {
-    parts.push('ha scritto le note di chiusura');
+    parts.push(t('ha scritto le note di chiusura'));
   }
   if (parts.length === 0) {
-    return withoutMove ? '' : 'ha modificato il task';
+    return withoutMove ? '' : t('ha modificato il task');
   }
   return parts.join(', ');
 }
@@ -154,24 +159,24 @@ export function changeText(change: TaskChange, withoutMove = false): string {
 /** "oggi 9:14", "ieri 18:02", "28 nov" — the moment of a change, short. */
 export function whenText(iso: string, now: Date): string {
   const at = new Date(iso);
-  const time = at.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  const time = at.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
   const day = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
   if (day(at) === day(now)) {
-    return `oggi ${time}`;
+    return t('oggi {time}', { time });
   }
   if (day(at) === day(yesterday)) {
-    return `ieri ${time}`;
+    return t('ieri {time}', { time });
   }
-  return at.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+  return at.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 }
 
 /** "1,5 di 4 stimate", "1,5 ore", "nessuna" — the hours of the task. */
 export function hoursText(hours: number, estimated: number | null): string {
-  const n = (v: number) => v.toLocaleString('it-IT', { maximumFractionDigits: 2 });
+  const n = (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 2 });
   if (estimated !== null) {
-    return `${n(hours)} di ${n(estimated)} stimate`;
+    return t('{hours} di {estimated} stimate', { hours: n(hours), estimated: n(estimated) });
   }
-  return hours === 0 ? 'nessuna' : `${n(hours)} ${hours === 1 ? 'ora' : 'ore'}`;
+  return hours === 0 ? t('nessuna') : plural(hours, '1 ora', '{n} ore', { n: n(hours) });
 }

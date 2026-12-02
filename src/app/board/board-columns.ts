@@ -85,6 +85,7 @@ import {
   type Selection,
 } from './selection.model';
 import { StatusLabel } from '../shared/status-label';
+import { TranslatePipe, t, TranslatePluralPipe } from '../i18n/i18n';
 
 /** Why a column with tasks shows none: "Solo chiusi oggi", or the filters of issue #69. */
 type EmptyReason = 'today' | 'filters';
@@ -107,6 +108,8 @@ type EmptyReason = 'today' | 'filters';
 @Component({
   selector: 'app-board-columns',
   imports: [
+    TranslatePluralPipe,
+    TranslatePipe,
     HiddenDrop,
     StatusLabel,
     BoardCard,
@@ -220,10 +223,14 @@ export class BoardColumns {
     const left = many ? trashLeftOutMessage(many.github, many.hours) : null;
     const text =
       n === 1
-        ? 'Esce dalla board e dalle priorità. Lo ritrovi nel Cestino, da dove puoi ripristinarlo.'
-        : 'Escono dalla board e dalle priorità. Li ritrovi nel Cestino, da dove puoi ripristinarli.';
+        ? t(
+            'Esce dalla board e dalle priorità. Lo ritrovi nel Cestino, da dove puoi ripristinarlo.',
+          )
+        : t(
+            'Escono dalla board e dalle priorità. Li ritrovi nel Cestino, da dove puoi ripristinarli.',
+          );
     return {
-      heading: `Mettere ${n} task nel cestino?`,
+      heading: t('Mettere {n} task nel cestino?', { n }),
       text: left ? `${text} ${left}` : text,
       confirm: 'Metti nel cestino',
     };
@@ -316,7 +323,7 @@ export class BoardColumns {
       const key: TargetColumn = column.key;
       const hint =
         from.size === 1 && from.has(key)
-          ? 'qui ora'
+          ? t('qui ora')
           : this.visible().includes(key)
             ? null
             : 'colonna nascosta';
@@ -425,7 +432,7 @@ export class BoardColumns {
     this.doneTodayOnly.set(next);
     this.preferences.saveDoneTodayOnly(next).then(
       () => this.error.set(null),
-      () => this.error.set('Non sono riuscito a salvare il filtro di Fatto. Riprova.'),
+      () => this.error.set(t('Non sono riuscito a salvare il filtro di Fatto. Riprova.')),
     );
   }
 
@@ -448,7 +455,7 @@ export class BoardColumns {
     this.groupingAll.set(next);
     this.preferences.saveGroupingAll(next).then(
       () => this.error.set(null),
-      () => this.error.set('Non sono riuscito a salvare il raggruppamento. Riprova.'),
+      () => this.error.set(t('Non sono riuscito a salvare il raggruppamento. Riprova.')),
     );
   }
 
@@ -461,7 +468,7 @@ export class BoardColumns {
       this.groupingAll.set(levels);
       this.preferences.saveGroupingAll(levels).then(
         () => this.error.set(null),
-        () => this.error.set('Non sono riuscito a salvare il raggruppamento. Riprova.'),
+        () => this.error.set(t('Non sono riuscito a salvare il raggruppamento. Riprova.')),
       );
       return;
     }
@@ -472,7 +479,7 @@ export class BoardColumns {
     this.grouping.set(next);
     this.preferences.saveColumnGrouping(next).then(
       () => this.error.set(null),
-      () => this.error.set('Non sono riuscito a salvare il raggruppamento. Riprova.'),
+      () => this.error.set(t('Non sono riuscito a salvare il raggruppamento. Riprova.')),
     );
   }
 
@@ -517,7 +524,7 @@ export class BoardColumns {
     this.visible.set(next);
     this.preferences.saveBoardColumns(next).then(
       () => this.error.set(null),
-      () => this.error.set('Non sono riuscito a salvare la scelta delle colonne. Riprova.'),
+      () => this.error.set(t('Non sono riuscito a salvare la scelta delle colonne. Riprova.')),
     );
   }
 
@@ -620,7 +627,7 @@ export class BoardColumns {
         next.delete(key);
         return next;
       });
-      this.error.set('Non sono riuscito a salvare il nuovo ordine. Riprova.');
+      this.error.set(t('Non sono riuscito a salvare il nuovo ordine. Riprova.'));
     }
   }
 
@@ -821,7 +828,7 @@ export class BoardColumns {
       this.error.set(
         failed.length === 1
           ? `Non sono riuscito a spostare «${failed[0].title}». Riprova.`
-          : `Non sono riuscito a spostare ${failed.length} task. Riprova.`,
+          : t('Non sono riuscito a spostare {n} task. Riprova.', { n: failed.length }),
       );
     }
     if (failed.length < move.length) {
@@ -849,7 +856,7 @@ export class BoardColumns {
     try {
       hours = await this.trashService.withHours(candidates);
     } catch {
-      this.selectionNotice.set('Non sono riuscito a controllare i task selezionati. Riprova.');
+      this.selectionNotice.set(t('Non sono riuscito a controllare i task selezionati. Riprova.'));
       return;
     } finally {
       this.selectionBusy.set(false);
@@ -857,7 +864,7 @@ export class BoardColumns {
     const ids = candidates.filter((id) => !hours.has(id));
     if (ids.length === 0) {
       const why = trashLeftOutMessage(github, hours.size);
-      this.selectionNotice.set(why ? `Nessuno può andare nel cestino. ${why}` : null);
+      this.selectionNotice.set(why ? t('Nessuno può andare nel cestino. {why}', { why }) : null);
       return;
     }
     this.trashReturnFocus = trigger;
@@ -886,8 +893,10 @@ export class BoardColumns {
         left === 0
           ? null
           : left === 1
-            ? '1 task non è andato nel cestino: nel frattempo è cambiato. Riprova.'
-            : `${left} task non sono andati nel cestino: nel frattempo sono cambiati. Riprova.`,
+            ? t('1 task non è andato nel cestino: nel frattempo è cambiato. Riprova.')
+            : t('{n} task non sono andati nel cestino: nel frattempo sono cambiati. Riprova.', {
+                n: left,
+              }),
       );
       this.trashDialog().close();
       if (done.length > 0) {
@@ -955,7 +964,7 @@ export class BoardColumns {
         next.delete(task.id);
         return next;
       });
-      this.error.set(`Non sono riuscito a spostare «${task.title}». Riprova.`);
+      this.error.set(t('Non sono riuscito a spostare «{title}». Riprova.', { title: task.title }));
     }
   }
 }

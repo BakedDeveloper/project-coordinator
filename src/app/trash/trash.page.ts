@@ -19,15 +19,16 @@ import {
 } from '../data/trash.service';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { ProjectBadge } from '../shared/project-badge';
+import { TranslatePipe, labels, locale, t } from '../i18n/i18n';
 
 /** The column a task goes back to when restored. */
-const COLUMN_LABELS: Record<TrashedStatus, string> = {
+const COLUMN_LABELS: Readonly<Record<TrashedStatus, string>> = labels({
   todo: 'Da fare',
   in_progress: 'In corso',
   on_hold: 'Sospeso',
   done: 'Fatto',
   cancelled: 'Annullato',
-};
+});
 
 /** What the confirmation is about: one task, or the whole trash. */
 type Pending = { kind: 'one'; task: TrashedTask } | { kind: 'all'; ids: string[] };
@@ -46,7 +47,7 @@ interface Row extends TrashedTask {
  */
 @Component({
   selector: 'app-trash-page',
-  imports: [ConfirmDialog, ProjectBadge],
+  imports: [TranslatePipe, ConfirmDialog, ProjectBadge],
   templateUrl: './trash.page.html',
   styleUrl: './trash.page.css',
 })
@@ -81,8 +82,8 @@ export class TrashPage implements OnInit {
   protected readonly summary = computed(() => {
     const n = this.rows().length;
     return n === 0
-      ? 'Il cestino è vuoto.'
-      : `${n} task. Restano qui finché non li ripristini o li elimini.`;
+      ? t('Il cestino è vuoto.')
+      : t('{n} task. Restano qui finché non li ripristini o li elimini.', { n });
   });
 
   protected readonly confirmCopy = computed(() => {
@@ -90,18 +91,25 @@ export class TrashPage implements OnInit {
     if (pending?.kind === 'all') {
       const n = pending.ids.length;
       return {
-        heading: 'Svuotare il cestino?',
+        heading: t('Svuotare il cestino?'),
         text:
           n === 1
-            ? 'Il task nel cestino sparisce per sempre, con i suoi blocchi e le sue attese. Non si può annullare.'
-            : `I ${n} task nel cestino spariscono per sempre, con i loro blocchi e le loro attese. Non si può annullare.`,
-        confirm: 'Svuota cestino',
+            ? t(
+                'Il task nel cestino sparisce per sempre, con i suoi blocchi e le sue attese. Non si può annullare.',
+              )
+            : t(
+                'I {n} task nel cestino spariscono per sempre, con i loro blocchi e le loro attese. Non si può annullare.',
+                { n },
+              ),
+        confirm: t('Svuota cestino'),
       };
     }
     return {
-      heading: 'Eliminare il task per sempre?',
-      text: `«${pending?.task.title ?? ''}» sparisce con i suoi blocchi e le sue attese. Non si può annullare.`,
-      confirm: 'Elimina per sempre',
+      heading: t('Eliminare il task per sempre?'),
+      text: t('«{title}» sparisce con i suoi blocchi e le sue attese. Non si può annullare.', {
+        title: pending?.task.title ?? '',
+      }),
+      confirm: t('Elimina per sempre'),
     };
   });
 
@@ -128,10 +136,17 @@ export class TrashPage implements OnInit {
     try {
       const restored = await this.trash.restore([task.id]);
       this.drop(restored);
-      this.notice.set(`«${task.title}» è tornato in ${COLUMN_LABELS[task.status]}.`);
+      this.notice.set(
+        t('«{title}» è tornato in {column}.', {
+          title: task.title,
+          column: COLUMN_LABELS[task.status],
+        }),
+      );
       this.focusHeading();
     } catch {
-      this.error.set(`Non sono riuscito a ripristinare «${task.title}». Riprova.`);
+      this.error.set(
+        t('Non sono riuscito a ripristinare «{title}». Riprova.', { title: task.title }),
+      );
     } finally {
       this.setBusy(task.id, false);
     }
@@ -161,8 +176,8 @@ export class TrashPage implements OnInit {
       this.drop(deleted);
       this.notice.set(
         pending.kind === 'one'
-          ? `«${pending.task.title}» è stato eliminato per sempre.`
-          : 'Cestino svuotato.',
+          ? t('«{title}» è stato eliminato per sempre.', { title: pending.task.title })
+          : t('Cestino svuotato.'),
       );
       // The row is gone: the focus goes to the page title, not to a removed button.
       this.returnFocus = null;
@@ -172,8 +187,10 @@ export class TrashPage implements OnInit {
       // No details: they could contain project data (CLAUDE.md, Sicurezza).
       this.dialogError.set(
         e instanceof TrashHasHoursError
-          ? 'Nel frattempo sono state registrate ore: quel task non si può eliminare. Ripristinalo e spostalo in Annullato.'
-          : 'Non sono riuscito a eliminare. Riprova.',
+          ? t(
+              'Nel frattempo sono state registrate ore: quel task non si può eliminare. Ripristinalo e spostalo in Annullato.',
+            )
+          : t('Non sono riuscito a eliminare. Riprova.'),
       );
     } finally {
       this.deleting.set(false);
@@ -225,7 +242,7 @@ export class TrashPage implements OnInit {
 /** «30 nov», with the year only when it is not this year. */
 function shortDate(iso: string, now = new Date()): string {
   const date = new Date(iso);
-  return date.toLocaleDateString('it-IT', {
+  return date.toLocaleDateString(locale(), {
     day: 'numeric',
     month: 'short',
     ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),

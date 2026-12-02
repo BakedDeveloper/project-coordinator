@@ -30,6 +30,7 @@ import {
   taskNote,
 } from './requests.model';
 import { TaskDetailNav, afterDetailChanges } from '../task-detail/task-detail-nav';
+import { TranslatePipe, TranslatePluralPipe, t } from '../i18n/i18n';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -50,7 +51,7 @@ const LONG_SOURCE = 280;
  */
 @Component({
   selector: 'app-requests-list',
-  imports: [SourceRef, ProgressBar, LucideChevronRight],
+  imports: [TranslatePluralPipe, TranslatePipe, SourceRef, ProgressBar, LucideChevronRight],
   templateUrl: './requests-list.html',
   styleUrl: './requests-list.css',
 })
@@ -186,7 +187,9 @@ export class RequestsList {
   }
 
   protected replyButton(request: RequestSummary): string {
-    return request.person ? `Prepara la risposta per ${request.person}` : 'Prepara la risposta';
+    return request.person
+      ? t('Prepara la risposta per {who}', { who: request.person })
+      : t('Prepara la risposta');
   }
 
   /** Copies a summary to paste in the reply: done, in progress, questions. */
@@ -195,13 +198,13 @@ export class RequestsList {
       await navigator.clipboard.writeText(replyText(request.title, tasks));
       this.copied.set({ id: request.id, text: 'Riassunto copiato: incollalo nella risposta.' });
     } catch {
-      this.copied.set({ id: request.id, text: 'Non sono riuscito a copiare il riassunto.' });
+      this.copied.set({ id: request.id, text: t('Non sono riuscito a copiare il riassunto.') });
     }
   }
 
   protected completed(task: RequestTask): string | null {
     return task.completedAt
-      ? `fatto il ${formatShortDate(toIsoDate(new Date(task.completedAt)))}`
+      ? t('fatto il {date}', { date: formatShortDate(toIsoDate(new Date(task.completedAt))) })
       : null;
   }
 }

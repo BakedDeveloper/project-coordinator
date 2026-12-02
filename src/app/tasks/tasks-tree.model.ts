@@ -6,6 +6,7 @@ import type {
   TreeTask,
 } from '../data/tasks-tree.service';
 import { sourceSummary } from '../shared/source-labels';
+import { labels } from '../i18n/i18n';
 
 /** How a project is divided under its node (issue #72): by section or by request. */
 export type TreeMode = 'sezioni' | 'richieste';
@@ -43,10 +44,10 @@ export interface VisibleRow {
   parent: string | null;
 }
 
-export const NONE_LABELS: Record<TreeMode, string> = {
+export const NONE_LABELS: Readonly<Record<TreeMode, string>> = labels({
   sezioni: 'Senza sezione',
   richieste: 'Senza richiesta',
-};
+});
 
 /**
  * Builds the tree from the tasks that pass the filters: the projects in the order Simone gave

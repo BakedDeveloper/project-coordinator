@@ -11,6 +11,7 @@ import {
 import { projectColor } from '../all-projects/all-projects.model';
 import { ProjectPriorityService, type PriorityProject } from '../data/project-priority.service';
 import { moveInColumn } from './board.model';
+import { TranslatePipe, t } from '../i18n/i18n';
 
 /**
  * "Ordine progetti" on the shared board (issue #70, sketch B): a button that opens a panel with
@@ -22,6 +23,7 @@ import { moveInColumn } from './board.model';
 @Component({
   selector: 'app-project-order',
   imports: [
+    TranslatePipe,
     CdkDropList,
     CdkDrag,
     CdkDragHandle,
@@ -65,7 +67,7 @@ export class ProjectOrder {
       this.projects.set(await this.priority.list());
     } catch {
       // No details: they could contain project data (CLAUDE.md, Sicurezza).
-      this.error.set('Non riesco a leggere i progetti. Riprova.');
+      this.error.set(t('Non riesco a leggere i progetti. Riprova.'));
     }
   }
 
@@ -121,7 +123,7 @@ export class ProjectOrder {
     await this.save(
       () => this.priority.setOrder(ids),
       previous,
-      'Non sono riuscito a salvare il nuovo ordine. Riprova.',
+      t('Non sono riuscito a salvare il nuovo ordine. Riprova.'),
     );
   }
 
@@ -133,7 +135,7 @@ export class ProjectOrder {
     void this.save(
       () => this.priority.setFocus(project.id, !project.focusToday),
       previous,
-      `Non sono riuscito a cambiare il focus di «${project.name}». Riprova.`,
+      t('Non sono riuscito a cambiare il focus di «{name}». Riprova.', { name: project.name }),
     );
   }
 

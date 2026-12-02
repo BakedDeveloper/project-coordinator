@@ -26,6 +26,7 @@ import {
   type ChipKey,
 } from './filter.model';
 import { FiltersStore } from './filters.store';
+import { TranslatePipe, TranslatePluralPipe } from '../i18n/i18n';
 
 /** A project the panel offers. */
 export interface FilterProject {
@@ -44,7 +45,7 @@ type SectionKey = 'projects' | 'scope' | 'due' | 'source' | 'signals';
  */
 @Component({
   selector: 'app-task-filters',
-  imports: [LucideListFilter, LucideX],
+  imports: [TranslatePluralPipe, TranslatePipe, LucideListFilter, LucideX],
   templateUrl: './task-filters.html',
   styleUrl: './task-filters.css',
 })

@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 
 import type { TaskStatus } from '../data/task-detail.service';
 import { StatusLabel } from '../shared/status-label';
+import { TranslatePipe } from '../i18n/i18n';
 
 /** One line of the history of a task (issue #106): when, who, what. */
 export interface HistoryLine {
@@ -16,9 +17,9 @@ export interface HistoryLine {
 /** The history of a task in its detail popup, newest first, from `activity_log`. */
 @Component({
   selector: 'app-task-history',
-  imports: [StatusLabel],
+  imports: [TranslatePipe, StatusLabel],
   template: `
-    <h3 class="label" id="task-detail-history">Cronologia</h3>
+    <h3 class="label" id="task-detail-history">{{ 'Cronologia' | t }}</h3>
     <ol class="history" aria-labelledby="task-detail-history">
       @for (h of lines(); track $index) {
         <li class="history__item">
@@ -26,9 +27,8 @@ export interface HistoryLine {
           <span class="history__what"
             ><b>{{ h.who }}</b>
             @if (h.move; as m) {
-              l'ha spostato da <app-status [status]="m.from" /> a <app-status [status]="m.to" />{{
-                h.what ? ',' : ''
-              }}
+              {{ "l'ha spostato da" | t }} <app-status [status]="m.from" /> {{ 'a' | t }}
+              <app-status [status]="m.to" />{{ h.what ? ',' : '' }}
             }
             {{ h.what }}</span
           >

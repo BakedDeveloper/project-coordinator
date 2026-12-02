@@ -23,6 +23,7 @@ import { hasCloseNotes, openQuestionLines } from '../data/close-notes';
 import { ChannelIcon } from '../shared/channel-icon';
 import { ProjectBadge } from '../shared/project-badge';
 import { sourceShort } from '../shared/source-labels';
+import { TranslatePipe, t, TranslatePluralPipe } from '../i18n/i18n';
 
 /**
  * The compact card of the board (issues #57 and #66): project badge and priority number, title
@@ -35,6 +36,8 @@ import { sourceShort } from '../shared/source-labels';
 @Component({
   selector: 'app-board-card',
   imports: [
+    TranslatePluralPipe,
+    TranslatePipe,
     ProjectBadge,
     ChannelIcon,
     LucideCheck,
@@ -150,7 +153,9 @@ export class BoardCard {
     const task = this.task();
     if (task.completedAt !== null) {
       return {
-        text: `fatto il ${formatShortDate(toIsoDate(new Date(task.completedAt)))}`,
+        text: t('fatto il {date}', {
+          date: formatShortDate(toIsoDate(new Date(task.completedAt))),
+        }),
         overdue: false,
       };
     }

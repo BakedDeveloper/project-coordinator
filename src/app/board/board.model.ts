@@ -9,6 +9,7 @@ import type { ProjectDetail } from '../data/project.service';
 import type { SourceChannel } from '../data/request-source';
 import type { ScopeFilter } from '../all-projects/all-projects.model';
 import { CHANNEL_LABELS, specificSourceLabel } from '../shared/source-labels';
+import { labels } from '../i18n/i18n';
 
 export type ColumnKey = BoardColumnKey;
 
@@ -31,11 +32,11 @@ export const DEFAULT_VISIBLE_COLUMNS: readonly ColumnKey[] = BOARD_COLUMNS.map((
 export const DEFAULT_COLUMN_GROUPING: ColumnGrouping = { done: ['project'] };
 
 /** The grouping levels as the interface names them. */
-export const GROUP_LEVEL_LABELS: Record<GroupLevel, string> = {
+export const GROUP_LEVEL_LABELS: Readonly<Record<GroupLevel, string>> = labels({
   project: 'Progetto',
   channel: 'Canale',
   source: 'Fonte specifica',
-};
+});
 
 /** Fatto shows the tasks completed today and in the 13 days before. */
 export const DONE_DAYS = 14;

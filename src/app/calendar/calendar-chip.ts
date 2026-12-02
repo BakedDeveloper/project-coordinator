@@ -5,6 +5,7 @@ import { LucideFlag, LucideHourglass } from '@lucide/angular';
 import { projectColor } from '../all-projects/all-projects.model';
 import type { CalendarItem } from '../data/calendar.service';
 import { TaskDetailNav } from '../task-detail/task-detail-nav';
+import { TranslatePipe } from '../i18n/i18n';
 
 /**
  * One item of the calendar (issue #71): the project's short name in its colour, an icon for a
@@ -13,7 +14,7 @@ import { TaskDetailNav } from '../task-detail/task-detail-nav';
  */
 @Component({
   selector: 'app-calendar-chip',
-  imports: [NgTemplateOutlet, LucideFlag, LucideHourglass],
+  imports: [TranslatePipe, NgTemplateOutlet, LucideFlag, LucideHourglass],
   template: `
     @let i = item();
     @if (i.taskId; as taskId) {
@@ -39,13 +40,13 @@ import { TaskDetailNav } from '../task-detail/task-detail-nav';
       </span>
       @if (i.kind === 'checkpoint') {
         <svg lucideFlag class="icon" aria-hidden="true"></svg>
-        <span class="visually-hidden">Checkpoint: </span>
+        <span class="visually-hidden">{{ 'Checkpoint:' | t }} </span>
       } @else if (i.kind === 'waiting') {
         <svg lucideHourglass class="icon" aria-hidden="true"></svg>
       }
       <span class="text">{{ i.title }}</span>
       @if (late()) {
-        <span class="visually-hidden"> (in ritardo)</span>
+        <span class="visually-hidden"> {{ '(in ritardo)' | t }}</span>
       }
     </ng-template>
   `,

@@ -41,6 +41,7 @@ import {
   whenText,
 } from './task-detail.model';
 import { StatusLabel } from '../shared/status-label';
+import { TranslatePipe, t } from '../i18n/i18n';
 
 type Field = 'title' | 'nextAction' | 'description' | 'dueDate' | 'impact' | 'source' | 'notes';
 
@@ -56,6 +57,7 @@ const COLUMN_LABELS = new Map(BOARD_COLUMNS.map((c) => [c.key, c.label]));
 @Component({
   selector: 'app-task-detail',
   imports: [
+    TranslatePipe,
     StatusLabel,
     ProjectBadge,
     SameRequest,
@@ -120,13 +122,19 @@ export class TaskDetailPopup {
     const title = this.detail()?.title ?? '';
     return this.trashHours()
       ? {
-          heading: 'Questo task ha ore registrate',
-          text: `«${title}» ha ore registrate, che devono restare: non va nel cestino. Se non serve più, spostalo in Annullato.`,
-          confirm: 'Sposta in Annullato',
+          heading: t('Questo task ha ore registrate'),
+          text: t(
+            '«{title}» ha ore registrate, che devono restare: non va nel cestino. Se non serve più, spostalo in Annullato.',
+            { title },
+          ),
+          confirm: t('Sposta in Annullato'),
         }
       : {
-          heading: 'Mettere il task nel cestino?',
-          text: `«${title}» esce dalla board e dalle priorità. Lo ritrovi nel Cestino, da dove puoi ripristinarlo.`,
+          heading: t('Mettere il task nel cestino?'),
+          text: t(
+            '«{title}» esce dalla board e dalle priorità. Lo ritrovi nel Cestino, da dove puoi ripristinarlo.',
+            { title },
+          ),
           confirm: 'Metti nel cestino',
         };
   });
@@ -268,7 +276,7 @@ export class TaskDetailPopup {
   }
 
   protected impactLabel(impact: TaskImpact): string {
-    return this.impacts.find((i) => i.value === impact)?.label ?? impact;
+    return t(this.impacts.find((i) => i.value === impact)?.label ?? impact);
   }
 
   // Editing in place ----------------------------------------------------------------
@@ -327,7 +335,7 @@ export class TaskDetailPopup {
       return;
     }
     if (field === 'title' && this.draft().trim() === '') {
-      this.message.set('Il titolo non può essere vuoto.');
+      this.message.set(t('Il titolo non può essere vuoto.'));
       return;
     }
     const edit: TaskEdit =
@@ -426,7 +434,7 @@ export class TaskDetailPopup {
       await navigator.clipboard.writeText(window.location.href);
       this.message.set('Link copiato.');
     } catch {
-      this.message.set('Non sono riuscito a copiare il link.');
+      this.message.set(t('Non sono riuscito a copiare il link.'));
     }
   }
 

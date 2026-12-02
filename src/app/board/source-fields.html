@@ -1,6 +1,6 @@
 <div class="source-fields">
   <div class="field">
-    <span class="field__label" [id]="idPrefix() + '-channel'">Canale</span>
+    <span class="field__label" [id]="idPrefix() + '-channel'">{{ 'Canale' | t }}</span>
     <div class="channels" role="group" [attr.aria-labelledby]="idPrefix() + '-channel'">
       @for (c of channels; track c.key) {
         <button
@@ -9,7 +9,7 @@
           [attr.aria-pressed]="source().channel === c.key"
           (click)="pickChannel(c.key)"
         >
-          <app-channel-icon [channel]="c.key" />{{ c.label }}
+          <app-channel-icon [channel]="c.key" />{{ c.label | t }}
         </button>
       }
     </div>
@@ -17,7 +17,7 @@
 
   <div class="source-fields__row">
     <label class="field">
-      <span class="field__label">Chi l'ha chiesto</span>
+      <span class="field__label">{{ "Chi l'ha chiesto" | t }}</span>
       <input
         class="field__input"
         type="text"
@@ -34,7 +34,7 @@
       </datalist>
     </label>
     <label class="field">
-      <span class="field__label">Quando</span>
+      <span class="field__label">{{ 'Quando' | t }}</span>
       <input
         class="field__input"
         type="date"
@@ -45,7 +45,7 @@
   </div>
 
   <label class="field">
-    <span class="field__label">Nota</span>
+    <span class="field__label">{{ 'Nota' | t }}</span>
     <input
       class="field__input"
       type="text"

@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { lang, ready, setLang } from '../i18n/i18n';
 import { LocalSettings } from '../shared/local-settings';
 import { ThemeService } from '../theme/theme.service';
 import { PersonalizationPage } from './personalization.page';
@@ -72,5 +73,18 @@ describe('PersonalizationPage', () => {
     await fixture.whenStable();
     expect(settings.statusStyle()).toBe('ring');
     expect(localStorage.getItem('coordinator.statusStyle')).toBe('ring');
+  });
+
+  it('switches the language of the interface at once (issue #73)', async () => {
+    const { fixture, element } = await setup();
+    expect(option(element, 'Italiano').checked).toBe(true);
+
+    option(element, 'English').click();
+    await ready();
+    await fixture.whenStable();
+    expect(lang()).toBe('en');
+    expect(localStorage.getItem('coordinator.language')).toBe('en');
+    expect(element.querySelector('.title')!.textContent?.trim()).toBe('Personalisation');
+    setLang('it');
   });
 });

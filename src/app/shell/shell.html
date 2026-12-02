@@ -9,21 +9,21 @@
       (click)="drawerOpen.set(!drawerOpen())"
     >
       <svg lucideMenu class="icon" aria-hidden="true"></svg>
-      <span class="visually-hidden">Menu</span>
+      <span class="visually-hidden">{{ 'Menu' | t }}</span>
     </button>
-    <a class="topbar__brand" routerLink="/">Coordinatore</a>
+    <a class="topbar__brand" routerLink="/">{{ 'Coordinatore' | t }}</a>
   </header>
 
   @if (drawerOpen()) {
     <div class="backdrop" aria-hidden="true" (click)="closeDrawer()"></div>
   }
 
-  <nav id="side-menu" class="sidebar" aria-label="Menu principale">
+  <nav id="side-menu" class="sidebar" [attr.aria-label]="'Menu principale' | t">
     <a class="sidebar__brand" routerLink="/">
       <span class="sidebar__logo"
         ><svg lucideLayoutGrid class="icon" aria-hidden="true"></svg
       ></span>
-      <span class="sidebar__brand-name">Coordinatore</span>
+      <span class="sidebar__brand-name">{{ 'Coordinatore' | t }}</span>
     </a>
 
     <ul class="nav">
@@ -37,7 +37,7 @@
             ariaCurrentWhenActive="page"
           >
             <svg [lucideIcon]="item.icon" class="icon" aria-hidden="true"></svg>
-            <span class="nav__label">{{ item.label }}</span>
+            <span class="nav__label">{{ item.label | t }}</span>
           </a>
         </li>
       }
@@ -54,9 +54,11 @@
           ariaCurrentWhenActive="page"
         >
           <svg lucideTrash2 class="icon" aria-hidden="true"></svg>
-          <span class="nav__label">Cestino</span>
+          <span class="nav__label">{{ 'Cestino' | t }}</span>
           @if (trash.count(); as n) {
-            <span class="nav__count">{{ n }}<span class="visually-hidden"> task</span></span>
+            <span class="nav__count"
+              >{{ n }}<span class="visually-hidden"> {{ 'task' | t }}</span></span
+            >
           }
         </a>
       </li>
@@ -68,7 +70,7 @@
           ariaCurrentWhenActive="page"
         >
           <svg lucidePalette class="icon" aria-hidden="true"></svg>
-          <span class="nav__label">Personalizza</span>
+          <span class="nav__label">{{ 'Personalizza' | t }}</span>
         </a>
       </li>
       <li>
@@ -79,7 +81,7 @@
           [attr.aria-disabled]="signingOut()"
         >
           <svg lucideLogOut class="icon" aria-hidden="true"></svg>
-          <span class="nav__label">Esci</span>
+          <span class="nav__label">{{ 'Esci' | t }}</span>
         </button>
       </li>
       <li class="sidebar__collapse">
@@ -94,7 +96,7 @@
           } @else {
             <svg lucidePanelLeftClose class="icon" aria-hidden="true"></svg>
           }
-          <span class="nav__label">Riduci il menu</span>
+          <span class="nav__label">{{ 'Riduci il menu' | t }}</span>
         </button>
       </li>
     </ul>
@@ -104,7 +106,7 @@
     <p class="shell__notice" role="status">
       @if (theme.saveFailed()) {
         <span class="shell__notice-text">
-          Tema cambiato solo su questo dispositivo: non è stato salvato.
+          {{ 'Tema cambiato solo su questo dispositivo: non è stato salvato.' | t }}
         </span>
       }
     </p>

@@ -19,6 +19,7 @@ import { TaskDetailNav, afterDetailChanges } from '../task-detail/task-detail-na
 import { TasksTree } from './tasks-tree';
 import { buildTree, projectOf, type TreeGroup, type TreeMode } from './tasks-tree.model';
 import { StatusLabel } from '../shared/status-label';
+import { TranslatePipe, TranslatePluralPipe, t } from '../i18n/i18n';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -31,7 +32,7 @@ type LoadState = 'loading' | 'ready' | 'error';
  */
 @Component({
   selector: 'app-tasks-page',
-  imports: [StatusLabel, TaskFiltersBar, TasksTree, SourceRef],
+  imports: [TranslatePluralPipe, TranslatePipe, StatusLabel, TaskFiltersBar, TasksTree, SourceRef],
   templateUrl: './tasks.page.html',
   styleUrl: './tasks.page.css',
 })
@@ -156,7 +157,11 @@ export class TasksPage {
     }
     const open = task.status !== 'done' && task.status !== 'cancelled';
     const late = open && date < this.today();
-    return { text: `${late ? 'Scaduto il' : 'Scade il'} ${formatShortDate(date)}`, late };
+    const when = formatShortDate(date);
+    return {
+      text: late ? t('Scaduto il {date}', { date: when }) : t('Scade il {date}', { date: when }),
+      late,
+    };
   }
 
   /** The highest number of the request of a task: the 10 of «8/10». */

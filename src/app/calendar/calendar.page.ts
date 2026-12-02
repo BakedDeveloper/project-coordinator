@@ -10,7 +10,7 @@ import { CLOCK } from '../shared/clock';
 import { afterDetailChanges } from '../task-detail/task-detail-nav';
 import { CalendarChip } from './calendar-chip';
 import {
-  WEEKDAYS,
+  weekdayNames,
   addDays,
   addMonths,
   byDay,
@@ -25,6 +25,7 @@ import {
   weekDays,
   type CalendarView,
 } from './calendar.model';
+import { TranslatePipe, TranslatePluralPipe } from '../i18n/i18n';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -40,7 +41,14 @@ const SHOWN_PER_DAY = 3;
  */
 @Component({
   selector: 'app-calendar-page',
-  imports: [CalendarChip, LucideChevronLeft, LucideChevronRight, LucideChevronDown],
+  imports: [
+    TranslatePluralPipe,
+    TranslatePipe,
+    CalendarChip,
+    LucideChevronLeft,
+    LucideChevronRight,
+    LucideChevronDown,
+  ],
   templateUrl: './calendar.page.html',
   styleUrl: './calendar.page.css',
   host: { '(document:keydown)': 'keydown($event)' },
@@ -68,7 +76,7 @@ export class CalendarPage {
   protected readonly late = signal<CalendarItem[]>([]);
   protected readonly projectsOpen = signal(false);
 
-  protected readonly weekdays = WEEKDAYS;
+  protected readonly weekdays = weekdayNames;
   protected readonly projectColor = projectColor;
   protected readonly title = computed(() => viewTitle(this.view(), this.day()));
   private readonly days = computed(() => byDay(this.items()));

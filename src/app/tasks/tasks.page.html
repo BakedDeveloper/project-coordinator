@@ -1,20 +1,20 @@
 <div class="head">
-  <h1 class="head__title">Task</h1>
-  <span class="switch" role="group" aria-label="Dividi per">
-    <span class="switch__label" aria-hidden="true">Dividi per</span>
+  <h1 class="head__title">{{ 'Task' | t }}</h1>
+  <span class="switch" role="group" [attr.aria-label]="'Dividi per' | t">
+    <span class="switch__label" aria-hidden="true">{{ 'Dividi per' | t }}</span>
     <button
       type="button"
       [attr.aria-pressed]="mode() === 'sezioni'"
       (click)="go({ dividi: 'sezioni' })"
     >
-      Sezioni
+      {{ 'Sezioni' | t }}
     </button>
     <button
       type="button"
       [attr.aria-pressed]="mode() === 'richieste'"
       (click)="go({ dividi: 'richieste' })"
     >
-      Richieste
+      {{ 'Richieste' | t }}
     </button>
   </span>
   <button
@@ -23,7 +23,7 @@
     [attr.aria-pressed]="withClosed()"
     (click)="go({ chiusi: !withClosed() })"
   >
-    <span class="box" aria-hidden="true"></span>Anche fatti e annullati
+    <span class="box" aria-hidden="true"></span>{{ 'Anche fatti e annullati' | t }}
   </button>
 </div>
 <app-task-filters
@@ -35,17 +35,17 @@
 
 @switch (state()) {
   @case ('loading') {
-    <p class="message" role="status">Carico i task…</p>
+    <p class="message" role="status">{{ 'Carico i task…' | t }}</p>
   }
   @case ('error') {
     <div class="message message--error" role="alert">
-      <p>Non riesco a caricare i task.</p>
-      <button type="button" class="button" (click)="load()">Riprova</button>
+      <p>{{ 'Non riesco a caricare i task.' | t }}</p>
+      <button type="button" class="button" (click)="load()">{{ 'Riprova' | t }}</button>
     </div>
   }
   @default {
     @if (nodes().length === 0) {
-      <p class="message">Nessun task con questi filtri.</p>
+      <p class="message">{{ 'Nessun task con questi filtri.' | t }}</p>
     } @else {
       <div class="layout">
         <app-tasks-tree
@@ -67,7 +67,10 @@
                   s.group ? s.group.name : s.node.project.name
                 }}</span
               >
-              <span class="count"><span class="visually-hidden">, </span>{{ s.count }} task</span>
+              <span class="count"
+                ><span class="visually-hidden">, </span
+                >{{ s.count | tp: '1 task' : '{n} task' }}</span
+              >
             </h2>
             @if (s.group; as g) {
               @let request = mode() === 'richieste' ? g.id : null;
@@ -76,7 +79,7 @@
                   {{ g.detail }}
                   @if (request) {
                     <button type="button" class="link" (click)="openRequest(request, $event)">
-                      Apri la richiesta
+                      {{ 'Apri la richiesta' | t }}
                     </button>
                   }
                 </p>
@@ -102,7 +105,8 @@
                     <span [textContent]="group.name"></span>
                   }
                   <span class="count"
-                    ><span class="visually-hidden">, </span>{{ group.tasks.length }} task</span
+                    ><span class="visually-hidden">, </span
+                    >{{ group.tasks.length | tp: '1 task' : '{n} task' }}</span
                   >
                 </h3>
               }

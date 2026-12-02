@@ -6,6 +6,7 @@ import { ProjectService, type ProjectLink } from '../data/project.service';
 import { LocalSettings, type MenuScope } from '../shared/local-settings';
 import { ProjectBadge } from '../shared/project-badge';
 import { groupProjects } from './projects-menu.model';
+import { TranslatePipe } from '../i18n/i18n';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -16,7 +17,7 @@ type LoadState = 'loading' | 'ready' | 'error';
  */
 @Component({
   selector: 'app-sidebar-projects',
-  imports: [RouterLink, RouterLinkActive, ProjectBadge],
+  imports: [TranslatePipe, RouterLink, RouterLinkActive, ProjectBadge],
   templateUrl: './sidebar-projects.html',
   styleUrl: './sidebar-projects.css',
 })

@@ -1,5 +1,6 @@
 import type { TaskStatus } from '../data/task-detail.service';
 import { changeText, statusMove } from '../task-detail/task-detail.model';
+import { keys, plural, t as tr } from '../i18n/i18n';
 
 /** One row of `v_project_activity` (issue #115), as the service reads it. */
 export interface ActivityRow {
@@ -94,7 +95,7 @@ export function summarize(rows: readonly ActivityRow[]): UpdateSummary {
           break;
         }
         if (row.operation === 'DELETE') {
-          note(t, 'ha eliminato il task');
+          note(t, tr('ha eliminato il task'));
           break;
         }
         const changes = Object.keys(after)
@@ -115,13 +116,16 @@ export function summarize(rows: readonly ActivityRow[]): UpdateSummary {
         if (row.taskId) {
           const t = entry(row.taskId);
           if (row.operation === 'INSERT') {
-            note(t, `attesa nuova: ${String(after['description'] ?? '')}`.trim());
+            note(
+              t,
+              tr('attesa nuova: {text}', { text: String(after['description'] ?? '') }).trim(),
+            );
           } else if (!before['asked_at'] && after['asked_at']) {
-            note(t, 'domanda fatta');
+            note(t, tr('domanda fatta'));
           } else if (!before['received_at'] && after['received_at']) {
-            note(t, 'risposta arrivata');
+            note(t, tr('risposta arrivata'));
           } else {
-            note(t, 'attesa aggiornata');
+            note(t, tr('attesa aggiornata'));
           }
         }
         break;
@@ -129,7 +133,7 @@ export function summarize(rows: readonly ActivityRow[]): UpdateSummary {
         if (row.taskId) {
           note(
             entry(row.taskId),
-            row.operation === 'DELETE' ? 'sbloccato' : 'bloccato da un altro task',
+            row.operation === 'DELETE' ? tr('sbloccato') : tr('bloccato da un altro task'),
           );
         }
         break;
@@ -157,25 +161,35 @@ export function summarize(rows: readonly ActivityRow[]): UpdateSummary {
   return { requests, tasks: list, other: [...new Set(other)] };
 }
 
+/** The phrases of the rest of the project, by table and operation. */
+const OTHER: Readonly<
+  Record<string, Readonly<Record<ActivityRow['operation'], readonly [string, string]>>>
+> = {
+  features: {
+    INSERT: keys('ha aggiunto la sezione «{name}»', 'ha aggiunto una sezione'),
+    UPDATE: keys('ha aggiornato la sezione «{name}»', 'ha aggiornato una sezione'),
+    DELETE: keys('ha tolto la sezione «{name}»', 'ha tolto una sezione'),
+  },
+  checkpoints: {
+    INSERT: keys('ha aggiunto il checkpoint «{name}»', 'ha aggiunto un checkpoint'),
+    UPDATE: keys('ha aggiornato il checkpoint «{name}»', 'ha aggiornato un checkpoint'),
+    DELETE: keys('ha tolto il checkpoint «{name}»', 'ha tolto un checkpoint'),
+  },
+};
+
 function otherText(row: ActivityRow): string {
   const name = String((row.newRow ?? row.oldRow ?? {})['name'] ?? '');
-  const verb =
-    row.operation === 'INSERT'
-      ? 'ha aggiunto'
-      : row.operation === 'DELETE'
-        ? 'ha tolto'
-        : 'ha aggiornato';
+  const phrases = OTHER[row.tableName]?.[row.operation];
+  if (phrases) {
+    return name ? tr(phrases[0], { name }) : tr(phrases[1]);
+  }
   switch (row.tableName) {
-    case 'features':
-      return `${verb} la sezione${name ? ` «${name}»` : ''}`;
-    case 'checkpoints':
-      return `${verb} il checkpoint${name ? ` «${name}»` : ''}`;
     case 'project_people':
-      return `${verb} una persona del progetto`;
+      return tr('ha aggiornato le persone del progetto');
     case 'projects':
-      return 'ha aggiornato il progetto';
+      return tr('ha aggiornato il progetto');
     default:
-      return `${verb} ${row.tableName}`;
+      return tr('ha aggiornato altro');
   }
 }
 
@@ -183,20 +197,20 @@ function otherText(row: ActivityRow): string {
 export function agoText(iso: string, now: Date): string {
   const minutes = Math.max(0, Math.round((now.getTime() - new Date(iso).getTime()) / 60_000));
   if (minutes < 1) {
-    return 'adesso';
+    return tr('adesso');
   }
   if (minutes < 60) {
-    return `${minutes} min fa`;
+    return tr('{n} min fa', { n: minutes });
   }
   const hours = Math.round(minutes / 60);
   if (hours < 24) {
-    return hours === 1 ? '1 ora fa' : `${hours} ore fa`;
+    return plural(hours, '1 ora fa', '{n} ore fa');
   }
   const days = Math.round(hours / 24);
   if (days === 1) {
-    return 'ieri';
+    return tr('ieri');
   }
-  return days < 30 ? `${days} giorni fa` : 'più di un mese fa';
+  return days < 30 ? tr('{n} giorni fa', { n: days }) : tr('più di un mese fa');
 }
 
 /** Updated in the last 24 hours: the pill is highlighted. */

@@ -3,35 +3,37 @@
     @if (project(); as p) {
       <app-project-badge [projectId]="p.id" [name]="p.name" [color]="projectColor(p.id, p.color)" />
     }
-    <h2 class="title" id="project-updates-title">Aggiornamenti del progetto</h2>
+    <h2 class="title" id="project-updates-title">{{ 'Aggiornamenti del progetto' | t }}</h2>
     <span class="head__actions">
       <button type="button" class="button button--ghost" (click)="copyLink()">
-        {{ copied() ? 'Link copiato' : 'Copia link' }}
+        {{ (copied() ? 'Link copiato' : 'Copia link') | t }}
       </button>
       <button type="button" class="icon-button" (click)="close()">
         <svg lucideX class="icon" aria-hidden="true"></svg
-        ><span class="visually-hidden">Chiudi</span>
+        ><span class="visually-hidden">{{ 'Chiudi' | t }}</span>
       </button>
     </span>
   </header>
 
   @switch (state()) {
     @case ('loading') {
-      <p class="status" role="status">Carico gli aggiornamenti…</p>
+      <p class="status" role="status">{{ 'Carico gli aggiornamenti…' | t }}</p>
     }
     @case ('error') {
       <div class="status" role="alert">
-        <p>Non riesco a leggere gli aggiornamenti.</p>
-        <button type="button" class="button" (click)="retry()">Riprova</button>
+        <p>{{ 'Non riesco a leggere gli aggiornamenti.' | t }}</p>
+        <button type="button" class="button" (click)="retry()">{{ 'Riprova' | t }}</button>
       </div>
     }
     @default {
       @if (updates().length === 0) {
-        <p class="status">Gli account di Claude non hanno ancora aggiornato questo progetto.</p>
+        <p class="status">
+          {{ 'Gli account di Claude non hanno ancora aggiornato questo progetto.' | t }}
+        </p>
       } @else {
         <div class="layout">
-          <nav class="runs" aria-label="Ultimi aggiornamenti">
-            <h3 class="label">Ultimi aggiornamenti</h3>
+          <nav class="runs" [attr.aria-label]="'Ultimi aggiornamenti' | t">
+            <h3 class="label">{{ 'Ultimi aggiornamenti' | t }}</h3>
             <ul class="runs__list">
               @for (u of updates(); track u.source + u.number) {
                 <li>
@@ -58,18 +60,18 @@
             }
             @switch (detailState()) {
               @case ('loading') {
-                <p class="muted" role="status">Carico le modifiche…</p>
+                <p class="muted" role="status">{{ 'Carico le modifiche…' | t }}</p>
               }
               @case ('error') {
                 <p class="muted" role="alert">
-                  Non riesco a leggere le modifiche di questo aggiornamento.
+                  {{ 'Non riesco a leggere le modifiche di questo aggiornamento.' | t }}
                 </p>
               }
               @default {
                 @if (summary(); as s) {
                   @if (s.requests.length > 0) {
                     <div>
-                      <h4 class="label">Richieste nuove</h4>
+                      <h4 class="label">{{ 'Richieste nuove' | t }}</h4>
                       <ul class="rows">
                         @for (r of s.requests; track r.id) {
                           <li class="row">
@@ -85,13 +87,13 @@
                   }
                   @if (s.tasks.length > 0) {
                     <div>
-                      <h4 class="label">Cosa è cambiato nei task</h4>
+                      <h4 class="label">{{ 'Cosa è cambiato nei task' | t }}</h4>
                       <ul class="rows">
                         @for (t of s.tasks; track t.taskId) {
                           @let ref = refs().tasks.get(t.taskId);
                           <li class="row">
                             <span class="what">{{
-                              t.created ? 'Nuovo' : t.move ? 'Stato' : 'Modificato'
+                              (t.created ? 'Nuovo' : t.move ? 'Stato' : 'Modificato') | t
                             }}</span>
                             <span class="change">
                               <button
@@ -103,7 +105,9 @@
                                   [source]="ref?.requestNumber ?? null"
                                   [position]="ref?.position ?? null"
                                   [last]="ref?.last ?? null"
-                                /><span [textContent]="ref?.title ?? t.title ?? 'Task'"></span>
+                                /><span
+                                  [textContent]="ref?.title ?? t.title ?? ('Task' | t)"
+                                ></span>
                               </button>
                               @if (t.move; as m) {
                                 <span class="move"
@@ -121,7 +125,7 @@
                   }
                   @if (s.other.length > 0) {
                     <div>
-                      <h4 class="label">Il resto del progetto</h4>
+                      <h4 class="label">{{ 'Il resto del progetto' | t }}</h4>
                       <ul class="rows">
                         @for (o of s.other; track o) {
                           <li class="row muted">{{ o }}</li>

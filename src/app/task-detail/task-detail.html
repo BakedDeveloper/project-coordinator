@@ -4,21 +4,25 @@
       <div class="detail__bar">
         <button type="button" class="icon-button" (click)="close()">
           <svg lucideX class="icon" aria-hidden="true"></svg
-          ><span class="visually-hidden">Chiudi</span>
+          ><span class="visually-hidden">{{ 'Chiudi' | t }}</span>
         </button>
       </div>
-      <p class="detail__status" role="status" id="task-detail-title">Carico il task…</p>
+      <p class="detail__status" role="status" id="task-detail-title">{{ 'Carico il task…' | t }}</p>
     }
     @case ('error') {
       <div class="detail__bar">
         <button type="button" class="icon-button" (click)="close()">
           <svg lucideX class="icon" aria-hidden="true"></svg
-          ><span class="visually-hidden">Chiudi</span>
+          ><span class="visually-hidden">{{ 'Chiudi' | t }}</span>
         </button>
       </div>
       <div class="detail__status" role="alert" id="task-detail-title">
-        <p>Non riesco a leggere il task: forse non c'è più, o il collegamento è sbagliato.</p>
-        <button type="button" class="button" (click)="retry()">Riprova</button>
+        <p>
+          {{
+            "Non riesco a leggere il task: forse non c'è più, o il collegamento è sbagliato." | t
+          }}
+        </p>
+        <button type="button" class="button" (click)="retry()">{{ 'Riprova' | t }}</button>
       </div>
     }
     @case ('ready') {
@@ -40,7 +44,9 @@
 
             @if (editing() === 'title') {
               <form class="inline" (submit)="save($event)">
-                <label class="visually-hidden" for="task-detail-title-input">Titolo</label>
+                <label class="visually-hidden" for="task-detail-title-input">{{
+                  'Titolo' | t
+                }}</label>
                 <input
                   id="task-detail-title-input"
                   class="input input--title"
@@ -51,9 +57,11 @@
                 />
                 <span class="inline__actions">
                   <button type="submit" class="button button--primary" [disabled]="busy()">
-                    Salva
+                    {{ 'Salva' | t }}
                   </button>
-                  <button type="button" class="button" (click)="cancel()">Annulla</button>
+                  <button type="button" class="button" (click)="cancel()">
+                    {{ 'Annulla' | t }}
+                  </button>
                 </span>
               </form>
             } @else {
@@ -70,16 +78,19 @@
                   {{ d.title }}
                 } @else {
                   <button type="button" class="editable editable--title" (click)="edit('title')">
-                    {{ d.title }}<span class="visually-hidden">, modifica il titolo</span>
+                    {{ d.title
+                    }}<span class="visually-hidden">{{ ', modifica il titolo' | t }}</span>
                   </button>
                 }
               </h2>
               @if (d.fromGithub) {
-                <p class="hint">Titolo e stato li decide GitHub: cambiali nella issue.</p>
+                <p class="hint">
+                  {{ 'Titolo e stato li decide GitHub: cambiali nella issue.' | t }}
+                </p>
               }
             }
 
-            <div class="quick" role="group" aria-label="Azioni">
+            <div class="quick" role="group" [attr.aria-label]="'Azioni' | t">
               @if (canStart() && d.status !== 'in_progress') {
                 <button
                   type="button"
@@ -92,12 +103,12 @@
                     look="icon"
                     [showName]="false"
                     [plain]="true"
-                  />Inizia
+                  />{{ 'Inizia' | t }}
                 </button>
               }
               @if (canFinish()) {
                 <button type="button" class="button" [disabled]="busy()" (click)="move('done')">
-                  <app-status status="done" look="icon" [showName]="false" />Fatto
+                  <app-status status="done" look="icon" [showName]="false" />{{ 'Fatto' | t }}
                 </button>
               }
               @if (targets().length > 0) {
@@ -110,7 +121,7 @@
                   [disabled]="busy()"
                   (click)="askTrash()"
                 >
-                  <svg lucideTrash2 class="icon" aria-hidden="true"></svg>Elimina
+                  <svg lucideTrash2 class="icon" aria-hidden="true"></svg>{{ 'Elimina' | t }}
                 </button>
               }
             </div>
@@ -120,7 +131,7 @@
             }
 
             <section class="block block--next" aria-labelledby="task-detail-next">
-              <h3 class="label" id="task-detail-next">Prossima azione</h3>
+              <h3 class="label" id="task-detail-next">{{ 'Prossima azione' | t }}</h3>
               @if (editing() === 'nextAction') {
                 <form class="inline" (submit)="save($event)">
                   <textarea
@@ -133,20 +144,22 @@
                   ></textarea>
                   <span class="inline__actions">
                     <button type="submit" class="button button--primary" [disabled]="busy()">
-                      Salva
+                      {{ 'Salva' | t }}
                     </button>
-                    <button type="button" class="button" (click)="cancel()">Annulla</button>
+                    <button type="button" class="button" (click)="cancel()">
+                      {{ 'Annulla' | t }}
+                    </button>
                   </span>
                 </form>
               } @else {
                 <button type="button" class="editable editable--next" (click)="edit('nextAction')">
-                  {{ d.nextAction || 'Nessuna: aggiungila' }}
+                  {{ d.nextAction || ('Nessuna: aggiungila' | t) }}
                 </button>
               }
             </section>
 
             <section class="block" aria-labelledby="task-detail-description">
-              <h3 class="label" id="task-detail-description">Descrizione</h3>
+              <h3 class="label" id="task-detail-description">{{ 'Descrizione' | t }}</h3>
               @if (editing() === 'description') {
                 <form class="inline" (submit)="save($event)">
                   <textarea
@@ -159,25 +172,27 @@
                   ></textarea>
                   <span class="inline__actions">
                     <button type="submit" class="button button--primary" [disabled]="busy()">
-                      Salva
+                      {{ 'Salva' | t }}
                     </button>
-                    <button type="button" class="button" (click)="cancel()">Annulla</button>
+                    <button type="button" class="button" (click)="cancel()">
+                      {{ 'Annulla' | t }}
+                    </button>
                   </span>
                 </form>
               } @else {
                 <button type="button" class="editable editable--text" (click)="edit('description')">
-                  {{ d.description || 'Nessuna descrizione: aggiungila' }}
+                  {{ d.description || ('Nessuna descrizione: aggiungila' | t) }}
                 </button>
               }
             </section>
 
             @if (d.status === 'done') {
               <section class="block" aria-labelledby="task-detail-notes">
-                <h3 class="label" id="task-detail-notes">Note di chiusura</h3>
+                <h3 class="label" id="task-detail-notes">{{ 'Note di chiusura' | t }}</h3>
                 @if (editing() === 'notes') {
                   <form class="inline inline--stack" (submit)="save($event)">
                     <label class="field"
-                      >Cosa è stato chiesto
+                      >{{ 'Cosa è stato chiesto' | t }}
                       <textarea
                         class="input"
                         rows="2"
@@ -187,7 +202,7 @@
                       ></textarea>
                     </label>
                     <label class="field"
-                      >Cosa è stato fatto
+                      >{{ 'Cosa è stato fatto' | t }}
                       <textarea
                         class="input"
                         rows="3"
@@ -197,7 +212,7 @@
                       ></textarea>
                     </label>
                     <label class="field"
-                      >Domande aperte, una per riga
+                      >{{ 'Domande aperte, una per riga' | t }}
                       <textarea
                         class="input"
                         rows="2"
@@ -208,25 +223,31 @@
                     </label>
                     <span class="inline__actions">
                       <button type="submit" class="button button--primary" [disabled]="busy()">
-                        Salva
+                        {{ 'Salva' | t }}
                       </button>
-                      <button type="button" class="button" (click)="cancel()">Annulla</button>
+                      <button type="button" class="button" (click)="cancel()">
+                        {{ 'Annulla' | t }}
+                      </button>
                     </span>
                   </form>
                 } @else {
                   <button type="button" class="editable editable--text" (click)="edit('notes')">
                     @if (d.closeNotes.request || d.closeNotes.solution || questions().length > 0) {
                       @if (d.closeNotes.request) {
-                        <span class="note"><b>Richiesta:</b> {{ d.closeNotes.request }}</span>
+                        <span class="note"
+                          ><b>{{ 'Richiesta:' | t }}</b> {{ d.closeNotes.request }}</span
+                        >
                       }
                       @if (d.closeNotes.solution) {
-                        <span class="note"><b>Soluzione:</b> {{ d.closeNotes.solution }}</span>
+                        <span class="note"
+                          ><b>{{ 'Soluzione:' | t }}</b> {{ d.closeNotes.solution }}</span
+                        >
                       }
                       @for (q of questions(); track $index) {
-                        <span class="note note--question">Domanda aperta: {{ q }}</span>
+                        <span class="note note--question">{{ 'Domanda aperta:' | t }} {{ q }}</span>
                       }
                     } @else {
-                      Nessuna nota: aggiungile
+                      {{ 'Nessuna nota: aggiungile' | t }}
                     }
                   </button>
                 }
@@ -250,19 +271,19 @@
           </div>
 
           <!-- Properties -------------------------------------------------------------- -->
-          <aside class="side" aria-label="Proprietà del task">
+          <aside class="side" [attr.aria-label]="'Proprietà del task' | t">
             <div class="side__bar">
               <button type="button" class="button button--ghost" (click)="copyLink()">
-                <svg lucideLink class="icon" aria-hidden="true"></svg>Copia link
+                <svg lucideLink class="icon" aria-hidden="true"></svg>{{ 'Copia link' | t }}
               </button>
               <button type="button" class="icon-button" (click)="close()">
                 <svg lucideX class="icon" aria-hidden="true"></svg
-                ><span class="visually-hidden">Chiudi</span>
+                ><span class="visually-hidden">{{ 'Chiudi' | t }}</span>
               </button>
             </div>
             <dl class="props">
               <div class="prop">
-                <dt>Stato</dt>
+                <dt>{{ 'Stato' | t }}</dt>
                 <dd>
                   <span class="statuses">
                     <app-status [status]="d.status" />
@@ -273,7 +294,7 @@
                 </dd>
               </div>
               <div class="prop">
-                <dt>Priorità</dt>
+                <dt>{{ 'Priorità|task' | t }}</dt>
                 <dd>
                   @if (d.priorityRank !== null) {
                     <b>#{{ d.priorityRank }}</b>
@@ -281,17 +302,19 @@
                       <span class="muted"> · {{ r }}</span>
                     }
                   } @else {
-                    <span class="muted">nessuna (solo i task aperti dei progetti attivi)</span>
+                    <span class="muted">{{
+                      'nessuna (solo i task aperti dei progetti attivi)' | t
+                    }}</span>
                   }
                   @if (place(); as p) {
-                    <span class="order" role="group" aria-label="Ordine a mano">
+                    <span class="order" role="group" [attr.aria-label]="'Ordine a mano' | t">
                       <button
                         type="button"
                         class="small"
                         [disabled]="!p.canUp"
                         (click)="reorder('up')"
                       >
-                        Su
+                        {{ 'Su' | t }}
                       </button>
                       <button
                         type="button"
@@ -299,11 +322,11 @@
                         [disabled]="!p.canDown"
                         (click)="reorder('down')"
                       >
-                        Giù
+                        {{ 'Giù' | t }}
                       </button>
                       @if (p.manual) {
                         <button type="button" class="small" (click)="resetRank()">
-                          Torna automatico
+                          {{ 'Torna automatico' | t }}
                         </button>
                       }
                     </span>
@@ -311,7 +334,7 @@
                 </dd>
               </div>
               <div class="prop">
-                <dt id="task-detail-due">Scadenza</dt>
+                <dt id="task-detail-due">{{ 'Scadenza' | t }}</dt>
                 <dd>
                   @if (editing() === 'dueDate') {
                     <form class="inline" (submit)="save($event)">
@@ -324,9 +347,11 @@
                       />
                       <span class="inline__actions">
                         <button type="submit" class="small small--primary" [disabled]="busy()">
-                          Salva
+                          {{ 'Salva' | t }}
                         </button>
-                        <button type="button" class="small" (click)="cancel()">Annulla</button>
+                        <button type="button" class="small" (click)="cancel()">
+                          {{ 'Annulla' | t }}
+                        </button>
                       </span>
                     </form>
                   } @else {
@@ -336,10 +361,10 @@
                           >{{ u.date }} · {{ u.when }}</span
                         >
                         @if (u.fromCheckpoint) {
-                          <span class="muted"> (dal checkpoint)</span>
+                          <span class="muted"> {{ '(dal checkpoint)' | t }}</span>
                         }
                       } @else {
-                        <span class="muted">nessuna</span>
+                        <span class="muted">{{ 'nessuna' | t }}</span>
                       }
                     </button>
                   }
@@ -347,7 +372,7 @@
               </div>
               @if (d.checkpointName) {
                 <div class="prop">
-                  <dt>Checkpoint</dt>
+                  <dt>{{ 'Checkpoint' | t }}</dt>
                   <dd>
                     <svg lucideFlag class="icon icon--small" aria-hidden="true"></svg
                     >{{ d.checkpointName }}
@@ -358,7 +383,7 @@
                 </div>
               }
               <div class="prop">
-                <dt id="task-detail-impact">Importanza</dt>
+                <dt id="task-detail-impact">{{ 'Importanza' | t }}</dt>
                 <dd>
                   @if (editing() === 'impact') {
                     <select
@@ -368,7 +393,7 @@
                       (change)="draft.set(value($event)); save()"
                     >
                       @for (i of impacts; track i.value) {
-                        <option [value]="i.value">{{ i.label }}</option>
+                        <option [value]="i.value">{{ i.label | t }}</option>
                       }
                     </select>
                   } @else {
@@ -379,37 +404,39 @@
                 </dd>
               </div>
               <div class="prop">
-                <dt>Ore</dt>
+                <dt>{{ 'Ore' | t }}</dt>
                 <dd>{{ hours() }}</dd>
               </div>
               <div class="prop prop--wide">
-                <dt>Fonte</dt>
+                <dt>{{ 'Fonte' | t }}</dt>
                 <dd>
                   @if (editing() === 'source') {
                     <form class="inline inline--stack" (submit)="save($event)">
                       <app-source-fields idPrefix="task-detail-source" [(source)]="draftSource" />
                       <span class="inline__actions">
                         <button type="submit" class="small small--primary" [disabled]="busy()">
-                          Salva
+                          {{ 'Salva' | t }}
                         </button>
-                        <button type="button" class="small" (click)="cancel()">Annulla</button>
+                        <button type="button" class="small" (click)="cancel()">
+                          {{ 'Annulla' | t }}
+                        </button>
                       </span>
                     </form>
                   } @else {
                     <button type="button" class="editable" (click)="edit('source')">
-                      {{ sourceText() || 'non indicata' }}
+                      {{ sourceText() || ('non indicata' | t) }}
                     </button>
                   }
                 </dd>
               </div>
               @if (d.waiting.length > 0) {
                 <div class="prop prop--wide">
-                  <dt>Aspetta</dt>
+                  <dt>{{ 'Aspetta' | t }}</dt>
                   <dd>
                     @for (w of d.waiting; track $index) {
                       <span class="line"
                         ><b>{{ w.person }}</b
-                        >: {{ w.description }}{{ w.asked ? '' : ' · da chiedere' }}</span
+                        >: {{ w.description }}{{ w.asked ? '' : ' · ' + ('da chiedere' | t) }}</span
                       >
                     }
                   </dd>
@@ -417,7 +444,7 @@
               }
               @if (d.blockedBy.length > 0) {
                 <div class="prop prop--wide">
-                  <dt>Bloccato da</dt>
+                  <dt>{{ 'Bloccato da' | t }}</dt>
                   <dd>
                     @for (b of d.blockedBy; track $index) {
                       <span class="line">{{ b }}</span>
@@ -427,7 +454,7 @@
               }
               @if (d.blocks.length > 0) {
                 <div class="prop prop--wide">
-                  <dt>Sblocca</dt>
+                  <dt>{{ 'Sblocca' | t }}</dt>
                   <dd>
                     @for (b of d.blocks; track $index) {
                       <span class="line">{{ b }}</span>
@@ -447,7 +474,7 @@
   [heading]="trashCopy().heading"
   [text]="trashCopy().text"
   [confirmLabel]="trashCopy().confirm"
-  busyLabel="Un momento…"
+  [busyLabel]="'Un momento…' | t"
   [danger]="!trashHours()"
   [busy]="busy()"
   [error]="trashError()"

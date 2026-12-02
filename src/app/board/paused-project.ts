@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { projectColor } from '../all-projects/all-projects.model';
 import type { PausedProject } from '../data/board.service';
 import { ProjectBadge } from '../shared/project-badge';
+import { TranslatePipe, plural } from '../i18n/i18n';
 
 /**
  * A suspended project on the board: one entry at the top of Sospeso instead of its tasks,
@@ -11,7 +12,7 @@ import { ProjectBadge } from '../shared/project-badge';
  */
 @Component({
   selector: 'app-paused-project',
-  imports: [RouterLink, ProjectBadge],
+  imports: [TranslatePipe, RouterLink, ProjectBadge],
   templateUrl: './paused-project.html',
   styleUrl: './paused-project.css',
 })
@@ -24,6 +25,6 @@ export class PausedProjectEntry {
   protected readonly color = computed(() => projectColor(this.project().id, this.project().color));
   protected readonly count = computed(() => {
     const n = this.project().openTasks;
-    return n === 1 ? '1 task aperto' : `${n} task aperti`;
+    return plural(n, '1 task aperto', '{n} task aperti');
   });
 }

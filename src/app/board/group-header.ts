@@ -16,6 +16,7 @@ import { RequestDetailNav } from '../request-detail/request-detail-nav';
 import { CHANNEL_LABELS } from '../shared/source-labels';
 import { SourceRef } from '../shared/source-ref';
 import type { TaskGroup } from './board.model';
+import { TranslatePipe, plural } from '../i18n/i18n';
 
 /**
  * The heading of a group in a grouped column (issue #67): the project badge, the channel with
@@ -25,6 +26,7 @@ import type { TaskGroup } from './board.model';
 @Component({
   selector: 'app-group-header',
   imports: [
+    TranslatePipe,
     ProjectBadge,
     ChannelIcon,
     ProgressBar,
@@ -86,8 +88,12 @@ export class GroupHeader {
   protected openRequest(id: string, event: Event): void {
     this.requestNav.open(id, event.currentTarget as HTMLElement);
   }
-  protected readonly count = computed(() => `${this.group().tasks.length} task`);
-  protected readonly here = computed(() => `${this.group().tasks.length} task qui`);
+  protected readonly count = computed(() =>
+    plural(this.group().tasks.length, '1 task', '{n} task'),
+  );
+  protected readonly here = computed(() =>
+    plural(this.group().tasks.length, '1 task qui', '{n} task qui'),
+  );
 
   protected readonly requestMeta = computed(() => {
     const r = this.request();

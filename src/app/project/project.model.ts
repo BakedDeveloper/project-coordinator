@@ -1,5 +1,6 @@
 import type { ProjectScope } from '../data/priorities.service';
 import type { Checkpoint, ProjectStatus, ProjectTask } from '../data/project.service';
+import { labels } from '../i18n/i18n';
 
 export type ColumnKey = 'in_progress' | 'todo' | 'blocked';
 
@@ -9,16 +10,16 @@ export const COLUMNS: readonly { key: ColumnKey; label: string }[] = [
   { key: 'blocked', label: 'Bloccato' },
 ];
 
-export const SCOPE_LABELS: Record<ProjectScope, string> = {
+export const SCOPE_LABELS: Readonly<Record<ProjectScope, string>> = labels({
   work: 'Lavoro',
   personal: 'Personale',
-};
+});
 
-export const STATUS_LABELS: Record<ProjectStatus, string> = {
+export const STATUS_LABELS: Readonly<Record<ProjectStatus, string>> = labels({
   active: 'Attivo',
   paused: 'In pausa',
   closed: 'Chiuso',
-};
+});
 
 export type Cells = Record<ColumnKey, ProjectTask[]>;
 

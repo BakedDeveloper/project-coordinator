@@ -2,11 +2,12 @@ import { Component, input, output, signal } from '@angular/core';
 
 import type { TargetColumn } from '../board/board.model';
 import { StatusLabel } from '../shared/status-label';
+import { TranslatePipe } from '../i18n/i18n';
 
 /** "Sposta in…" of the task detail (issue #106): a button and the columns the task can go to. */
 @Component({
   selector: 'app-move-menu',
-  imports: [StatusLabel],
+  imports: [TranslatePipe, StatusLabel],
   host: { '(keydown.escape)': 'escape($event)' },
   template: `
     <button
@@ -17,7 +18,7 @@ import { StatusLabel } from '../shared/status-label';
       [disabled]="disabled()"
       (click)="open.set(!open())"
     >
-      Sposta in…
+      {{ 'Sposta in…' | t }}
     </button>
     @if (open()) {
       <ul class="menu" id="task-detail-move">

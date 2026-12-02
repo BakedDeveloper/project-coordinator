@@ -4,6 +4,7 @@ import { SOURCE_CHANNELS, type RequestSource, type SourceChannel } from '../data
 import { TaskDetailService } from '../data/task-detail.service';
 import { ChannelIcon } from '../shared/channel-icon';
 import { CHANNEL_LABELS } from '../shared/source-labels';
+import { TranslatePipe } from '../i18n/i18n';
 
 /**
  * The fields of a request source (issue #67): the channel as a row of choices, who asked
@@ -12,7 +13,7 @@ import { CHANNEL_LABELS } from '../shared/source-labels';
  */
 @Component({
   selector: 'app-source-fields',
-  imports: [ChannelIcon],
+  imports: [TranslatePipe, ChannelIcon],
   templateUrl: './source-fields.html',
   styleUrl: './source-fields.css',
 })

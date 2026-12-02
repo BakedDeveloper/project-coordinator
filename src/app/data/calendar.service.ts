@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { SUPABASE } from './supabase.client';
+import { t } from '../i18n/i18n';
 
 /** What a day of the calendar holds (issue #71). */
 export type CalendarKind = 'task' | 'checkpoint' | 'waiting';
@@ -162,7 +163,9 @@ export class CalendarService {
           return [];
         }
         const person = (w.people as { name: string } | null)?.name;
-        const title = person ? `Chiedere a ${person}: ${w.description}` : w.description;
+        const title = person
+          ? t('Chiedere a {person}: {text}', { person, text: w.description })
+          : w.description;
         return item('waiting', w.id, task.id, title, w.ask_by, task.project_id);
       }),
     ];

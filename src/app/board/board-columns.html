@@ -7,7 +7,7 @@
   <app-columns-menu [visible]="visible()" (toggled)="toggleColumn($event.key, $event.show)" />
 </div>
 
-<div class="column-tabs" role="group" aria-label="Colonna da mostrare">
+<div class="column-tabs" role="group" [attr.aria-label]="'Colonna da mostrare' | t">
   @for (column of displayed(); track column.key) {
     <button
       type="button"
@@ -25,7 +25,9 @@
 @if (error(); as message) {
   <div class="move-error" role="alert">
     <p class="move-error__text">{{ message }}</p>
-    <button type="button" class="move-error__close" (click)="error.set(null)">Chiudi</button>
+    <button type="button" class="move-error__close" (click)="error.set(null)">
+      {{ 'Chiudi' | t }}
+    </button>
   </div>
 }
 
@@ -42,8 +44,8 @@
           class="column__count"
           >{{
             column.tasks.length === column.total
-              ? column.total + ' task'
-              : column.tasks.length + ' di ' + column.total + ' task'
+              ? (column.total | tp: '1 task' : '{n} task')
+              : ('{shown} di {n} task' | t: { shown: column.tasks.length, n: column.total })
           }}</span
         >
       </h2>
@@ -59,13 +61,13 @@
               @if (doneTodayOnly()) {
                 <svg lucideCheck class="done-today__icon" aria-hidden="true"></svg>
               }
-              Solo chiusi oggi
+              {{ 'Solo chiusi oggi' | t }}
             </button>
           }
           @if (column.tasks.length > 0) {
             <app-grouping-menu
               [columnKey]="column.key"
-              [columnLabel]="column.label"
+              [columnLabel]="column.label | t"
               [levels]="levelsOf(column.key)"
               [available]="availableLevels()"
               [sameForAll]="groupingAll() !== null"
@@ -85,7 +87,7 @@
         (cdkDropListDropped)="dropped($event)"
       >
         @if (column.key === 'on_hold' && pausedProjects().length > 0) {
-          <ul class="column__list" aria-label="Progetti sospesi">
+          <ul class="column__list" [attr.aria-label]="'Progetti sospesi' | t">
             @for (p of pausedProjects(); track p.id) {
               <li>
                 <app-paused-project
@@ -190,15 +192,15 @@
             />
           }
         } @else if (column.empty === 'today') {
-          <p class="column__empty">Nessun task chiuso oggi.</p>
+          <p class="column__empty">{{ 'Nessun task chiuso oggi.' | t }}</p>
         } @else if (column.empty === 'filters') {
-          <p class="column__empty">Nessun task con questi filtri.</p>
+          <p class="column__empty">{{ 'Nessun task con questi filtri.' | t }}</p>
         } @else if (column.key === 'in_progress' && nextToStart(); as next) {
           <p class="column__empty">
-            Niente in corso. Il prossimo da iniziare: <strong>{{ next.title }}</strong>
+            {{ 'Niente in corso. Il prossimo da iniziare:' | t }} <strong>{{ next.title }}</strong>
           </p>
         } @else if (column.key !== 'on_hold' || pausedProjects().length === 0) {
-          <p class="column__empty">Nessun task.</p>
+          <p class="column__empty">{{ 'Nessun task.' | t }}</p>
         }
       </div>
     </section>
@@ -234,7 +236,7 @@
   [heading]="trashCopy().heading"
   [text]="trashCopy().text"
   [confirmLabel]="trashCopy().confirm"
-  busyLabel="Sposto nel cestino…"
+  [busyLabel]="'Sposto nel cestino…' | t"
   [busy]="trashing()"
   [error]="trashError()"
   (confirm)="confirmTrash()"

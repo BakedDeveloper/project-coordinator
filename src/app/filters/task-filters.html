@@ -10,20 +10,20 @@
     (click)="openPanel()"
   >
     <svg lucideListFilter class="trigger__icon" aria-hidden="true"></svg>
-    Filtri
+    {{ 'Filtri' | t }}
     @if (chips().length > 0) {
       <span class="trigger__count">· {{ chips().length }}</span>
     }
   </button>
   @if (chips().length > 0) {
-    <ul class="chips" aria-label="Filtri attivi">
+    <ul class="chips" [attr.aria-label]="'Filtri attivi' | t">
       @for (chip of chips(); track chip.key) {
         <li class="chip">
           <span class="chip__label">{{ chip.label }}</span>
           <button
             type="button"
             class="chip__remove"
-            [attr.aria-label]="'Togli il filtro ' + chip.label"
+            [attr.aria-label]="'Togli il filtro {label}' | t: { label: chip.label }"
             (click)="remove(chip.key)"
           >
             <svg lucideX class="chip__icon" aria-hidden="true"></svg>
@@ -31,7 +31,7 @@
         </li>
       }
     </ul>
-    <button type="button" class="reset-all" (click)="clear()">Azzera tutto</button>
+    <button type="button" class="reset-all" (click)="clear()">{{ 'Azzera tutto' | t }}</button>
   }
 </div>
 @if (store.error(); as message) {
@@ -47,11 +47,11 @@
 >
   @if (open()) {
     <div class="panel__head">
-      <h2 class="panel__title" id="task-filters-title">Filtri</h2>
+      <h2 class="panel__title" id="task-filters-title">{{ 'Filtri' | t }}</h2>
       <button
         type="button"
         class="panel__close"
-        aria-label="Chiudi i filtri"
+        [attr.aria-label]="'Chiudi i filtri' | t"
         (click)="closePanel()"
       >
         <svg lucideX class="panel__close-icon" aria-hidden="true"></svg>
@@ -62,13 +62,13 @@
       @if (showProjects()) {
         <details class="section" [open]="openSections().has('projects')">
           <summary class="section__title">
-            Progetti
+            {{ 'Progetti' | t }}
             @if (filters().projects; as chosen) {
               <span class="section__count">{{ chosen.length }}</span>
             }
           </summary>
           <fieldset class="section__body section__body--grid">
-            <legend class="visually-hidden">Progetti da mostrare</legend>
+            <legend class="visually-hidden">{{ 'Progetti da mostrare' | t }}</legend>
             @for (p of projects(); track p.id) {
               <label class="check">
                 <input
@@ -80,22 +80,22 @@
                 <span class="check__label">{{ p.name }}</span>
               </label>
             } @empty {
-              <p class="section__empty">Nessun progetto con task.</p>
+              <p class="section__empty">{{ 'Nessun progetto con task.' | t }}</p>
             }
           </fieldset>
         </details>
 
         <details class="section" [open]="openSections().has('scope')">
-          <summary class="section__title">Ambito</summary>
+          <summary class="section__title">{{ 'Ambito' | t }}</summary>
           <div class="section__body">
-            <div class="segmented" role="group" aria-label="Ambito">
+            <div class="segmented" role="group" [attr.aria-label]="'Ambito' | t">
               <button
                 type="button"
                 class="segmented__option"
                 [attr.aria-pressed]="filters().scope === undefined"
                 (click)="chooseScope(undefined)"
               >
-                Tutti
+                {{ 'Tutti' | t }}
               </button>
               @for (s of scopes; track s) {
                 <button
@@ -113,8 +113,8 @@
       }
 
       <details class="section" [open]="openSections().has('due')">
-        <summary class="section__title">Scadenza</summary>
-        <div class="section__body pills" role="group" aria-label="Scadenza">
+        <summary class="section__title">{{ 'Scadenza' | t }}</summary>
+        <div class="section__body pills" role="group" [attr.aria-label]="'Scadenza' | t">
           @for (d of dues; track d) {
             <button
               type="button"
@@ -129,9 +129,9 @@
       </details>
 
       <details class="section" [open]="openSections().has('source')">
-        <summary class="section__title">Fonte</summary>
+        <summary class="section__title">{{ 'Fonte' | t }}</summary>
         <div class="section__body">
-          <p class="section__label" id="filters-people">Chi</p>
+          <p class="section__label" id="filters-people">{{ 'Chi' | t }}</p>
           <div class="pills" role="group" aria-labelledby="filters-people">
             @for (person of people(); track person) {
               <button
@@ -143,10 +143,10 @@
                 {{ person }}
               </button>
             } @empty {
-              <p class="section__empty">Nessuna persona indicata sui task.</p>
+              <p class="section__empty">{{ 'Nessuna persona indicata sui task.' | t }}</p>
             }
           </div>
-          <p class="section__label" id="filters-channels">Canale</p>
+          <p class="section__label" id="filters-channels">{{ 'Canale' | t }}</p>
           <div class="pills" role="group" aria-labelledby="filters-channels">
             @for (c of channels; track c) {
               <button
@@ -164,16 +164,16 @@
               [attr.aria-pressed]="filters().noSource === true"
               (click)="toggleNoSource()"
             >
-              Senza fonte
+              {{ 'Senza fonte' | t }}
             </button>
           </div>
         </div>
       </details>
 
       <details class="section" [open]="openSections().has('signals')">
-        <summary class="section__title">Segnali</summary>
+        <summary class="section__title">{{ 'Segnali' | t }}</summary>
         <fieldset class="section__body section__body--list">
-          <legend class="visually-hidden">Segnali</legend>
+          <legend class="visually-hidden">{{ 'Segnali' | t }}</legend>
           @for (s of signals; track s) {
             <label class="check">
               <input type="checkbox" [checked]="isSignalChosen(s)" (change)="toggleSignal(s)" />
@@ -185,9 +185,9 @@
     </div>
 
     <div class="panel__foot">
-      <button type="button" class="panel__reset" (click)="clear()">Azzera</button>
+      <button type="button" class="panel__reset" (click)="clear()">{{ 'Azzera' | t }}</button>
       <button type="button" class="panel__show" (click)="closePanel()">
-        Mostra {{ matchCount() }} task
+        {{ matchCount() | tp: 'Mostra 1 task' : 'Mostra {n} task' }}
       </button>
     </div>
   }

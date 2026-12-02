@@ -4,6 +4,7 @@ import { LucideChevronRight } from '@lucide/angular';
 import { projectColor } from '../all-projects/all-projects.model';
 import { SourceRef } from '../shared/source-ref';
 import { treeKey, visibleRows, type TreeMode, type TreeNode } from './tasks-tree.model';
+import { TranslatePluralPipe } from '../i18n/i18n';
 
 /**
  * The left side of the Tasks section (issue #72, sketch B): the projects and, under each one,
@@ -12,7 +13,7 @@ import { treeKey, visibleRows, type TreeMode, type TreeNode } from './tasks-tree
  */
 @Component({
   selector: 'app-tasks-tree',
-  imports: [LucideChevronRight, SourceRef],
+  imports: [TranslatePluralPipe, LucideChevronRight, SourceRef],
   templateUrl: './tasks-tree.html',
   styleUrl: './tasks-tree.css',
 })

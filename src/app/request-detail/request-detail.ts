@@ -25,6 +25,7 @@ import { CHANNEL_LABELS } from '../shared/source-labels';
 import { SourceRef } from '../shared/source-ref';
 import { TaskDetailNav } from '../task-detail/task-detail-nav';
 import { RequestDetailNav } from './request-detail-nav';
+import { TranslatePipe, locale } from '../i18n/i18n';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -34,11 +35,8 @@ interface Loaded {
   project: ProjectLink | null;
 }
 
-const LONG_DATE = new Intl.DateTimeFormat('it-IT', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
+const longDate = () =>
+  new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
 
 /**
  * The request popup (issue #110, canvas board «Popup della richiesta»), over any page when the
@@ -48,7 +46,7 @@ const LONG_DATE = new Intl.DateTimeFormat('it-IT', {
  */
 @Component({
   selector: 'app-request-detail',
-  imports: [LucideX, ProgressBar, ProjectBadge, SourceRef],
+  imports: [TranslatePipe, LucideX, ProgressBar, ProjectBadge, SourceRef],
   templateUrl: './request-detail.html',
   styleUrl: './request-detail.css',
 })
@@ -77,7 +75,7 @@ export class RequestDetailPopup {
       return null;
     }
     const [y, m, d] = date.split('-').map(Number);
-    return LONG_DATE.format(new Date(y, m - 1, d));
+    return longDate().format(new Date(y, m - 1, d));
   });
   protected readonly channel = computed(() => {
     const channel = this.loaded()?.summary.channel;

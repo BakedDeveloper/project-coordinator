@@ -4,21 +4,21 @@
       <div class="bar">
         <button type="button" class="icon-button" (click)="close()">
           <svg lucideX class="icon" aria-hidden="true"></svg
-          ><span class="visually-hidden">Chiudi</span>
+          ><span class="visually-hidden">{{ 'Chiudi' | t }}</span>
         </button>
       </div>
-      <p class="status" role="status" id="request-detail-title">Carico la richiesta…</p>
+      <p class="status" role="status" id="request-detail-title">{{ 'Carico la richiesta…' | t }}</p>
     }
     @case ('error') {
       <div class="bar">
         <button type="button" class="icon-button" (click)="close()">
           <svg lucideX class="icon" aria-hidden="true"></svg
-          ><span class="visually-hidden">Chiudi</span>
+          ><span class="visually-hidden">{{ 'Chiudi' | t }}</span>
         </button>
       </div>
       <div class="status" role="alert" id="request-detail-title">
-        <p>Non riesco a leggere la richiesta: forse il collegamento è sbagliato.</p>
-        <button type="button" class="button" (click)="retry()">Riprova</button>
+        <p>{{ 'Non riesco a leggere la richiesta: forse il collegamento è sbagliato.' | t }}</p>
+        <button type="button" class="button" (click)="retry()">{{ 'Riprova' | t }}</button>
       </div>
     }
     @case ('ready') {
@@ -32,14 +32,14 @@
                 [color]="projectColor(p.id, p.color)"
               />
             }
-            <span class="muted">Richiesta</span>
+            <span class="muted">{{ 'Richiesta' | t }}</span>
             <span class="head__actions">
               <button type="button" class="button button--ghost" (click)="copyLink()">
-                {{ copied() ? 'Link copiato' : 'Copia link' }}
+                {{ (copied() ? 'Link copiato' : 'Copia link') | t }}
               </button>
               <button type="button" class="icon-button" (click)="close()">
                 <svg lucideX class="icon" aria-hidden="true"></svg
-                ><span class="visually-hidden">Chiudi</span>
+                ><span class="visually-hidden">{{ 'Chiudi' | t }}</span>
               </button>
             </span>
           </div>
@@ -52,15 +52,15 @@
         <div class="layout">
           <div class="main">
             <section>
-              <h3 class="label">Cosa è stato chiesto, parola per parola</h3>
+              <h3 class="label">{{ 'Cosa è stato chiesto, parola per parola' | t }}</h3>
               @if (l.detail.sourceText; as text) {
                 <blockquote class="quote" [textContent]="text"></blockquote>
               } @else {
-                <p class="muted">Il testo della fonte non è stato salvato.</p>
+                <p class="muted">{{ 'Il testo della fonte non è stato salvato.' | t }}</p>
               }
             </section>
             <section>
-              <h3 class="label">Task di questa richiesta · {{ done() }}</h3>
+              <h3 class="label">{{ 'Task di questa richiesta' | t }} · {{ done() }}</h3>
               @if (tasks().length > 0) {
                 <ul class="tasks">
                   @for (task of tasks(); track task.id) {
@@ -76,34 +76,34 @@
                   }
                 </ul>
               } @else {
-                <p class="muted">Nessun task aperto o fatto.</p>
+                <p class="muted">{{ 'Nessun task aperto o fatto.' | t }}</p>
               }
             </section>
           </div>
-          <aside class="side" aria-label="Proprietà della richiesta">
+          <aside class="side" [attr.aria-label]="'Proprietà della richiesta' | t">
             <section>
-              <h3 class="label">Avanzamento</h3>
+              <h3 class="label">{{ 'Avanzamento' | t }}</h3>
               <app-progress-bar [counts]="l.summary.counts" />
             </section>
             <dl class="props">
               @if (l.summary.person; as person) {
-                <dt>Da</dt>
+                <dt>{{ 'Da' | t }}</dt>
                 <dd>{{ person }}</dd>
               }
               @if (channel(); as c) {
-                <dt>Canale</dt>
+                <dt>{{ 'Canale' | t }}</dt>
                 <dd>{{ c }}</dd>
               }
               @if (when(); as w) {
-                <dt>Data</dt>
+                <dt>{{ 'Data' | t }}</dt>
                 <dd>{{ w }}</dd>
               }
               @if (sections()) {
-                <dt>Sezioni toccate</dt>
+                <dt>{{ 'Sezioni toccate' | t }}</dt>
                 <dd>{{ sections() }}</dd>
               }
               @if (l.detail.note; as note) {
-                <dt>Nota</dt>
+                <dt>{{ 'Nota' | t }}</dt>
                 <dd class="note" [textContent]="note"></dd>
               }
             </dl>

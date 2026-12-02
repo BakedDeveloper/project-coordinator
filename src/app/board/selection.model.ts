@@ -1,5 +1,6 @@
 import type { BoardTask } from '../data/board.service';
 import { columnOf, moveInColumn, moveTargets, type TargetColumn } from './board.model';
+import { t } from '../i18n/i18n';
 
 /**
  * The selection of several cards on a board (issue #82): which tasks, and the last one
@@ -90,15 +91,19 @@ export function skippedMessage(plan: MovePlan): string | null {
   if (plan.github > 0) {
     parts.push(
       plan.github === 1
-        ? '1 task di GitHub resta dov’è: il suo stato lo decide GitHub.'
-        : `${plan.github} task di GitHub restano dove sono: il loro stato lo decide GitHub.`,
+        ? t('1 task di GitHub resta dov’è: il suo stato lo decide GitHub.')
+        : t('{n} task di GitHub restano dove sono: il loro stato lo decide GitHub.', {
+            n: plan.github,
+          }),
     );
   }
   if (plan.blocked > 0) {
     parts.push(
       plan.blocked === 1
-        ? '1 task bloccato resta in Bloccato: da lì va solo in Fatto o Annullato.'
-        : `${plan.blocked} task bloccati restano in Bloccato: da lì vanno solo in Fatto o Annullato.`,
+        ? t('1 task bloccato resta in Bloccato: da lì va solo in Fatto o Annullato.')
+        : t('{n} task bloccati restano in Bloccato: da lì vanno solo in Fatto o Annullato.', {
+            n: plan.blocked,
+          }),
     );
   }
   return parts.length > 0 ? parts.join(' ') : null;
@@ -138,15 +143,15 @@ export function trashLeftOutMessage(github: number, hours: number): string | nul
   if (github > 0) {
     parts.push(
       github === 1
-        ? '1 task di GitHub resta: il suo stato lo decide GitHub.'
-        : `${github} task di GitHub restano: il loro stato lo decide GitHub.`,
+        ? t('1 task di GitHub resta: il suo stato lo decide GitHub.')
+        : t('{n} task di GitHub restano: il loro stato lo decide GitHub.', { n: github }),
     );
   }
   if (hours > 0) {
     parts.push(
       hours === 1
-        ? '1 task con ore registrate resta: le ore devono restare.'
-        : `${hours} task con ore registrate restano: le ore devono restare.`,
+        ? t('1 task con ore registrate resta: le ore devono restare.')
+        : t('{n} task con ore registrate restano: le ore devono restare.', { n: hours }),
     );
   }
   return parts.length > 0 ? parts.join(' ') : null;

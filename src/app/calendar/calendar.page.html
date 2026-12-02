@@ -1,6 +1,6 @@
 <div class="head">
-  <h1 class="head__title">Calendario</h1>
-  <span class="nav" role="group" aria-label="Periodo">
+  <h1 class="head__title">{{ 'Calendario' | t }}</h1>
+  <span class="nav" role="group" [attr.aria-label]="'Periodo' | t">
     <button
       type="button"
       class="button button--icon"
@@ -12,7 +12,9 @@
         view() === 'mese' ? 'Mese prima' : 'Settimana prima'
       }}</span>
     </button>
-    <button type="button" class="button" (click)="toToday()" aria-keyshortcuts="T">Oggi</button>
+    <button type="button" class="button" (click)="toToday()" aria-keyshortcuts="T">
+      {{ 'Oggi' | t }}
+    </button>
     <button
       type="button"
       class="button button--icon"
@@ -24,16 +26,16 @@
     </button>
   </span>
   <h2 class="head__period" aria-live="polite">{{ title() }}</h2>
-  <span class="switch" role="group" aria-label="Vista">
+  <span class="switch" role="group" [attr.aria-label]="'Vista' | t">
     <button type="button" [attr.aria-pressed]="view() === 'mese'" (click)="go({ vista: 'mese' })">
-      Mese
+      {{ 'Mese' | t }}
     </button>
     <button
       type="button"
       [attr.aria-pressed]="view() === 'settimana'"
       (click)="go({ vista: 'settimana' })"
     >
-      Settimana
+      {{ 'Settimana' | t }}
     </button>
   </span>
 </div>
@@ -47,7 +49,7 @@
       [attr.aria-expanded]="projectsOpen()"
       (click)="projectsOpen.set(!projectsOpen())"
     >
-      Progetti ({{ projects().length }})
+      {{ 'Progetti ({n})' | t: { n: projects().length } }}
       <svg lucideChevronDown class="icon" aria-hidden="true"></svg>
     </button>
     @if (projectsOpen()) {
@@ -60,25 +62,25 @@
             <span class="muted">{{ p.count }} {{ p.count === 1 ? 'scadenza' : 'scadenze' }}</span>
           </li>
         } @empty {
-          <li class="muted">Nessuna scadenza in questo periodo.</li>
+          <li class="muted">{{ 'Nessuna scadenza in questo periodo.' | t }}</li>
         }
       </ul>
     }
   </span>
-  <span class="muted">Bandierina: checkpoint · clessidra: domanda da fare</span>
+  <span class="muted">{{ 'Bandierina: checkpoint · clessidra: domanda da fare' | t }}</span>
   @if (late().length > 0) {
-    <span class="late-count">{{ late().length }} in ritardo</span>
+    <span class="late-count">{{ '{n} in ritardo' | t: { n: late().length } }}</span>
   }
 </div>
 
 @switch (state()) {
   @case ('loading') {
-    <p class="message" role="status">Carico il calendario…</p>
+    <p class="message" role="status">{{ 'Carico il calendario…' | t }}</p>
   }
   @case ('error') {
     <div class="message message--error" role="alert">
-      <p>Non riesco a caricare il calendario.</p>
-      <button type="button" class="button" (click)="retry()">Riprova</button>
+      <p>{{ 'Non riesco a caricare il calendario.' | t }}</p>
+      <button type="button" class="button" (click)="retry()">{{ 'Riprova' | t }}</button>
     </div>
   }
   @default {
@@ -93,7 +95,7 @@
           </caption>
           <thead>
             <tr>
-              @for (d of weekdays; track d) {
+              @for (d of weekdays(); track d) {
                 <th scope="col">{{ d }}</th>
               }
             </tr>
@@ -109,7 +111,7 @@
                     }
                     @if (c.more > 0) {
                       <button type="button" class="more" (click)="openWeek(c.date)">
-                        +{{ c.more }} {{ c.more === 1 ? 'altro' : 'altri' }}
+                        {{ c.more | tp: '+1 altro' : '+{n} altri' }}
                       </button>
                     }
                   </td>
@@ -136,7 +138,7 @@
     <div class="narrow">
       @if (late().length > 0) {
         <section class="list__day">
-          <h3 class="list__label list__label--late">In ritardo</h3>
+          <h3 class="list__label list__label--late">{{ 'In ritardo' | t }}</h3>
           @for (i of late(); track i.key) {
             <app-calendar-chip [item]="i" [today]="today()" [wide]="true" />
           }
@@ -150,7 +152,7 @@
           }
         </section>
       } @empty {
-        <p class="message">Nessuna scadenza da oggi alla fine del periodo.</p>
+        <p class="message">{{ 'Nessuna scadenza da oggi alla fine del periodo.' | t }}</p>
       }
     </div>
   }

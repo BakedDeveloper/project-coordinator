@@ -33,6 +33,7 @@ import { SidebarProjects } from './sidebar-projects';
 import { ProjectUpdatesPopup } from '../project-updates/project-updates';
 import { RequestDetailPopup } from '../request-detail/request-detail';
 import { TaskDetailPopup } from '../task-detail/task-detail';
+import { TranslatePipe } from '../i18n/i18n';
 
 /** The sections of the side menu, in order. */
 const SECTIONS = [
@@ -53,6 +54,7 @@ const WIDE = '(min-width: 48rem)';
 @Component({
   selector: 'app-shell',
   imports: [
+    TranslatePipe,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,

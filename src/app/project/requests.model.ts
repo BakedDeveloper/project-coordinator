@@ -1,4 +1,5 @@
 import type { GroupCounts, ProgressGroup, RequestTask } from '../data/requests.service';
+import { keys, labels, plural, t } from '../i18n/i18n';
 
 /** The groups in the order the bar and the lists show them. */
 export const GROUP_ORDER: readonly ProgressGroup[] = [
@@ -10,13 +11,13 @@ export const GROUP_ORDER: readonly ProgressGroup[] = [
 ];
 
 /** The name of each group, in the legend and next to a task. */
-export const GROUP_LABELS: Record<ProgressGroup, string> = {
+export const GROUP_LABELS: Readonly<Record<ProgressGroup, string>> = labels({
   done: 'Fatto',
   ready: 'Si può fare',
   needs_answer: 'Manca una risposta',
   blocked: 'Bloccato',
   on_hold: 'Sospeso',
-};
+});
 
 /** How many tasks of each group, from the counts read from the database. */
 export function groupCount(counts: GroupCounts, group: ProgressGroup): number {
@@ -37,9 +38,9 @@ export function groupCount(counts: GroupCounts, group: ProgressGroup): number {
 /** "3 di 7 fatti"; "nessun task" when the request has none. */
 export function doneLabel(counts: GroupCounts): string {
   if (counts.total === 0) {
-    return 'nessun task';
+    return t('nessun task');
   }
-  return `${counts.done} di ${counts.total} ${counts.total === 1 ? 'fatto' : 'fatti'}`;
+  return plural(counts.total, '{done} di 1 fatto', '{done} di {n} fatti', { done: counts.done });
 }
 
 /** What is left, briefly: "1 aspetta risposta · 1 bloccato", or "tutto fatto". */
@@ -49,25 +50,25 @@ export function pendingLabel(counts: GroupCounts): string | null {
   }
   const parts: string[] = [];
   if (counts.needsAnswer > 0) {
-    parts.push(
-      counts.needsAnswer === 1 ? '1 aspetta risposta' : `${counts.needsAnswer} aspettano risposta`,
-    );
+    parts.push(plural(counts.needsAnswer, '1 aspetta risposta', '{n} aspettano risposta'));
   }
   if (counts.blocked > 0) {
-    parts.push(counts.blocked === 1 ? '1 bloccato' : `${counts.blocked} bloccati`);
+    parts.push(plural(counts.blocked, '1 bloccato', '{n} bloccati'));
   }
   if (counts.onHold > 0) {
-    parts.push(counts.onHold === 1 ? '1 sospeso' : `${counts.onHold} sospesi`);
+    parts.push(plural(counts.onHold, '1 sospeso', '{n} sospesi'));
   }
   if (counts.doneWithQuestions > 0) {
     parts.push(
-      counts.doneWithQuestions === 1
-        ? '1 fatto con domande aperte'
-        : `${counts.doneWithQuestions} fatti con domande aperte`,
+      plural(
+        counts.doneWithQuestions,
+        '1 fatto con domande aperte',
+        '{n} fatti con domande aperte',
+      ),
     );
   }
   if (parts.length === 0) {
-    return counts.done === counts.total ? 'tutto fatto' : null;
+    return counts.done === counts.total ? t('tutto fatto') : null;
   }
   return parts.join(' · ');
 }
@@ -75,23 +76,23 @@ export function pendingLabel(counts: GroupCounts): string | null {
 /** The bar read aloud: "3 fatti, 1 si può fare, 1 manca una risposta, 1 bloccato". */
 export function barLabel(counts: GroupCounts): string {
   if (counts.total === 0) {
-    return 'Nessun task';
+    return t('Nessun task');
   }
   return GROUP_ORDER.filter((g) => groupCount(counts, g) > 0)
     .map((g) => {
       const n = groupCount(counts, g);
-      return `${n} ${n === 1 ? SPOKEN[g][0] : SPOKEN[g][1]}`;
+      return plural(n, SPOKEN[g][0], SPOKEN[g][1]);
     })
     .join(', ');
 }
 
 /** Each group read aloud, singular and plural. */
-const SPOKEN: Record<ProgressGroup, [string, string]> = {
-  done: ['fatto', 'fatti'],
-  ready: ['si può fare', 'si possono fare'],
-  needs_answer: ['aspetta una risposta', 'aspettano una risposta'],
-  blocked: ['bloccato', 'bloccati'],
-  on_hold: ['sospeso', 'sospesi'],
+const SPOKEN: Record<ProgressGroup, readonly [string, string]> = {
+  done: keys('1 fatto', '{n} fatti'),
+  ready: keys('1 si può fare', '{n} si possono fare'),
+  needs_answer: keys('1 aspetta una risposta', '{n} aspettano una risposta'),
+  blocked: keys('1 bloccato', '{n} bloccati'),
+  on_hold: keys('1 sospeso', '{n} sospesi'),
 };
 
 /** The open questions of the close notes, one per line. */
@@ -108,18 +109,20 @@ export function taskNote(task: RequestTask): string | null {
     case 'done': {
       const questions = openQuestions(task);
       if (questions.length > 0) {
-        return `Domanda aperta: ${questions[0]}`;
+        return t('Domanda aperta: {question}', { question: questions[0] });
       }
       return task.closeSolution;
     }
     case 'ready':
-      return task.nextAction ? `Prossima azione: ${task.nextAction}` : null;
+      return task.nextAction ? t('Prossima azione: {action}', { action: task.nextAction }) : null;
     case 'needs_answer':
-      return task.waitingOn ? `Aspetta ${task.waitingOn}` : 'Ha una domanda da fare';
+      return task.waitingOn
+        ? t('Aspetta {who}', { who: task.waitingOn })
+        : t('Ha una domanda da fare');
     case 'blocked':
-      return 'Dipende da un altro task';
+      return t('Dipende da un altro task');
     case 'on_hold':
-      return 'Sospeso';
+      return t('Sospeso');
   }
 }
 
@@ -174,7 +177,7 @@ export function replyText(title: string, tasks: readonly RequestTask[]): string 
  */
 export function remainingLabel(counts: GroupCounts): string {
   if (counts.total === 0) {
-    return 'nessun task';
+    return t('nessun task');
   }
   const parts = (
     [
@@ -185,11 +188,11 @@ export function remainingLabel(counts: GroupCounts): string {
     ] as const
   )
     .filter(([, n]) => n > 0)
-    .map(([group, n]) => `${n} ${n === 1 ? SPOKEN[group][0] : SPOKEN[group][1]}`);
-  return parts.length === 0 ? 'tutto fatto' : parts.join(' · ');
+    .map(([group, n]) => plural(n, SPOKEN[group][0], SPOKEN[group][1]));
+  return parts.length === 0 ? t('tutto fatto') : parts.join(' · ');
 }
 
 /** "16 fatti", "1 si può fare": a group with its count, read aloud. */
 export function groupCountLabel(group: ProgressGroup, n: number): string {
-  return `${n} ${n === 1 ? SPOKEN[group][0] : SPOKEN[group][1]}`;
+  return plural(n, SPOKEN[group][0], SPOKEN[group][1]);
 }

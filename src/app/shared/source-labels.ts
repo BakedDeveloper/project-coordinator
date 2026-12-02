@@ -1,15 +1,16 @@
 import { formatShortDate } from '../all-projects/all-projects.model';
 import type { RequestSource, SourceChannel } from '../data/request-source';
+import { labels, t } from '../i18n/i18n';
 
 /** The channels as the interface names them. */
-export const CHANNEL_LABELS: Record<SourceChannel, string> = {
+export const CHANNEL_LABELS: Readonly<Record<SourceChannel, string>> = labels({
   email: 'Email',
   teams: 'Teams',
   call: 'Chiamata',
   meeting: 'Riunione',
   in_person: 'Di persona',
   other: 'Altro',
-};
+});
 
 /** "dd/mm": the day of a specific source, as in "Email del 11/04". */
 function dayMonth(iso: string): string {
@@ -26,7 +27,7 @@ export function sourceSummary(source: RequestSource): string | null {
   const person = source.person?.trim() || null;
   let who: string | null;
   if (person && channel) {
-    who = `${person} via ${channel}`;
+    who = t('{person} via {channel}', { person, channel });
   } else {
     who = person ?? channel;
   }
@@ -54,9 +55,9 @@ export function specificSourceLabel(source: RequestSource): string | null {
   const day = source.date ? dayMonth(source.date) : null;
   let head: string | null;
   if (channel && day) {
-    head = `${channel} del ${day}`;
+    head = t('{channel} del {day}', { channel, day });
   } else if (day) {
-    head = `Del ${day}`;
+    head = t('Del {day}', { day });
   } else {
     head = channel;
   }

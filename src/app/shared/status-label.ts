@@ -1,18 +1,19 @@
 import { Component, computed, inject, input } from '@angular/core';
 
 import { LocalSettings, type StatusStyle } from './local-settings';
+import { labels } from '../i18n/i18n';
 
 /** The statuses of a task, and the Bloccato column (a task with an open block). */
 export type StatusKey = 'todo' | 'in_progress' | 'blocked' | 'on_hold' | 'done' | 'cancelled';
 
-export const STATUS_NAMES: Record<StatusKey, string> = {
+export const STATUS_NAMES: Readonly<Record<StatusKey, string>> = labels({
   todo: 'Da fare',
   in_progress: 'In corso',
   blocked: 'Bloccato',
   on_hold: 'Sospeso',
   done: 'Fatto',
   cancelled: 'Annullato',
-};
+});
 
 /** The mark inside the circle: a lock, a pause, a check, a cross; none for Da fare. */
 const MARKS: Record<StatusKey, string> = {

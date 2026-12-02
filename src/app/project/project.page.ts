@@ -39,6 +39,7 @@ import { ProjectUpdatesService, type ProjectUpdate } from '../data/project-updat
 import { ProjectUpdatesNav } from '../project-updates/project-updates-nav';
 import { agoText } from '../project-updates/project-updates.model';
 import { changedBy } from '../task-detail/task-detail.model';
+import { TranslatePipe, t } from '../i18n/i18n';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 /** The tab of the project page, from the `vista` query parameter. */
@@ -58,6 +59,7 @@ const ALL: BoardFilter = { scope: 'all', projectId: null };
 @Component({
   selector: 'app-project-page',
   imports: [
+    TranslatePipe,
     TaskCard,
     BoardColumns,
     NewTask,
@@ -84,7 +86,12 @@ export class ProjectPage {
   private readonly lastUpdate = signal<ProjectUpdate | null>(null);
   protected readonly updated = computed(() => {
     const u = this.lastUpdate();
-    return u ? `Aggiornato ${agoText(u.endedAt, this.now())} da ${changedBy(u.source)}` : null;
+    return u
+      ? t('Aggiornato {ago} da {who}', {
+          ago: agoText(u.endedAt, this.now()),
+          who: changedBy(u.source),
+        })
+      : null;
   });
 
   private readonly route = inject(ActivatedRoute);
@@ -230,8 +237,8 @@ export class ProjectPage {
       // No details: they could contain project data (CLAUDE.md, Sicurezza).
       this.statusError.set(
         p.status === 'active'
-          ? 'Non sono riuscito a sospendere il progetto. Riprova.'
-          : 'Non sono riuscito a riprendere il progetto. Riprova.',
+          ? t('Non sono riuscito a sospendere il progetto. Riprova.')
+          : t('Non sono riuscito a riprendere il progetto. Riprova.'),
       );
     } finally {
       this.statusBusy.set(false);
@@ -275,12 +282,12 @@ export class ProjectPage {
       this.since.set(doneSince(now));
       this.now.set(now);
       if (detail === null) {
-        this.title.setTitle(`Progetto non trovato · ${APP_NAME}`);
+        this.title.setTitle(t('Progetto non trovato · {app}', { app: t(APP_NAME) }));
         this.state.set('not-found');
         return;
       }
       this.detail.set(detail);
-      this.title.setTitle(`${detail.project.name} · ${APP_NAME}`);
+      this.title.setTitle(`${detail.project.name} · ${t(APP_NAME)}`);
       this.state.set('ready');
     } catch {
       // No details: they could contain project data (CLAUDE.md, Sicurezza).

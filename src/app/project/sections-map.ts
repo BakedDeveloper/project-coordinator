@@ -16,6 +16,7 @@ import {
   taskNote,
 } from './requests.model';
 import { TaskDetailNav, afterDetailChanges } from '../task-detail/task-detail-nav';
+import { TranslatePipe, TranslatePluralPipe, plural, t } from '../i18n/i18n';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -30,7 +31,7 @@ const PENDING_SHOWN = 3;
  */
 @Component({
   selector: 'app-sections-map',
-  imports: [ProgressBar],
+  imports: [TranslatePluralPipe, TranslatePipe, ProgressBar],
   templateUrl: './sections-map.html',
   styleUrl: './sections-map.css',
 })
@@ -127,15 +128,15 @@ export class SectionsMap {
   }
 
   protected name(section: SectionSummary): string {
-    return section.featureId === null ? 'Senza sezione' : (section.name ?? '');
+    return section.featureId === null ? t('Senza sezione') : (section.name ?? '');
   }
 
   protected meta(section: SectionSummary): string {
-    const tasks = `${section.counts.total} task`;
+    const tasks = plural(section.counts.total, '1 task', '{n} task');
     if (section.requests === 0) {
       return tasks;
     }
-    return `${tasks} · ${section.requests} ${section.requests === 1 ? 'richiesta' : 'richieste'}`;
+    return `${tasks} · ${plural(section.requests, '1 richiesta', '{n} richieste')}`;
   }
 
   protected percent(section: SectionSummary): string {
@@ -166,7 +167,9 @@ export class SectionsMap {
     if (!task.requestTitle) {
       return null;
     }
-    return task.position === null ? task.requestTitle : `${task.requestTitle} · n.${task.position}`;
+    return task.position === null
+      ? task.requestTitle
+      : t('{title} · n.{n}', { title: task.requestTitle ?? '', n: task.position });
   }
 
   private tasksOf(section: SectionSummary): SectionTask[] {

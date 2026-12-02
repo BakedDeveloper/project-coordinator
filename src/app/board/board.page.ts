@@ -9,6 +9,7 @@ import { CLOCK } from '../shared/clock';
 import { BoardColumns } from './board-columns';
 import { NewTask } from './new-task';
 import { buildColumns, doneSince, type BoardFilter, type ColumnKey } from './board.model';
+import { TranslatePipe } from '../i18n/i18n';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -20,7 +21,7 @@ const ALL: BoardFilter = { scope: 'all', projectId: null };
  */
 @Component({
   selector: 'app-board-page',
-  imports: [BoardColumns, NewTask, TaskFiltersBar],
+  imports: [TranslatePipe, BoardColumns, NewTask, TaskFiltersBar],
   templateUrl: './board.page.html',
   styleUrl: './board.page.css',
 })

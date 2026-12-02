@@ -1,26 +1,28 @@
 @switch (state()) {
   @case ('loading') {
-    <p class="message" role="status">Carico gli incroci…</p>
+    <p class="message" role="status">{{ 'Carico gli incroci…' | t }}</p>
   }
   @case ('error') {
     <div class="message message--error" role="alert">
-      <p>Non riesco a caricare gli incroci.</p>
-      <button type="button" class="button" (click)="load()">Riprova</button>
+      <p>{{ 'Non riesco a caricare gli incroci.' | t }}</p>
+      <button type="button" class="button" (click)="load()">{{ 'Riprova' | t }}</button>
     </div>
   }
   @default {
     @if (!hasRequests()) {
       <p class="message">
-        Nessuna richiesta per ora. La tabella si riempie quando gli account dei progetti creano le
-        richieste e ci collegano i task.
+        {{
+          'Nessuna richiesta per ora. La tabella si riempie quando gli account dei progetti creano le
+        richieste e ci collegano i task.' | t
+        }}
       </p>
     } @else {
-      <ul class="legend" aria-label="Legenda: un quadratino per task">
-        <li class="legend__intro">Un quadratino per task:</li>
+      <ul class="legend" [attr.aria-label]="'Legenda: un quadratino per task' | t">
+        <li class="legend__intro">{{ 'Un quadratino per task:' | t }}</li>
         @for (key of legend; track key.group) {
           <li class="legend__item">
             <span class="square" [class]="'square group--' + key.group" aria-hidden="true"></span
-            >{{ key.label }}
+            >{{ key.label | t }}
           </li>
         }
       </ul>
@@ -28,7 +30,9 @@
       <div class="scroll">
         <table class="table">
           <caption class="visually-hidden">
-            Sezioni del progetto per richiesta: un quadratino per task
+            {{
+              'Sezioni del progetto per richiesta: un quadratino per task' | t
+            }}
           </caption>
           <thead>
             <tr>
@@ -43,7 +47,7 @@
                   >
                 </th>
               }
-              <th scope="col" class="head head--done">fatto</th>
+              <th scope="col" class="head head--done">{{ 'fatto' | t }}</th>
             </tr>
           </thead>
           <tbody>
@@ -86,7 +90,7 @@
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" class="row-head">fatto</th>
+              <th scope="row" class="row-head">{{ 'fatto' | t }}</th>
               @for (column of columns(); track column.id) {
                 <td class="done done--column">{{ percent(column.percent) }}</td>
               }
@@ -104,7 +108,9 @@
                 openTitle()
               }}
             </h2>
-            <button type="button" class="button" (click)="open.set(null)">Chiudi</button>
+            <button type="button" class="button" (click)="open.set(null)">
+              {{ 'Chiudi' | t }}
+            </button>
           </div>
           <ul class="tasks">
             @for (task of openTasks(); track task.id) {
