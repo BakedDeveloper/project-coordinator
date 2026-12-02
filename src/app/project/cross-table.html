@@ -35,7 +35,9 @@
               <td class="corner"></td>
               @for (column of columns(); track column.id) {
                 <th scope="col" class="head">
-                  <span class="head__title">{{ column.title }}</span>
+                  <span class="head__title"
+                    ><app-source-ref [source]="column.number" />{{ column.title }}</span
+                  >
                   <span class="head__meta"
                     ><span class="visually-hidden">, </span>{{ column.meta }}</span
                   >
@@ -97,7 +99,11 @@
       <section class="panel" id="cross-tasks" aria-live="polite">
         @if (open()) {
           <div class="panel__head">
-            <h2 class="panel__title">{{ openTitle() }}</h2>
+            <h2 class="panel__title">
+              <app-source-ref [source]="openColumn()?.number ?? null" [large]="true" />{{
+                openTitle()
+              }}
+            </h2>
             <button type="button" class="button" (click)="open.set(null)">Chiudi</button>
           </div>
           <ul class="tasks">
@@ -113,9 +119,9 @@
                 >
                 <span class="task__main">
                   <span class="task__title">
-                    @if (task.position !== null) {
-                      <span class="num">{{ task.position }}.</span>
-                    }
+                    <app-source-ref
+                      [position]="task.position"
+                      [last]="openColumn()?.lastPosition ?? null" />
                     <button
                       #opener
                       type="button"

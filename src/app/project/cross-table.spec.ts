@@ -45,6 +45,8 @@ const request = (id: string, title: string, percent: number): RequestSummary => 
   person: 'Alfredo',
   date: '2026-11-12',
   lastPosition: null,
+  projectId: 'p1',
+  number: null,
   counts: counts({ donePercent: percent }),
 });
 
@@ -155,8 +157,8 @@ describe('CrossTable (issue #88, idea 3)', () => {
     const panel = element.querySelector('#cross-tasks')!;
     expect(text(panel.querySelector('h2'))).toBe('Export × Mail di Alfredo');
     expect([...panel.querySelectorAll('.task')].map((e) => text(e))).toEqual([
-      'Fatto: 1.CSV',
-      'Manca una risposta: 2.Limite. Aspetta Alfredo',
+      'Fatto: 1task 1: CSV',
+      'Manca una risposta: 2task 2: Limite. Aspetta Alfredo',
     ]);
   });
 

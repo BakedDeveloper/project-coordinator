@@ -48,8 +48,10 @@
   color: var(--color-on-accent);
 }
 
+/* The projects take the room left, never less than their list: when there are many, the
+   whole menu scrolls instead of the list running over Cestino, Personalizza and Esci. */
 .sidebar__projects {
-  flex: 1;
+  flex: 1 0 auto;
 }
 
 .sidebar__foot {

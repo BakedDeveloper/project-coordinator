@@ -32,6 +32,7 @@ export interface GroupCounts {
 /** One request (an email, a meeting, a call) with its counts, from `v_request_progress`. */
 export interface RequestSummary {
   id: string;
+  projectId: string;
   title: string;
   channel: SourceChannel | null;
   person: string | null;
@@ -40,6 +41,8 @@ export interface RequestSummary {
   counts: GroupCounts;
   /** The highest number among its tasks: the 7 of "4/7"; null when none has a number. */
   lastPosition: number | null;
+  /** The number of the request in its project (issue #110), the 3 of «fonte 3». */
+  number: number | null;
 }
 
 /** One task of a request, closed ones too. */
@@ -93,7 +96,9 @@ export class RequestsService {
   async listForProject(projectId: string): Promise<RequestSummary[]> {
     const result = await this.supabase
       .from('v_request_progress')
-      .select(`request_id, title, channel, person, request_date, last_position, ${COUNTS}`)
+      .select(
+        `request_id, project_id, number, title, channel, person, request_date, last_position, ${COUNTS}`,
+      )
       .eq('project_id', projectId)
       .order('request_date', { ascending: false, nullsFirst: false })
       .order('title')
@@ -117,7 +122,9 @@ export class RequestsService {
     }
     const result = await this.supabase
       .from('v_request_progress')
-      .select(`request_id, title, channel, person, request_date, last_position, ${COUNTS}`)
+      .select(
+        `request_id, project_id, number, title, channel, person, request_date, last_position, ${COUNTS}`,
+      )
       .in('request_id', [...new Set(ids)])
       .then(
         (r) => r,
@@ -226,25 +233,29 @@ export class RequestsService {
 
 interface SummaryRow extends CountsRow {
   request_id: string | null;
+  project_id: string | null;
   title: string | null;
   channel: string | null;
   person: string | null;
   request_date: string | null;
   last_position: number | null;
+  number: number | null;
 }
 
 function toSummary(row: SummaryRow): RequestSummary[] {
-  return row.request_id === null
+  return row.request_id === null || row.project_id === null
     ? []
     : [
         {
           id: row.request_id,
+          projectId: row.project_id,
           title: row.title ?? '',
           channel: isSourceChannel(row.channel) ? row.channel : null,
           person: row.person,
           date: row.request_date,
           counts: readCounts(row),
           lastPosition: row.last_position,
+          number: row.number,
         },
       ];
 }

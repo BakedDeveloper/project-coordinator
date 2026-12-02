@@ -188,9 +188,24 @@
   text-decoration: underline;
 }
 
-.number {
-  margin-right: 0.25rem;
-  color: var(--color-text-secondary);
+.link {
+  margin-left: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link--title {
+  margin-left: 0;
+  color: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration-color: var(--color-text-secondary);
 }
 
 .task__meta {

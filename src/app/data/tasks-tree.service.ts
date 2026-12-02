@@ -45,6 +45,8 @@ export interface TreeTask extends TaskSignals {
   isWaiting: boolean;
   hasQuestionToAsk: boolean;
   source: RequestSource;
+  /** The number of the request of the task in its project (issue #110); null: none. */
+  requestNumber: number | null;
 }
 
 /** A request of a project (issue #87), the most recent first. */
@@ -57,6 +59,10 @@ export interface TreeRequest {
   person: string | null;
   /** ISO date (`YYYY-MM-DD`). */
   date: string | null;
+  /** The number of the request in its project (issue #110), the 3 of «fonte 3». */
+  number: number | null;
+  /** The highest number among its tasks: the 10 of «8/10». */
+  lastPosition: number | null;
 }
 
 export interface TasksTree {
@@ -79,7 +85,7 @@ const ALL: TreeTaskStatus[] = [...OPEN, 'done', 'cancelled'];
 
 // Literal string: supabase-js derives the row type from it.
 const TASK_COLUMNS =
-  'id, title, status, project_id, project_scope, feature_id, effective_due_date, is_blocked, is_waiting, has_question_to_ask, source_channel, source_person, source_date, source_note, close_open_questions, last_changed_by, updated_at, request_id, request_position, project_focus_today';
+  'id, title, status, project_id, project_scope, feature_id, effective_due_date, is_blocked, is_waiting, has_question_to_ask, source_channel, source_person, source_date, source_note, close_open_questions, last_changed_by, updated_at, request_id, request_position, request_number, project_focus_today';
 
 /**
  * Reads the Tasks section (issue #72): the active projects, their sections, their requests and
@@ -104,8 +110,10 @@ export class TasksTreeService {
         .order('position', { ascending: true, nullsFirst: false })
         .order('name'),
       this.supabase
-        .from('requests')
-        .select('id, project_id, title, channel, person, request_date')
+        .from('v_request_progress')
+        .select(
+          'request_id, project_id, number, title, channel, person, request_date, last_position',
+        )
         .order('request_date', { ascending: false, nullsFirst: false })
         .order('title'),
       this.supabase
@@ -142,14 +150,23 @@ export class TasksTreeService {
         name: s.name,
         color: s.color,
       })),
-      requests: requests.data.map((r) => ({
-        id: r.id,
-        projectId: r.project_id,
-        title: r.title,
-        channel: isSourceChannel(r.channel) ? r.channel : null,
-        person: r.person,
-        date: r.request_date,
-      })),
+      // A view: its columns can be null for the type checker, never in practice.
+      requests: requests.data.flatMap((r) =>
+        r.request_id === null || r.project_id === null
+          ? []
+          : [
+              {
+                id: r.request_id,
+                projectId: r.project_id,
+                title: r.title ?? '',
+                channel: isSourceChannel(r.channel) ? r.channel : null,
+                person: r.person,
+                date: r.request_date,
+                number: r.number,
+                lastPosition: r.last_position,
+              },
+            ],
+      ),
       tasks: tasks.data.flatMap((row) => {
         const status = row.status as TreeTaskStatus | null;
         if (
@@ -174,6 +191,7 @@ export class TasksTreeService {
             isWaiting: row.is_waiting ?? false,
             hasQuestionToAsk: row.has_question_to_ask ?? false,
             source: readSource(row),
+            requestNumber: row.request_number,
             ...readSignals(row),
           },
         ];

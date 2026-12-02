@@ -47,6 +47,8 @@ describe('RequestsService (issue #88)', () => {
         data: [
           {
             request_id: 'r1',
+            project_id: 'p1',
+            number: 4,
             last_position: 7,
             title: 'Mail di Alfredo',
             channel: 'email',
@@ -77,6 +79,8 @@ describe('RequestsService (issue #88)', () => {
         person: 'Alfredo',
         date: '2026-11-12',
         lastPosition: 7,
+        projectId: 'p1',
+        number: 4,
         counts: {
           total: 6,
           done: 3,
@@ -144,6 +148,7 @@ describe('RequestsService (issue #88)', () => {
         data: [
           {
             request_id: 'r1',
+            project_id: 'p1',
             title: 'Mail',
             channel: null,
             person: null,

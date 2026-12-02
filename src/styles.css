@@ -46,6 +46,11 @@
   --color-nav-active: #e6edfd;
   --color-nav-active-text: #1d47c4;
 
+  /* The reference of a source and its task (issue #110): the source part is filled. */
+  --color-ref-surface: #e6edfd;
+  --color-ref-text: #1d47c4;
+  --color-ref-line: #2f5bd3;
+
   /* Task status. The in-progress fill (#a86f00) is below 4.5:1 on the surfaces:
      text uses the darker in-progress-text shade. */
   --color-status-done: #2a6f1f;
@@ -95,6 +100,10 @@
     --color-nav-active: #2a3247;
     --color-nav-active-text: #b4c8fa;
 
+    --color-ref-surface: #2a3247;
+    --color-ref-text: #b4c8fa;
+    --color-ref-line: #6f8fd9;
+
     --color-status-done: #7fd36b;
     --color-status-in-progress: #e8ad4a;
     --color-status-in-progress-text: #e8ad4a;
@@ -136,6 +145,10 @@
 
   --color-nav-active: #2a3247;
   --color-nav-active-text: #b4c8fa;
+
+  --color-ref-surface: #2a3247;
+  --color-ref-text: #b4c8fa;
+  --color-ref-line: #6f8fd9;
 
   --color-status-done: #7fd36b;
   --color-status-in-progress: #e8ad4a;

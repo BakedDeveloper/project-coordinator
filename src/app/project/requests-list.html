@@ -44,7 +44,11 @@
               >
                 <svg lucideChevronRight class="request__chevron" aria-hidden="true"></svg>
                 <span class="request__name">
-                  <span class="request__title">{{ request.title }}</span>
+                  <span class="request__title"
+                    ><app-source-ref [source]="request.number" [large]="true" />{{
+                      request.title
+                    }}</span
+                  >
                   <span class="request__meta">{{ meta(request) }}</span>
                 </span>
                 <app-progress-bar class="request__bar" [counts]="request.counts" />
@@ -125,9 +129,10 @@
                               >
                               <span class="task__main">
                                 <span class="task__title">
-                                  @if (task.position !== null) {
-                                    <span class="num">{{ task.position }}.</span>
-                                  }
+                                  <app-source-ref
+                                    [position]="task.position"
+                                    [last]="request.lastPosition"
+                                  />
                                   <button
                                     #opener
                                     type="button"

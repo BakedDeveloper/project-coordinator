@@ -245,12 +245,6 @@ tfoot .done {
   font-weight: 600;
 }
 
-.num {
-  display: inline-block;
-  min-width: 1.5rem;
-  font-variant-numeric: tabular-nums;
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;

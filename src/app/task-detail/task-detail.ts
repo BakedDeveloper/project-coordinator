@@ -29,7 +29,9 @@ import { TaskDetailService, type TaskChange, type TaskDetail } from '../data/tas
 import { TaskService, type TaskEdit, type TaskImpact } from '../data/task.service';
 import { TrashHasHoursError, TrashService } from '../data/trash.service';
 import { CLOCK } from '../shared/clock';
+import type { RequestSummary } from '../data/requests.service';
 import { ConfirmDialog } from '../shared/confirm-dialog';
+import { SourceRef } from '../shared/source-ref';
 import { ProjectBadge } from '../shared/project-badge';
 import { sourceSummary } from '../shared/source-labels';
 import { MoveMenu } from './move-menu';
@@ -72,9 +74,10 @@ const COLUMN_LABELS = new Map(BOARD_COLUMNS.map((c) => [c.key, c.label]));
     LucideFlag,
     MoveMenu,
     TaskHistory,
+    SourceRef,
   ],
   templateUrl: './task-detail.html',
-  styleUrl: './task-detail.css',
+  styleUrls: ['./task-detail.css', './task-detail-buttons.css'],
 })
 export class TaskDetailPopup {
   protected readonly nav = inject(TaskDetailNav);
@@ -89,6 +92,8 @@ export class TaskDetailPopup {
 
   protected readonly state = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
   protected readonly detail = signal<TaskDetail | null>(null);
+  /** The request of the task, once «Stessa richiesta» has read it: its number and last task. */
+  protected readonly requestSummary = signal<RequestSummary | null>(null);
   protected readonly changes = signal<TaskChange[]>([]);
   protected readonly today = signal(toIsoDate(this.clock()));
 
@@ -219,6 +224,7 @@ export class TaskDetailPopup {
   protected closed(): void {
     this.state.set('idle');
     this.detail.set(null);
+    this.requestSummary.set(null);
     this.editing.set(null);
     this.nav.close();
     this.nav.restoreFocus();

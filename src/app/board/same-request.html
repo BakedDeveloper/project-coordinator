@@ -22,15 +22,16 @@
     <section class="same" aria-labelledby="same-request-title">
       <div class="same__head">
         <h3 class="same__label" id="same-request-title">Stessa richiesta</h3>
-        <a
-          class="same__link"
-          [routerLink]="['/progetti', projectId()]"
-          [queryParams]="{ vista: 'richieste', richiesta: s.summary.id }"
-          >Apri la richiesta</a
-        >
+        <button type="button" class="same__link" (click)="openRequest(s.summary.id, $event)">
+          Apri la richiesta
+        </button>
       </div>
       <p class="same__title">
-        {{ s.summary.title }}
+        <span class="same__heading"
+          ><app-source-ref [source]="s.summary.number" /><span
+            [textContent]="s.summary.title"
+          ></span
+        ></span>
         @if (meta(s.summary); as m) {
           <span class="same__meta">{{ m }}</span>
         }
@@ -45,16 +46,12 @@
             <span class="dot" [class]="'dot group--' + task.group" aria-hidden="true"></span>
             @if (canOpen(task)) {
               <button type="button" class="same__open" (click)="openTask.emit(task.id)">
-                @if (task.position !== null) {
-                  <span class="num">{{ task.position }}.</span>
-                }
+                <app-source-ref [position]="task.position" [last]="s.summary.lastPosition" />
                 <span [textContent]="task.title"></span>
               </button>
             } @else {
               <span class="same__name">
-                @if (task.position !== null) {
-                  <span class="num">{{ task.position }}.</span>
-                }
+                <app-source-ref [position]="task.position" [last]="s.summary.lastPosition" />
                 <span [textContent]="task.title"></span>
               </span>
             }

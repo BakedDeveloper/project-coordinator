@@ -16,6 +16,8 @@ const SUMMARY: RequestSummary = {
   person: 'Alfredo',
   date: '2026-11-12',
   lastPosition: null,
+  projectId: 'p1',
+  number: null,
   counts: {
     total: 3,
     done: 1,
@@ -117,9 +119,7 @@ describe('SameRequest (issue #88, idea 4)', () => {
       'Limite di righe: manca una risposta',
     ]);
     expect(section.querySelector('.same__task--this')!.textContent).toContain('Excel');
-    expect(section.querySelector('a')!.getAttribute('href')).toBe(
-      '/progetti/p1?vista=richieste&richiesta=r1',
-    );
+    expect(text(section.querySelector('.same__link'))).toBe('Apri la richiesta');
   });
 
   it('puts the tasks in the order of their numbers, numbered', async () => {
@@ -141,9 +141,9 @@ describe('SameRequest (issue #88, idea 4)', () => {
 
     const rows = [...element.querySelectorAll('section li')].map((li) => text(li));
     expect(rows).toEqual([
-      '1.Limite di righe: manca una risposta',
-      '2.Export anche in Excel: questo · si può fare',
-      '3.Export dei viaggi in CSV: fatto il 20 nov · domanda aperta',
+      '1task 1: Limite di righe: manca una risposta',
+      '2task 2: Export anche in Excel: questo · si può fare',
+      '3task 3: Export dei viaggi in CSV: fatto il 20 nov · domanda aperta',
     ]);
   });
 

@@ -18,7 +18,7 @@ import {
 } from '../all-projects/all-projects.model';
 import type { BoardTask } from '../data/board.service';
 import type { RequestSummary } from '../data/requests.service';
-import { positionLabel } from '../project/requests.model';
+import { SourceRef } from '../shared/source-ref';
 import { hasCloseNotes, openQuestionLines } from '../data/close-notes';
 import { ChannelIcon } from '../shared/channel-icon';
 import { ProjectBadge } from '../shared/project-badge';
@@ -45,6 +45,7 @@ import { sourceShort } from '../shared/source-labels';
     LucideLock,
     LucideMessageCircleQuestionMark,
     LucideSun,
+    SourceRef,
   ],
   templateUrl: './board-card.html',
   styleUrl: './board-card.css',
@@ -72,9 +73,13 @@ export class BoardCard {
    */
   readonly request = input<RequestSummary | null>(null);
 
-  protected readonly number = computed(() =>
-    positionLabel(this.task().requestPosition, this.request()?.lastPosition ?? null),
-  );
+  /**
+   * The card sits under the title of its request (board grouped by specific source, issue
+   * #110): the reference keeps only the task part and the request title is not repeated.
+   */
+  readonly underRequest = input(false);
+  /** The number of the request in its project, the source part of the reference. */
+  protected readonly sourceNumber = computed(() => this.request()?.number ?? null);
   readonly opened = output<HTMLButtonElement>();
   /** A click in the selection mode; `shift` asks for a range. */
   readonly toggled = output<{ shift: boolean }>();

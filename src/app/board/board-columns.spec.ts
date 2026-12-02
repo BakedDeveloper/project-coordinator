@@ -18,6 +18,7 @@ import { buildColumns, doneSince, type BoardColumn } from './board.model';
 import { HistoryService } from './history.service';
 import { TaskDetailNav } from '../task-detail/task-detail-nav';
 import { ProjectPriorityService } from '../data/project-priority.service';
+import { RequestDetailNav } from '../request-detail/request-detail-nav';
 import { RequestsService, type RequestSummary } from '../data/requests.service';
 
 // 25 November 2026, 9:00 local time.
@@ -963,6 +964,8 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     person: 'Alfredo',
     date: '2026-11-12',
     lastPosition: 2,
+    projectId: 'p1',
+    number: null,
     counts: {
       total: 2,
       done: 1,
@@ -992,9 +995,9 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     const cards = [...element.querySelectorAll('button.card')].map((c) =>
       c.textContent!.replace(/\s+/g, ' '),
     );
-    expect(cards[0]).toContain('2/2 della richiesta:A');
+    expect(cards[0]).toContain('task 2 di 2: A');
     expect(cards[0]).toContain('Richiesta: Mail di Alfredo');
-    expect(cards[1]).toContain('1/2 della richiesta:B');
+    expect(cards[1]).toContain('task 1 di 2: B');
     expect(cards[2]).not.toContain('Richiesta');
   });
 
@@ -1021,7 +1024,7 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     await fixture.whenStable();
 
     const headers = [
-      ...element.querySelectorAll('[data-column="todo"] app-group-header button'),
+      ...element.querySelectorAll('[data-column="todo"] app-group-header button.group'),
     ].map((b) => b.textContent!.replace(/\s+/g, ' ').trim());
     expect(headers[0]).toContain('Mail di Alfredo');
     expect(headers[0]).toContain('Email · Alfredo · 12 nov');
@@ -1033,6 +1036,25 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
         .getAttribute('aria-label'),
     ).toBe('1 fatto, 1 si può fare');
     expect(headers[1]).toBe('Senza fonte 1 task');
+
+    // Under its request the card does not repeat it (issue #110); the button next to the
+    // heading opens the request popup.
+    const heading = element.querySelector<HTMLButtonElement>(
+      '[data-column="todo"] app-group-header button.group',
+    )!;
+    if (heading.getAttribute('aria-expanded') !== 'true') {
+      heading.click();
+      await fixture.whenStable();
+    }
+    const card = element.querySelector('[data-column="todo"] button.card')!;
+    expect(card.querySelector('.card__request')).toBeNull();
+    const open = vi
+      .spyOn(TestBed.inject(RequestDetailNav), 'open')
+      .mockImplementation(() => undefined);
+    element
+      .querySelector<HTMLButtonElement>('[data-column="todo"] app-group-header .open')!
+      .click();
+    expect(open).toHaveBeenCalledWith('r1', expect.any(HTMLButtonElement));
   });
 
   it('opens the detail of a card through the address, and loads again after a change there', async () => {

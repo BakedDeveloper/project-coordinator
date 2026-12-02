@@ -1,0 +1,115 @@
+<dialog #dialog class="detail" aria-labelledby="request-detail-title" (close)="closed()">
+  @switch (state()) {
+    @case ('loading') {
+      <div class="bar">
+        <button type="button" class="icon-button" (click)="close()">
+          <svg lucideX class="icon" aria-hidden="true"></svg
+          ><span class="visually-hidden">Chiudi</span>
+        </button>
+      </div>
+      <p class="status" role="status" id="request-detail-title">Carico la richiesta…</p>
+    }
+    @case ('error') {
+      <div class="bar">
+        <button type="button" class="icon-button" (click)="close()">
+          <svg lucideX class="icon" aria-hidden="true"></svg
+          ><span class="visually-hidden">Chiudi</span>
+        </button>
+      </div>
+      <div class="status" role="alert" id="request-detail-title">
+        <p>Non riesco a leggere la richiesta: forse il collegamento è sbagliato.</p>
+        <button type="button" class="button" (click)="retry()">Riprova</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (loaded(); as l) {
+        <header class="head">
+          <div class="head__row">
+            @if (l.project; as p) {
+              <app-project-badge
+                [projectId]="p.id"
+                [name]="p.name"
+                [color]="projectColor(p.id, p.color)"
+              />
+            }
+            <span class="muted">Richiesta</span>
+            <span class="head__actions">
+              <button type="button" class="button button--ghost" (click)="copyLink()">
+                {{ copied() ? 'Link copiato' : 'Copia link' }}
+              </button>
+              <button type="button" class="icon-button" (click)="close()">
+                <svg lucideX class="icon" aria-hidden="true"></svg
+                ><span class="visually-hidden">Chiudi</span>
+              </button>
+            </span>
+          </div>
+          <h2 class="title" id="request-detail-title">
+            <app-source-ref [source]="l.summary.number" [large]="true" /><span
+              [textContent]="l.summary.title"
+            ></span>
+          </h2>
+        </header>
+        <div class="layout">
+          <div class="main">
+            <section>
+              <h3 class="label">Cosa è stato chiesto, parola per parola</h3>
+              @if (l.detail.sourceText; as text) {
+                <blockquote class="quote" [textContent]="text"></blockquote>
+              } @else {
+                <p class="muted">Il testo della fonte non è stato salvato.</p>
+              }
+            </section>
+            <section>
+              <h3 class="label">Task di questa richiesta · {{ done() }}</h3>
+              @if (tasks().length > 0) {
+                <ul class="tasks">
+                  @for (task of tasks(); track task.id) {
+                    <li class="task">
+                      <app-source-ref [position]="task.position" [last]="l.summary.lastPosition" />
+                      <button type="button" class="task__title" (click)="openTask(task, $event)">
+                        {{ task.title }}
+                      </button>
+                      <span class="pill" [class]="'pill pill--' + task.group">{{
+                        groupLabels[task.group]
+                      }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="muted">Nessun task aperto o fatto.</p>
+              }
+            </section>
+          </div>
+          <aside class="side" aria-label="Proprietà della richiesta">
+            <section>
+              <h3 class="label">Avanzamento</h3>
+              <app-progress-bar [counts]="l.summary.counts" />
+            </section>
+            <dl class="props">
+              @if (l.summary.person; as person) {
+                <dt>Da</dt>
+                <dd>{{ person }}</dd>
+              }
+              @if (channel(); as c) {
+                <dt>Canale</dt>
+                <dd>{{ c }}</dd>
+              }
+              @if (when(); as w) {
+                <dt>Data</dt>
+                <dd>{{ w }}</dd>
+              }
+              @if (sections()) {
+                <dt>Sezioni toccate</dt>
+                <dd>{{ sections() }}</dd>
+              }
+              @if (l.detail.note; as note) {
+                <dt>Nota</dt>
+                <dd class="note" [textContent]="note"></dd>
+              }
+            </dl>
+          </aside>
+        </div>
+      }
+    }
+  }
+</dialog>

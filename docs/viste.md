@@ -127,7 +127,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 
 ### Scheda di un task
 
-- Sulla board la scheda è **compatta** e tutte hanno la stessa altezza (issue #57): badge del progetto (solo sulla board condivisa), titolo su due righe al massimo, data ("scade 24 nov", in rosso "scaduto il 24 nov"; in Fatto "fatto il 24 nov") e piccole icone per "sblocca altri", "aspetta qualcuno", "domanda da fare" e "bloccato", con il testo per i lettori di schermo.
+- Sulla board la scheda è **compatta** (issue #57): badge del progetto (solo sulla board condivisa), **titolo sempre intero**, che va a capo quanto serve (scelta del 02/12/2026, issue #110), data ("scade 24 nov", in rosso "scaduto il 24 nov"; in Fatto "fatto il 24 nov") e piccole icone per "sblocca altri", "aspetta qualcuno", "domanda da fare" e "bloccato", con il testo per i lettori di schermo.
 - Stile scelto il 28/11/2026 dalle bozze (issue #66): scheda bianca con il **bordo nel colore del progetto** e il nome del progetto scritto nel suo colore, accanto al riquadro colorato con il logo o l'icona. Le tonalità del bordo e del nome vengono dal tema (`--project-*` in `src/styles.css`), così restano leggibili in chiaro e in scuro. I task bloccati hanno il bordo tratteggiato.
 - Sui task fatti, a destra nel piede, le **note di chiusura** (issue #68): "2 domande aperte" in ambra quando ce ne sono (una per riga), altrimenti una piccola icona "note" se le note esistono; senza note niente.
 - Nel piede, accanto alla data, **chi ha chiesto e come** ("Alfredo · Teams", con l'icona del canale), tagliato se lungo.
@@ -142,6 +142,19 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - **Due colonne** (scelte il 02/12/2026, bozza B, canvas pagina «Dettaglio task»). A sinistra il contenuto: progetto e sezione, titolo, le azioni rapide (**Inizia**, **Fatto**, **Sposta in…**, **Elimina**), la prossima azione in evidenza, la descrizione, le note di chiusura (solo sui task fatti), la frase della fonte con «Stessa richiesta» e la **cronologia** (da `activity_log`: chi ha cambiato cosa e quando, Claude lavoro, Claude personale o tu). A destra le proprietà: stato, priorità con il suo perché («#2 · scade tra 2 giorni», dal livello di `v_priorities`), scadenza (rossa se passata, ambra se vicina), checkpoint, importanza, ore registrate sulle stimate, fonte, chi si aspetta, da cosa è bloccato e cosa sblocca. Al telefono è a tutto schermo e le proprietà vanno in cima.
 - **Si modifica sul posto**: un clic su un valore (titolo, prossima azione, descrizione, scadenza, importanza, fonte, note) apre solo quel campo, con Salva e Annulla, e salva solo quello. Il titolo di un task GitHub non si cambia, e il popup dice perché. «Fatto» apre subito le note di chiusura.
 - **Spostamenti e cestino** con le regole di sempre: GitHub decide stato e titolo dei suoi task; un task con ore non va nel cestino e la conferma propone Annullato. Gli spostamenti valgono per Annulla e Ripeti (#85). **Su, Giù e Torna automatico** compaiono solo quando il popup è aperto sopra una board.
+
+### Riferimento fonte → task
+
+- Issue #110, scelto il 02/12/2026 (canvas, pagina «Numero della fonte», tavola «Riferimento fonte → task»). Ogni richiesta (fonte specifica) ha un **numero nel suo progetto** (`requests.number`): lo dà il database quando nasce e non cambia più. Le richieste che c'erano sono state numerate per data.
+- **Un solo segno, uguale ovunque**: `[💬3 | 8/10]`. La parte della fonte è piena, azzurra, con la nuvoletta; la parte del task (il suo numero nella richiesta, sul più alto) è bordata. Due misure: 12 px su card e righe, 14 px nei titoli. Un lettore di schermo legge «Fonte 3, task 8 di 10».
+- **Si scrive solo ciò che il contesto non dice già**: sul titolo di una fonte solo `[💬3]`; sotto il titolo della sua fonte un task ha solo `[8/10]`; altrove il riferimento intero.
+- **Card**: il riferimento prima del titolo e sotto il titolo della richiesta intero (va a capo). Nella board raggruppata per fonte specifica la card ha solo `[8/10]` e non ripete la richiesta. La data in fondo non va mai a capo.
+- Dove compare: intestazioni dei gruppi per fonte, card, pagina Task (albero ed elenco), schede Richieste e Incroci, dettaglio del task e «Stessa richiesta», popup della richiesta.
+
+### Popup della richiesta
+
+- Issue #110 (canvas, «Popup della richiesta»). Si apre da tutta l'app con `?richiesta=<id>`, come `?task=` per i task: dal bottone accanto all'intestazione di un gruppo per fonte, da «Apri la richiesta» nel dettaglio del task e nella pagina Task, dai titoli delle richieste nella pagina Task.
+- In alto progetto, riferimento della fonte, titolo, «Copia link» e Chiudi. A sinistra il testo della fonte parola per parola e tutti i task della richiesta, numerati: un clic apre il dettaglio del task. A destra avanzamento, chi l'ha chiesta, canale, data, sezioni toccate e nota. Solo lettura: le richieste le scrivono gli account.
 
 ### Icona del progetto
 
@@ -162,6 +175,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - "Riduci il menu" lo trasforma in una **barra di icone** con una piccola etichetta; nella barra restano solo i riquadri dei progetti attivi.
 - Sul telefono il menu si apre dal pulsante in alto, sopra la pagina; Esc o un clic fuori lo chiudono.
 - Le sezioni, in ordine: Board, Task (#72), Priorità, Calendario (#71). Oggi si aggiungerà con la #31.
+- Con molti progetti l'elenco non si stringe: scorre tutto il menu, e Cestino, Personalizza ed Esci restano sotto, mai coperti.
 
 ### Personalizzazione
 
@@ -229,7 +243,7 @@ La pagina di ogni mattina: tutti i task aperti di tutti i progetti, divisi per s
 ### Stessa richiesta: card e dettaglio (idea 4 della issue #88)
 
 - I task della stessa fonte sono **numerati** (scelto il 01/12/2026, bozza «Numeri B», canvas pagina «Numeri», anche al telefono): un riquadro «4/7» prima del titolo, il quarto dei sette task della richiesta. Il numero è `tasks.request_position`, scritto dagli account nell'ordine del testo della fonte; il «di 7» è il numero più alto della richiesta (`v_request_progress.last_position`), contando anche i task annullati o nel cestino.
-- Sulla card di un task con una richiesta, al posto della fonte del task: l'icona del canale e il titolo della richiesta. Quanti sono fatti non c'è (sarebbe ridondante): sta nel dettaglio e nella scheda Richieste. Le card restano tutte della stessa altezza.
+- Sulla card di un task con una richiesta, al posto della fonte del task: il riferimento `[💬3 | 8/10]` prima del titolo e, sotto, il titolo intero della richiesta (issue #110). Quanti sono fatti non c'è (sarebbe ridondante): sta nel dettaglio e nella scheda Richieste. Ogni card è alta quanto il suo contenuto.
 - In «Stessa richiesta» e nella scheda Richieste i task sono in ordine di numero, con il numero davanti al titolo.
 - **Raggruppando per «Fonte specifica»** (scelto il 01/12/2026, bozza «Fonti A», canvas pagina «Fonti»): i task con una richiesta stanno nel gruppo della richiesta. L'intestazione ha il titolo della richiesta; sotto canale · persona · data e «N task qui»; poi la barra e «1 di 3 fatti» di tutta la richiesta, anche dei task in altre colonne (dal database). I task senza richiesta restano raggruppati per canale, data e persona, senza barra; «Senza fonte» resta in fondo. Le richieste dei task già presenti le creano gli account (riga `requests` di `agent_instructions`).
 - Nel dettaglio, sotto il titolo: la frase della fonte da cui nasce il task, parola per parola («Da «Mail di Alfredo…» · Email · Alfredo · 12 nov»); poi il riquadro **«Stessa richiesta»**: titolo, barra, «3 di 7 fatti» e tutti i task della richiesta, anche quelli chiusi (con la data e «domanda aperta»), questo evidenziato. Un task che è sulla board apre il suo dettaglio nello stesso popup; «Apri la richiesta» porta alla scheda Richieste del progetto.

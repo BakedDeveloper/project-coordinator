@@ -39,14 +39,16 @@ describe('TasksTreeService (issue #72)', () => {
         { id: 'p2', name: 'Casa', short_name: null, scope: 'personal', color: null },
       ]),
       features: ok([{ id: 's1', project_id: 'p1', name: 'Export', color: '#a5c9ed' }]),
-      requests: ok([
+      v_request_progress: ok([
         {
-          id: 'r1',
+          request_id: 'r1',
           project_id: 'p1',
+          number: 3,
           title: 'Export',
           channel: 'teams',
           person: 'Alfredo',
           request_date: '2026-11-20',
+          last_position: 10,
         },
       ]),
       v_tasks: ok([
@@ -72,7 +74,13 @@ describe('TasksTreeService (issue #72)', () => {
     expect(calls).toContainEqual(['projects', 'eq', 'status', 'active']);
     expect(calls).toContainEqual(['v_tasks', 'in', 'status', ['todo', 'in_progress', 'on_hold']]);
     expect(tree.projects.map((p) => p.shortName)).toEqual(['Fleet', 'Casa']);
-    expect(tree.requests[0]).toMatchObject({ title: 'Export', channel: 'teams' });
+    expect(tree.requests[0]).toMatchObject({
+      id: 'r1',
+      title: 'Export',
+      channel: 'teams',
+      number: 3,
+      lastPosition: 10,
+    });
     expect(tree.tasks[0]).toMatchObject({
       id: 't1',
       status: 'in_progress',
@@ -87,7 +95,7 @@ describe('TasksTreeService (issue #72)', () => {
     const { service, calls } = setup({
       projects: ok([]),
       features: ok([]),
-      requests: ok([]),
+      v_request_progress: ok([]),
       v_tasks: ok([]),
     });
     await service.load(true);
@@ -102,7 +110,7 @@ describe('TasksTreeService (issue #72)', () => {
     const failing = setup({
       projects: ok([]),
       features: { data: null, error: { message: 'secret' } },
-      requests: ok([]),
+      v_request_progress: ok([]),
       v_tasks: ok([]),
     });
     await expect(failing.service.load(false)).rejects.toBeInstanceOf(TasksTreeError);

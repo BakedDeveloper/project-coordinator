@@ -35,6 +35,7 @@ const DETAIL: TaskDetail = {
   source: NO_SOURCE,
   closeNotes: NO_CLOSE_NOTES,
   requestId: null,
+  requestPosition: null,
   sourceQuote: null,
   estimatedHours: 4,
   featureName: 'Export',

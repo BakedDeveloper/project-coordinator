@@ -498,6 +498,7 @@ export type Database = {
           id: string
           last_changed_by: string
           note: string | null
+          number: number
           person: string | null
           project_id: string
           request_date: string | null
@@ -512,6 +513,7 @@ export type Database = {
           id?: string
           last_changed_by?: string
           note?: string | null
+          number: number
           person?: string | null
           project_id: string
           request_date?: string | null
@@ -525,6 +527,7 @@ export type Database = {
           id?: string
           last_changed_by?: string
           note?: string | null
+          number?: number
           person?: string | null
           project_id?: string
           request_date?: string | null
@@ -928,6 +931,7 @@ export type Database = {
           project_scope: string | null
           project_status: string | null
           request_id: string | null
+          request_number: number | null
           request_position: number | null
           source_channel: string | null
           source_date: string | null
@@ -1014,6 +1018,7 @@ export type Database = {
           estimated_hours_done: number | null
           last_position: number | null
           needs_answer: number | null
+          number: number | null
           on_hold: number | null
           person: string | null
           project_id: string | null
@@ -1151,6 +1156,7 @@ export type Database = {
           project_scope: string | null
           project_status: string | null
           request_id: string | null
+          request_number: number | null
           request_position: number | null
           source_channel: string | null
           source_date: string | null

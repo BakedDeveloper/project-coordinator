@@ -241,6 +241,8 @@ describe('BoardCard with a request (issue #88)', () => {
       person: 'Alfredo',
       date: '2026-11-12',
       lastPosition: 7,
+      projectId: 'p1',
+      number: null,
       counts: {
         total: 7,
         done: 3,
@@ -261,8 +263,72 @@ describe('BoardCard with a request (issue #88)', () => {
     // How many are done stays in the detail: on the card it was redundant.
     expect(text).not.toContain('fatti');
     const title = card.querySelector('.card__title')!;
-    expect(title.querySelector('.card__number')!.textContent).toBe('4/7 della richiesta:');
-    expect(title.textContent).toBe('4/7 della richiesta:Export anche in Excel');
+    // The task part of the reference (issue #110); the source part comes with its number.
+    expect(title.querySelector('.ref__task')!.textContent).toBe('4/7');
+    expect(title.querySelector('.ref__source')).toBeNull();
+    expect(title.textContent).toBe('4/7task 4 di 7: Export anche in Excel');
+  });
+});
+
+describe('BoardCard reference of the source (issue #110)', () => {
+  const request = {
+    id: 'r1',
+    title: 'Lista attività di Alfredo',
+    channel: 'teams' as const,
+    person: 'Alfredo',
+    date: '2026-11-30',
+    lastPosition: 10,
+    projectId: 'p1',
+    number: 3,
+    counts: {
+      total: 10,
+      done: 2,
+      onHold: 0,
+      blocked: 0,
+      needsAnswer: 4,
+      ready: 4,
+      doneWithQuestions: 0,
+      donePercent: 20,
+    },
+  };
+
+  async function card(underRequest: boolean) {
+    await TestBed.configureTestingModule({ imports: [BoardCard] }).compileComponents();
+    const fixture = TestBed.createComponent(BoardCard);
+    fixture.componentRef.setInput(
+      'task',
+      boardTask({
+        title: 'Correggere i refusi',
+        requestPosition: 8,
+        effectiveDueDate: '2026-12-04',
+      }),
+    );
+    fixture.componentRef.setInput('today', '2026-12-02');
+    fixture.componentRef.setInput('request', request);
+    fixture.componentRef.setInput('underRequest', underRequest);
+    await fixture.whenStable();
+    return (fixture.nativeElement as HTMLElement).querySelector('button.card')!;
+  }
+
+  it('shows the whole reference and the whole request title under the title', async () => {
+    const element = await card(false);
+    const title = element.querySelector('.card__title')!;
+
+    expect(title.querySelector('.ref__source')!.textContent!.trim()).toBe('3');
+    expect(title.querySelector('.ref__task')!.textContent).toBe('8/10');
+    expect(title.textContent).toContain('Fonte 3, task 8 di 10: Correggere i refusi');
+    expect(element.querySelector('.card__request')!.textContent).toBe(
+      'Richiesta: Lista attività di Alfredo',
+    );
+  });
+
+  it('under the title of its request keeps only the task part and no request line', async () => {
+    const element = await card(true);
+
+    expect(element.querySelector('.ref__source')).toBeNull();
+    expect(element.querySelector('.ref__task')!.textContent).toBe('8/10');
+    expect(element.querySelector('.card__request')).toBeNull();
+    expect(element.textContent).not.toContain('Lista attività');
   });
 });
 
