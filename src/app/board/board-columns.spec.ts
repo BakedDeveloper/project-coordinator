@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 
 import { boardTask } from '../../testing/board-task.fixture';
@@ -14,7 +15,8 @@ import { TaskService } from '../data/task.service';
 import { TrashService } from '../data/trash.service';
 import { CLOCK } from '../shared/clock';
 import { BoardColumns } from './board-columns';
-import { buildColumns, doneSince, type BoardColumn } from './board.model';
+import { buildColumns, doneSince, type BoardColumn, type ColumnKey } from './board.model';
+import { HiddenDrop } from './hidden-drop';
 import { HistoryService } from './history.service';
 import { TaskDetailNav } from '../task-detail/task-detail-nav';
 import { ProjectPriorityService } from '../data/project-priority.service';
@@ -1084,5 +1086,56 @@ describe('BoardColumns, the order of the projects (issue #70)', () => {
     shared.fixture.componentRef.setInput('showProject', false);
     await shared.fixture.whenStable();
     expect(shared.element.querySelector('.board-tools app-project-order')).toBeNull();
+  });
+});
+
+describe('BoardColumns, the hidden columns while dragging (issue #120)', () => {
+  it('offers a box for each hidden column but Bloccato, and a drop there moves the task', async () => {
+    const task = boardTask({ id: 't1', title: 'Preventivo' });
+    const setStatus = vi.fn(() => Promise.resolve());
+    const { fixture, element } = await render([task], setStatus, {
+      loadBoardColumns: vi.fn(() => Promise.resolve<ColumnKey[]>(['todo', 'in_progress'])),
+      saveBoardColumns: vi.fn(() => Promise.resolve()),
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    const strip = element.querySelector('app-hidden-drop .strip')!;
+    expect(strip.classList).not.toContain('strip--on');
+    expect([...strip.querySelectorAll('.zone')].map((z) => z.textContent?.trim())).toEqual([
+      'Sospeso',
+      'Fatto',
+      'Annullato',
+    ]);
+
+    const hidden = fixture.debugElement.query(By.directive(HiddenDrop))
+      .componentInstance as HiddenDrop;
+    hidden.dropped.emit({
+      container: { data: 'done' },
+      previousContainer: { data: 'todo' },
+      previousIndex: 0,
+      currentIndex: 0,
+      item: { data: task },
+    } as never);
+    await fixture.whenStable();
+
+    expect(setStatus).toHaveBeenCalledWith('t1', 'done');
+  });
+
+  it('has no strip when every column is on screen', async () => {
+    const { element } = await render([boardTask({ id: 't1' })], undefined, {
+      loadBoardColumns: vi.fn(() =>
+        Promise.resolve<ColumnKey[]>([
+          'todo',
+          'in_progress',
+          'blocked',
+          'on_hold',
+          'done',
+          'cancelled',
+        ]),
+      ),
+      saveBoardColumns: vi.fn(() => Promise.resolve()),
+    });
+    expect(element.querySelector('app-hidden-drop')).toBeNull();
   });
 });
