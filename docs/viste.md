@@ -69,6 +69,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 ### Spostare i task
 
 - Si cambia stato trascinando una card fra Da fare, In corso, Sospeso, Fatto e Annullato (`@angular/cdk`), oppure con il bottone **"Sposta in…"** della card, che funziona da tastiera e su telefono. Il menu offre anche le colonne nascoste.
+- **Colonne nascoste** (issue #120, bozza A con le modifiche di Simone del 02/12/2026): mentre si trascina una card, sul bordo destro compare una striscia stretta con una casella per ogni colonna nascosta (non Bloccato), con l'etichetta dello stato scritta in verticale. La casella sotto la card si accende; lasciandola lì il task va in quello stato, come su una colonna (anche più card selezionate, con Annulla e Ripeti). Fuori dal trascinamento la striscia non c'è.
 - **Bloccato non si raggiunge trascinando**: un blocco ha bisogno di sapere da cosa dipende (`blocks`). Si blocca e si sblocca dal pannello di dettaglio.
 - Un task bloccato si sposta solo in Fatto o in Annullato: altrove resterebbe comunque in Bloccato.
 - Se il salvataggio non riesce, la card torna al suo posto e un messaggio lo dice.

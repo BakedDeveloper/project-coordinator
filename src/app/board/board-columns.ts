@@ -31,6 +31,7 @@ import { GroupHeader } from './group-header';
 import { GroupingMenu } from './grouping-menu';
 import { HistoryButtons } from './history-buttons';
 import { ProjectOrder } from './project-order';
+import { HiddenDrop } from './hidden-drop';
 import { HistoryService } from './history.service';
 import { ProjectUpdatesService, type ProjectUpdate } from '../data/project-updates.service';
 import { RequestsService, type RequestSummary } from '../data/requests.service';
@@ -106,6 +107,7 @@ type EmptyReason = 'today' | 'filters';
 @Component({
   selector: 'app-board-columns',
   imports: [
+    HiddenDrop,
     StatusLabel,
     BoardCard,
     CdkDropListGroup,
@@ -238,6 +240,12 @@ export class BoardColumns {
   protected readonly selectionBusy = signal(false);
   /** The card being dragged, while it carries the other selected cards along. */
   protected readonly carrying = signal<string | null>(null);
+  /** The columns hidden on this board that a card can be dropped into (issue #120). */
+  protected readonly hiddenTargets = computed(() =>
+    BOARD_COLUMNS.flatMap((c): TargetColumn[] =>
+      c.key !== 'blocked' && !this.visible().includes(c.key) ? [c.key] : [],
+    ),
+  );
 
   protected readonly shown = computed(() => {
     let columns = this.columns();

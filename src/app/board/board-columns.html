@@ -203,6 +203,15 @@
       </div>
     </section>
   }
+  <!-- The hidden columns, while a card is dragged (issue #120). -->
+  @if (hiddenTargets().length > 0) {
+    <app-hidden-drop
+      [targets]="hiddenTargets()"
+      [active]="carrying() !== null"
+      [enterPredicate]="canEnter"
+      (dropped)="dropped($event)"
+    />
+  }
 </div>
 
 @if (selecting()) {
