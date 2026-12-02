@@ -11,8 +11,10 @@ import {
 import { matchesFilters, sourcePeople } from '../filters/filter.model';
 import { FiltersStore } from '../filters/filters.store';
 import { TaskFiltersBar, type FilterProject } from '../filters/task-filters';
+import { RequestDetailNav } from '../request-detail/request-detail-nav';
 import { CLOCK } from '../shared/clock';
 import { sourceShort } from '../shared/source-labels';
+import { SourceRef } from '../shared/source-ref';
 import { STATUS_LABELS } from '../task-detail/task-detail.model';
 import { TaskDetailNav, afterDetailChanges } from '../task-detail/task-detail-nav';
 import { TasksTree } from './tasks-tree';
@@ -29,7 +31,7 @@ type LoadState = 'loading' | 'ready' | 'error';
  */
 @Component({
   selector: 'app-tasks-page',
-  imports: [TaskFiltersBar, TasksTree],
+  imports: [TaskFiltersBar, TasksTree, SourceRef],
   templateUrl: './tasks.page.html',
   styleUrl: './tasks.page.css',
 })
@@ -39,6 +41,7 @@ export class TasksPage {
   private readonly router = inject(Router);
   private readonly filtersStore = inject(FiltersStore);
   private readonly detail = inject(TaskDetailNav);
+  private readonly requestNav = inject(RequestDetailNav);
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, {
     requireSync: true,
   });
@@ -155,6 +158,20 @@ export class TasksPage {
     const open = task.status !== 'done' && task.status !== 'cancelled';
     const late = open && date < this.today();
     return { text: `${late ? 'Scaduto il' : 'Scade il'} ${formatShortDate(date)}`, late };
+  }
+
+  /** The highest number of the request of a task: the 10 of «8/10». */
+  private readonly lastPositions = computed(
+    () => new Map(this.data().requests.map((r) => [r.id, r.lastPosition])),
+  );
+
+  protected lastOf(task: TreeTask): number | null {
+    return task.requestId ? (this.lastPositions().get(task.requestId) ?? null) : null;
+  }
+
+  /** The request popup (issue #110). */
+  protected openRequest(id: string, event: Event): void {
+    this.requestNav.open(id, event.currentTarget as HTMLElement);
   }
 
   protected trackGroup(group: TreeGroup): string {

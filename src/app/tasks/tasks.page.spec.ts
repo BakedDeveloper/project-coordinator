@@ -20,6 +20,7 @@ const task = (t: Partial<TreeTask>): TreeTask => ({
   isWaiting: false,
   hasQuestionToAsk: false,
   source: NO_SOURCE,
+  requestNumber: null,
   hasOpenQuestions: false,
   changedByProjectAt: null,
   requestId: null,
@@ -35,7 +36,16 @@ const DATA: TasksTree = {
   ],
   sections: [{ id: 's1', projectId: 'p1', name: 'Export', color: '#a5c9ed' }],
   requests: [
-    { id: 'r1', projectId: 'p1', title: 'Viaggi', channel: 'teams', person: 'Alfredo', date: null },
+    {
+      id: 'r1',
+      projectId: 'p1',
+      title: 'Viaggi',
+      channel: 'teams',
+      person: 'Alfredo',
+      date: null,
+      number: 3,
+      lastPosition: 10,
+    },
   ],
   tasks: [
     task({
@@ -158,9 +168,9 @@ describe('TasksPage (issue #72)', () => {
       'p2',
       'p2/-',
     ]);
-    expect(text(element.querySelector('.list__title'))).toBe('Viaggi');
-    expect(text(element.querySelector('.detail'))).toBe('Alfredo via Teams');
-    expect(text(element.querySelector('.task__title'))).toBe('1. Export in Excel');
+    expect(text(element.querySelector('.list__title'))).toBe('3 Fonte 3: Viaggi');
+    expect(text(element.querySelector('.detail'))).toBe('Alfredo via Teams Apri la richiesta');
+    expect(text(element.querySelector('.task__title'))).toBe('1/10task 1 di 10: Export in Excel');
   });
 
   it('opens the task detail from a title', async () => {

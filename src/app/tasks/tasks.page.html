@@ -62,11 +62,25 @@
                 class="badge"
                 [style.background]="projectColor(s.node.project.id, s.node.project.color)"
                 >{{ s.node.project.shortName }}</span><span class="visually-hidden">: </span>
-              <span class="list__title">{{ s.group ? s.group.name : s.node.project.name }}</span>
+              <span class="list__title"
+                ><app-source-ref [source]="s.group?.number ?? null" [large]="true" />{{
+                  s.group ? s.group.name : s.node.project.name
+                }}</span
+              >
               <span class="count"><span class="visually-hidden">, </span>{{ s.count }} task</span>
             </h2>
-            @if (s.group?.detail; as detail) {
-              <p class="detail">{{ detail }}</p>
+            @if (s.group; as g) {
+              @let request = mode() === 'richieste' ? g.id : null;
+              @if (g.detail || request) {
+                <p class="detail">
+                  {{ g.detail }}
+                  @if (request) {
+                    <button type="button" class="link" (click)="openRequest(request, $event)">
+                      Apri la richiesta
+                    </button>
+                  }
+                </p>
+              }
             }
             @for (group of s.groups; track trackGroup(group)) {
               @if (!s.group) {
@@ -74,7 +88,19 @@
                   @if (mode() === 'sezioni') {
                     <i class="dot" [style.background]="group.color" aria-hidden="true"></i>
                   }
-                  <span [textContent]="group.name"></span>
+                  @if (mode() === 'richieste' && group.id; as id) {
+                    <button
+                      type="button"
+                      class="link link--title"
+                      (click)="openRequest(id, $event)"
+                    >
+                      <app-source-ref [source]="group.number" /><span
+                        [textContent]="group.name"
+                      ></span>
+                    </button>
+                  } @else {
+                    <span [textContent]="group.name"></span>
+                  }
                   <span class="count"
                     ><span class="visually-hidden">, </span>{{ group.tasks.length }} task</span
                   >
@@ -85,9 +111,11 @@
                   @let d = due(task);
                   <li class="task">
                     <button type="button" class="task__title" (click)="open(task, $event)">
-                      @if (mode() === 'richieste' && task.requestPosition !== null) {
-                        <span class="number" [textContent]="task.requestPosition + '. '"></span>
-                      }
+                      <app-source-ref
+                        [source]="mode() === 'richieste' ? null : task.requestNumber"
+                        [position]="task.requestPosition"
+                        [last]="lastOf(task)"
+                      />
                       <span [textContent]="task.title"></span>
                     </button>
                     <span class="task__meta">

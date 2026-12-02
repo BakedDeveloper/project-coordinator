@@ -21,6 +21,10 @@ export interface TreeGroup {
   color: string | null;
   /** Who asked, how and when, for a request: "Alfredo via Teams · 20 nov". */
   detail: string | null;
+  /** The number of the request in its project (issue #110); null for sections and «none». */
+  number: number | null;
+  /** The highest number among the tasks of the request: the 10 of «8/10». */
+  lastPosition: number | null;
   tasks: TreeTask[];
 }
 
@@ -83,6 +87,8 @@ function sectionGroups(
     name: s.name,
     color: s.color,
     detail: null,
+    number: null,
+    lastPosition: null,
     tasks: tasks.filter((t) => t.featureId === s.id),
   }));
   groups.push(
@@ -108,6 +114,8 @@ function requestGroups(
     name: r.title,
     color: null,
     detail: sourceSummary({ channel: r.channel, person: r.person, date: r.date, note: null }),
+    number: r.number,
+    lastPosition: r.lastPosition,
     tasks: byPosition(tasks.filter((t) => t.requestId === r.id)),
   }));
   groups.push(
@@ -127,6 +135,8 @@ function none(projectId: string, mode: TreeMode, tasks: TreeTask[]): TreeGroup {
     name: NONE_LABELS[mode],
     color: null,
     detail: null,
+    number: null,
+    lastPosition: null,
     tasks,
   };
 }

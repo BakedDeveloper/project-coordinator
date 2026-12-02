@@ -97,7 +97,7 @@ export class RequestsService {
     const result = await this.supabase
       .from('v_request_progress')
       .select(
-        `request_id, project_id, title, channel, person, request_date, last_position, ${COUNTS}`,
+        `request_id, project_id, number, title, channel, person, request_date, last_position, ${COUNTS}`,
       )
       .eq('project_id', projectId)
       .order('request_date', { ascending: false, nullsFirst: false })
@@ -123,7 +123,7 @@ export class RequestsService {
     const result = await this.supabase
       .from('v_request_progress')
       .select(
-        `request_id, project_id, title, channel, person, request_date, last_position, ${COUNTS}`,
+        `request_id, project_id, number, title, channel, person, request_date, last_position, ${COUNTS}`,
       )
       .in('request_id', [...new Set(ids)])
       .then(
@@ -239,7 +239,7 @@ interface SummaryRow extends CountsRow {
   person: string | null;
   request_date: string | null;
   last_position: number | null;
-  number?: number | null;
+  number: number | null;
 }
 
 function toSummary(row: SummaryRow): RequestSummary[] {
@@ -255,7 +255,7 @@ function toSummary(row: SummaryRow): RequestSummary[] {
           date: row.request_date,
           counts: readCounts(row),
           lastPosition: row.last_position,
-          number: row.number ?? null,
+          number: row.number,
         },
       ];
 }

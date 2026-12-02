@@ -9,6 +9,7 @@ import {
   type SectionTask,
 } from '../data/sections.service';
 import { CHANNEL_LABELS } from '../shared/source-labels';
+import { SourceRef } from '../shared/source-ref';
 import { GROUP_LABELS, GROUP_ORDER, groupCountLabel, taskNote } from './requests.model';
 import { TaskDetailNav, afterDetailChanges } from '../task-detail/task-detail-nav';
 
@@ -21,6 +22,10 @@ interface Column {
   meta: string;
   /** From `v_request_progress`; null for the tasks without a request. */
   percent: number | null;
+  /** The number of the request in its project (issue #110); null without a request. */
+  number: number | null;
+  /** The highest number among its tasks: the 10 of «8/10». */
+  lastPosition: number | null;
 }
 
 /** The open cell: a section (feature id, '' for none) and a column (request id, '' for none). */
@@ -38,6 +43,7 @@ interface CellKey {
  */
 @Component({
   selector: 'app-cross-table',
+  imports: [SourceRef],
   templateUrl: './cross-table.html',
   styleUrl: './cross-table.css',
 })
@@ -68,6 +74,8 @@ export class CrossTable {
         title: r.title,
         meta: this.meta(r),
         percent: r.counts.donePercent,
+        number: r.number,
+        lastPosition: r.lastPosition,
       }));
     if (withTasks.has(null)) {
       columns.push({
@@ -75,6 +83,8 @@ export class CrossTable {
         title: 'Senza richiesta',
         meta: 'task senza fonte collegata',
         percent: null,
+        number: null,
+        lastPosition: null,
       });
     }
     return columns;
@@ -90,6 +100,12 @@ export class CrossTable {
   protected readonly openTasks = computed(() => {
     const key = this.open();
     return key === null ? [] : this.cell(key.section, key.request);
+  });
+
+  /** The request column of the open cell: its number is the source part of the reference. */
+  protected readonly openColumn = computed(() => {
+    const key = this.open();
+    return key === null ? null : (this.columns().find((c) => (c.id ?? '') === key.request) ?? null);
   });
 
   protected readonly openTitle = computed(() => {

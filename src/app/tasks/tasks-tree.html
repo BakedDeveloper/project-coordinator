@@ -44,7 +44,7 @@
                 @if (mode() === 'sezioni') {
                   <i class="dot" [style.background]="group.color" aria-hidden="true"></i>
                 }
-                <span class="name">{{ group.name }}</span>
+                <span class="name"><app-source-ref [source]="group.number" />{{ group.name }}</span>
                 <span class="count"
                   ><span class="visually-hidden">, </span>{{ group.tasks.length }} task</span
                 >

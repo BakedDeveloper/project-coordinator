@@ -18,6 +18,7 @@ import {
   type RequestTask,
 } from '../data/requests.service';
 import { ProgressBar } from '../shared/progress-bar';
+import { SourceRef } from '../shared/source-ref';
 import { CHANNEL_LABELS } from '../shared/source-labels';
 import {
   GROUP_LABELS,
@@ -49,7 +50,7 @@ const LONG_SOURCE = 280;
  */
 @Component({
   selector: 'app-requests-list',
-  imports: [ProgressBar, LucideChevronRight],
+  imports: [SourceRef, ProgressBar, LucideChevronRight],
   templateUrl: './requests-list.html',
   styleUrl: './requests-list.css',
 })

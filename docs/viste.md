@@ -143,6 +143,19 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - **Si modifica sul posto**: un clic su un valore (titolo, prossima azione, descrizione, scadenza, importanza, fonte, note) apre solo quel campo, con Salva e Annulla, e salva solo quello. Il titolo di un task GitHub non si cambia, e il popup dice perché. «Fatto» apre subito le note di chiusura.
 - **Spostamenti e cestino** con le regole di sempre: GitHub decide stato e titolo dei suoi task; un task con ore non va nel cestino e la conferma propone Annullato. Gli spostamenti valgono per Annulla e Ripeti (#85). **Su, Giù e Torna automatico** compaiono solo quando il popup è aperto sopra una board.
 
+### Riferimento fonte → task
+
+- Issue #110, scelto il 02/12/2026 (canvas, pagina «Numero della fonte», tavola «Riferimento fonte → task»). Ogni richiesta (fonte specifica) ha un **numero nel suo progetto** (`requests.number`): lo dà il database quando nasce e non cambia più. Le richieste che c'erano sono state numerate per data.
+- **Un solo segno, uguale ovunque**: `[💬3 | 8/10]`. La parte della fonte è piena, azzurra, con la nuvoletta; la parte del task (il suo numero nella richiesta, sul più alto) è bordata. Due misure: 12 px su card e righe, 14 px nei titoli. Un lettore di schermo legge «Fonte 3, task 8 di 10».
+- **Si scrive solo ciò che il contesto non dice già**: sul titolo di una fonte solo `[💬3]`; sotto il titolo della sua fonte un task ha solo `[8/10]`; altrove il riferimento intero.
+- **Card**: il riferimento prima del titolo e sotto il titolo della richiesta intero (va a capo). Nella board raggruppata per fonte specifica la card ha solo `[8/10]` e non ripete la richiesta. La data in fondo non va mai a capo.
+- Dove compare: intestazioni dei gruppi per fonte, card, pagina Task (albero ed elenco), schede Richieste e Incroci, dettaglio del task e «Stessa richiesta», popup della richiesta.
+
+### Popup della richiesta
+
+- Issue #110 (canvas, «Popup della richiesta»). Si apre da tutta l'app con `?richiesta=<id>`, come `?task=` per i task: dal bottone accanto all'intestazione di un gruppo per fonte, da «Apri la richiesta» nel dettaglio del task e nella pagina Task, dai titoli delle richieste nella pagina Task.
+- In alto progetto, riferimento della fonte, titolo, «Copia link» e Chiudi. A sinistra il testo della fonte parola per parola e tutti i task della richiesta, numerati: un clic apre il dettaglio del task. A destra avanzamento, chi l'ha chiesta, canale, data, sezioni toccate e nota. Solo lettura: le richieste le scrivono gli account.
+
 ### Icona del progetto
 
 - Ogni progetto ha un'**icona disegnata** presa da una libreria (proposta: Lucide, da confermare nella sua issue). Nel database se ne salva il nome (`projects.icon`).
