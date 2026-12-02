@@ -6,6 +6,7 @@ import { AuthService } from '../data/auth.service';
 import { ProjectService } from '../data/project.service';
 import { TrashService } from '../data/trash.service';
 import { LocalSettings } from '../shared/local-settings';
+import { LanguageService } from '../i18n/language.service';
 import { ThemeService } from '../theme/theme.service';
 import { Shell } from './shell';
 
@@ -20,6 +21,10 @@ async function setup() {
     syncFromDatabase: vi.fn(async () => undefined),
     choose: vi.fn(async () => undefined),
   };
+  const language = {
+    saveFailed: signal(false),
+    syncFromDatabase: vi.fn(async () => undefined),
+  };
   const trash = { count: signal<number | null>(null), refreshCount: vi.fn(async () => undefined) };
   await TestBed.configureTestingModule({
     imports: [Shell],
@@ -33,6 +38,7 @@ async function setup() {
       { provide: TrashService, useValue: trash },
       { provide: AuthService, useValue: auth },
       { provide: ThemeService, useValue: theme },
+      { provide: LanguageService, useValue: language },
       { provide: ProjectService, useValue: { list: vi.fn(async () => []) } },
     ],
   }).compileComponents();
@@ -40,7 +46,7 @@ async function setup() {
   document.body.appendChild(fixture.nativeElement);
   await TestBed.inject(Router).navigateByUrl('/');
   await fixture.whenStable();
-  return { fixture, auth, theme, trash, element: fixture.nativeElement as HTMLElement };
+  return { fixture, auth, theme, language, trash, element: fixture.nativeElement as HTMLElement };
 }
 
 const button = (element: HTMLElement, label: string) =>
@@ -167,5 +173,14 @@ describe('Shell', () => {
     theme.saveFailed.set(true);
     await fixture.whenStable();
     expect(notice.textContent).toContain('non è stato salvato');
+  });
+
+  it('loads the saved language and says when a choice was not saved (issue #73)', async () => {
+    const { fixture, element, language } = await setup();
+    expect(language.syncFromDatabase).toHaveBeenCalled();
+
+    language.saveFailed.set(true);
+    await fixture.whenStable();
+    expect(element.querySelector('.shell__notice')!.textContent).toContain('non è stata salvata');
   });
 });

@@ -1,24 +1,24 @@
 @switch (state()) {
   @case ('loading') {
-    <p class="message" role="status">Carico le sezioni…</p>
+    <p class="message" role="status">{{ 'Carico le sezioni…' | t }}</p>
   }
   @case ('error') {
     <div class="message message--error" role="alert">
-      <p>Non riesco a caricare le sezioni.</p>
-      <button type="button" class="button" (click)="load()">Riprova</button>
+      <p>{{ 'Non riesco a caricare le sezioni.' | t }}</p>
+      <button type="button" class="button" (click)="load()">{{ 'Riprova' | t }}</button>
     </div>
   }
   @default {
     @if (progress(); as p) {
       @if (p.project.total === 0) {
-        <p class="message">Nessun task in questo progetto.</p>
+        <p class="message">{{ 'Nessun task in questo progetto.' | t }}</p>
       } @else {
         <div class="overview">
           <p class="overview__percent">
-            {{ p.project.donePercent ?? 0 }}%<span class="overview__label"> fatto</span>
+            {{ p.project.donePercent ?? 0 }}%<span class="overview__label"> {{ 'fatto' | t }}</span>
           </p>
           <app-progress-bar class="overview__bar" [counts]="p.project" />
-          <ul class="legend" aria-label="Task del progetto per gruppo">
+          <ul class="legend" [attr.aria-label]="'Task del progetto per gruppo' | t">
             @for (item of legend(); track item.group) {
               <li class="legend__item">
                 <span class="dot" [class]="'dot group--' + item.group" aria-hidden="true"></span
@@ -49,7 +49,7 @@
                   <span class="tile__meta">{{ meta(section) }}</span>
                 </span>
                 <span class="tile__percent"
-                  >{{ percent(section) }}<span class="tile__label"> fatto</span></span
+                  >{{ percent(section) }}<span class="tile__label"> {{ 'fatto' | t }}</span></span
                 >
                 <app-progress-bar [counts]="section.counts" />
                 <span class="tile__remaining">{{ remaining(section) }}</span>
@@ -71,8 +71,12 @@
         <section class="panel" id="section-tasks" aria-live="polite">
           @if (openSection(); as section) {
             <div class="panel__head">
-              <h2 class="panel__title">{{ name(section) }} · {{ section.counts.total }} task</h2>
-              <button type="button" class="button" (click)="openKey.set(null)">Chiudi</button>
+              <h2 class="panel__title">
+                {{ name(section) }} · {{ section.counts.total | tp: '1 task' : '{n} task' }}
+              </h2>
+              <button type="button" class="button" (click)="openKey.set(null)">
+                {{ 'Chiudi' | t }}
+              </button>
             </div>
             <ul class="tasks">
               @for (task of openTasks(); track task.id) {
@@ -98,7 +102,7 @@
                     }
                     @if (requestLabel(task); as r) {
                       <span class="task__note"
-                        ><span class="visually-hidden">. </span>Richiesta: {{ r }}</span
+                        ><span class="visually-hidden">. </span>{{ 'Richiesta:' | t }} {{ r }}</span
                       >
                     }
                   </span>

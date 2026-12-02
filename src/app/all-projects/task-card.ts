@@ -12,10 +12,11 @@ import {
   type CardTask,
 } from './all-projects.model';
 import { TaskDetailNav } from '../task-detail/task-detail-nav';
+import { TranslatePipe, t } from '../i18n/i18n';
 
 @Component({
   selector: 'app-task-card',
-  imports: [RouterLink, ProjectBadge],
+  imports: [TranslatePipe, RouterLink, ProjectBadge],
   templateUrl: './task-card.html',
   styleUrl: './task-card.css',
 })
@@ -39,7 +40,9 @@ export class TaskCard {
   );
   protected readonly done = computed(() => {
     const doneAt = this.doneAt();
-    return doneAt === null ? null : `fatto il ${formatShortDate(toIsoDate(new Date(doneAt)))}`;
+    return doneAt === null
+      ? null
+      : t('fatto il {date}', { date: formatShortDate(toIsoDate(new Date(doneAt))) });
   });
   protected readonly waiting = computed(() => waitingLabel(this.task()));
 }

@@ -12,6 +12,7 @@ import { CHANNEL_LABELS } from '../shared/source-labels';
 import { SourceRef } from '../shared/source-ref';
 import { GROUP_LABELS, GROUP_ORDER, groupCountLabel, taskNote } from './requests.model';
 import { TaskDetailNav, afterDetailChanges } from '../task-detail/task-detail-nav';
+import { TranslatePipe, t } from '../i18n/i18n';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -43,7 +44,7 @@ interface CellKey {
  */
 @Component({
   selector: 'app-cross-table',
-  imports: [SourceRef],
+  imports: [TranslatePipe, SourceRef],
   templateUrl: './cross-table.html',
   styleUrl: './cross-table.css',
 })
@@ -80,8 +81,8 @@ export class CrossTable {
     if (withTasks.has(null)) {
       columns.push({
         id: null,
-        title: 'Senza richiesta',
-        meta: 'task senza fonte collegata',
+        title: t('Senza richiesta'),
+        meta: t('task senza fonte collegata'),
         percent: null,
         number: null,
         lastPosition: null,
@@ -167,7 +168,7 @@ export class CrossTable {
   }
 
   protected rowName(section: SectionSummary): string {
-    return section.featureId === null ? 'Senza sezione' : (section.name ?? '');
+    return section.featureId === null ? t('Senza sezione') : (section.name ?? '');
   }
 
   /** The tasks of a cell, in the order of the groups, then by number. */

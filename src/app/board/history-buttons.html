@@ -1,4 +1,4 @@
-<div class="arrows" role="group" aria-label="Cronologia">
+<div class="arrows" role="group" [attr.aria-label]="'Cronologia' | t">
   <span class="slot">
     <button
       type="button"
@@ -9,7 +9,7 @@
       (click)="act('undo')"
     >
       <svg lucideUndo2 class="arrow__icon" aria-hidden="true"></svg>
-      <span class="visually-hidden">Annulla</span>
+      <span class="visually-hidden">{{ 'Annulla' | t }}</span>
     </button>
     <span class="tip" id="history-undo-tip" role="tooltip"
       >{{ undoTip() }}&ngsp;<kbd class="tip__key">{{ keys.undo }}</kbd></span
@@ -25,7 +25,7 @@
       (click)="act('redo')"
     >
       <svg lucideRedo2 class="arrow__icon" aria-hidden="true"></svg>
-      <span class="visually-hidden">Ripeti</span>
+      <span class="visually-hidden">{{ 'Ripeti' | t }}</span>
     </button>
     <span class="tip" id="history-redo-tip" role="tooltip"
       >{{ redoTip() }}&ngsp;<kbd class="tip__key">{{ keys.redo }}</kbd></span
@@ -42,11 +42,17 @@
       }
       <div class="notice__actions">
         @if (notice.action === 'redo') {
-          <button type="button" class="notice__button" (click)="act('redo')">Ripeti</button>
+          <button type="button" class="notice__button" (click)="act('redo')">
+            {{ 'Ripeti' | t }}
+          </button>
         } @else if (notice.action === 'undo') {
-          <button type="button" class="notice__button" (click)="act('undo')">Annulla</button>
+          <button type="button" class="notice__button" (click)="act('undo')">
+            {{ 'Annulla' | t }}
+          </button>
         }
-        <button type="button" class="notice__button" (click)="history.dismiss()">Chiudi</button>
+        <button type="button" class="notice__button" (click)="history.dismiss()">
+          {{ 'Chiudi' | t }}
+        </button>
       </div>
     </div>
   }

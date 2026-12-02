@@ -12,6 +12,7 @@ import {
   type Step,
   type StepItem,
 } from './history.model';
+import { t } from '../i18n/i18n';
 
 /** A step with the last change (`updated_at`) of each of its tasks after it ran. */
 interface Entry {
@@ -122,7 +123,7 @@ export class HistoryService {
         this.revision.update((r) => r + 1);
       } else {
         this.notice.set({
-          text: direction === 'undo' ? 'Niente da annullare.' : 'Niente da ripetere.',
+          text: direction === 'undo' ? t('Niente da annullare.') : t('Niente da ripetere.'),
           changed,
           action: null,
         });

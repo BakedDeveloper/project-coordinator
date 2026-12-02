@@ -6,8 +6,8 @@
 //   another path with CHROME_PATH.
 // - Every call to Supabase is answered here with scripts/screenshots/fake-data.mjs: no account,
 //   no real data, nothing leaves for Supabase. The session in the browser is fake too.
-// - Shots go to screenshots/<theme>/<name>.png (ignored by Git). Only some of them:
-//   `pnpm screenshots board-wide,detail`.
+// - Shots go to screenshots/<language>/<theme>/<name>.png (ignored by Git). Only some of them:
+//   `pnpm screenshots board-wide,detail`. In Italian: SCREENSHOT_LANG=it (English by default).
 
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,6 +20,7 @@ const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Applic
 const OUT = join(process.cwd(), 'screenshots');
 const ONLY = (process.argv[2] || '').split(',').filter(Boolean);
 const THEMES = (process.env.THEMES || 'dark,light').split(',');
+const LANG = process.env.SCREENSHOT_LANG === 'it' ? 'it' : 'en';
 const PROJECT_REF = 'cmyocabucpfzsvqyvspc';
 
 /** name, address, width, height; boards open every group. */
@@ -34,6 +35,8 @@ const SHOTS = [
   ['updates', `/progetti/${id('p1')}?aggiornamenti=${id('p1')}`, 1600, 950],
   ['updates-phone', `/?aggiornamenti=${id('p1')}`, 390, 844],
   ['calendar', '/calendario', 1600, 950],
+  ['settings', '/personalizzazione', 1280, 900],
+  ['settings-phone', '/personalizzazione', 390, 844],
 ].filter(([name]) => ONLY.length === 0 || ONLY.includes(name));
 
 /** The PostgREST filters the app uses: eq, in, is, gte, lte. */
@@ -85,7 +88,7 @@ async function shoot(browser, theme, [name, address, width, height]) {
       });
       return;
     }
-    const found = filter(rows(table, theme), url.searchParams);
+    const found = filter(rows(table, theme, LANG), url.searchParams);
     const single = (request.headers()['accept'] || '').includes('vnd.pgrst.object');
     void request.respond({
       status: 200,
@@ -95,7 +98,7 @@ async function shoot(browser, theme, [name, address, width, height]) {
   });
   page.on('pageerror', (error) => console.log(`  [${name}] page error: ${error.message}`));
   await page.evaluateOnNewDocument(
-    (ref, theme) => {
+    (ref, theme, lang) => {
       const expires = Math.floor(Date.now() / 1000) + 3600;
       localStorage.setItem(
         `sb-${ref}-auth-token`,
@@ -116,9 +119,11 @@ async function shoot(browser, theme, [name, address, width, height]) {
         }),
       );
       localStorage.setItem('coordinator.theme', theme);
+      localStorage.setItem('coordinator.language', lang);
     },
     PROJECT_REF,
     theme,
+    LANG,
   );
   await page.goto(BASE + address, { waitUntil: 'networkidle0', timeout: 60_000 });
   await new Promise((resolve) => setTimeout(resolve, 800));
@@ -131,11 +136,11 @@ async function shoot(browser, theme, [name, address, width, height]) {
       await new Promise((resolve) => setTimeout(resolve, 300));
     }
   }
-  const dir = join(OUT, theme);
+  const dir = join(OUT, LANG, theme);
   mkdirSync(dir, { recursive: true });
   const file = join(dir, `${name}.png`);
   await page.screenshot({ path: file });
-  console.log(`  ${theme}/${name}.png (${answered} Supabase calls answered here)`);
+  console.log(`  ${LANG}/${theme}/${name}.png (${answered} Supabase calls answered here)`);
   await page.close();
 }
 

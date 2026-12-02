@@ -33,6 +33,8 @@ import { SidebarProjects } from './sidebar-projects';
 import { ProjectUpdatesPopup } from '../project-updates/project-updates';
 import { RequestDetailPopup } from '../request-detail/request-detail';
 import { TaskDetailPopup } from '../task-detail/task-detail';
+import { TranslatePipe } from '../i18n/i18n';
+import { LanguageService } from '../i18n/language.service';
 
 /** The sections of the side menu, in order. */
 const SECTIONS = [
@@ -53,6 +55,7 @@ const WIDE = '(min-width: 48rem)';
 @Component({
   selector: 'app-shell',
   imports: [
+    TranslatePipe,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -77,6 +80,7 @@ export class Shell implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   protected readonly theme = inject(ThemeService);
+  protected readonly language = inject(LanguageService);
   protected readonly settings = inject(LocalSettings);
   /** The number next to Cestino; the trash reads it again after every change. */
   protected readonly trash = inject(TrashService);
@@ -105,8 +109,9 @@ export class Shell implements OnInit {
   }
 
   ngOnInit(): void {
-    // The shell appears after every sign-in: the saved theme then replaces the cached one.
+    // The shell appears after every sign-in: the saved theme and language replace the cached ones.
     void this.theme.syncFromDatabase();
+    void this.language.syncFromDatabase();
     void this.trash.refreshCount();
   }
 

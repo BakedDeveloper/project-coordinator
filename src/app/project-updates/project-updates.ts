@@ -25,11 +25,12 @@ import { changedBy } from '../task-detail/task-detail.model';
 import { TaskDetailNav } from '../task-detail/task-detail-nav';
 import { ProjectUpdatesNav } from './project-updates-nav';
 import { summarize, type UpdateSummary } from './project-updates.model';
+import { TranslatePipe, locale, plural, t } from '../i18n/i18n';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
-const DAY = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' });
-const TIME = new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit' });
+const dayFormat = () => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' });
+const timeFormat = () => new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' });
 
 /**
  * The popup «Aggiornamenti del progetto» (issue #115, canvas «Aggiornamenti dei progetti»),
@@ -40,7 +41,7 @@ const TIME = new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digi
  */
 @Component({
   selector: 'app-project-updates',
-  imports: [LucideX, ProjectBadge, SourceRef, StatusLabel],
+  imports: [TranslatePipe, LucideX, ProjectBadge, SourceRef, StatusLabel],
   templateUrl: './project-updates.html',
   styleUrl: './project-updates.css',
 })
@@ -193,9 +194,13 @@ export class ProjectUpdatesPopup {
     const today = new Date();
     const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
     const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-    const day = same(end, today) ? 'Oggi' : same(end, yesterday) ? 'Ieri' : DAY.format(end);
-    const from = TIME.format(start);
-    const to = TIME.format(end);
+    const day = same(end, today)
+      ? t('Oggi')
+      : same(end, yesterday)
+        ? t('Ieri')
+        : dayFormat().format(end);
+    const from = timeFormat().format(start);
+    const to = timeFormat().format(end);
     return from === to ? `${day}, ${to}` : `${day}, ${from}–${to}`;
   }
 
@@ -203,24 +208,24 @@ export class ProjectUpdatesPopup {
   protected counts(update: ProjectUpdate): string {
     const parts = [
       update.requestsCreated > 0
-        ? plural(update.requestsCreated, 'richiesta nuova', 'richieste nuove')
+        ? plural(update.requestsCreated, '1 richiesta nuova', '{n} richieste nuove')
         : null,
-      update.tasksCreated > 0 ? plural(update.tasksCreated, 'task nuovo', 'task nuovi') : null,
+      update.tasksCreated > 0
+        ? plural(update.tasksCreated, '1 task nuovo', '{n} task nuovi')
+        : null,
       update.statusChanges > 0
-        ? plural(update.statusChanges, 'cambio di stato', 'cambi di stato')
+        ? plural(update.statusChanges, '1 cambio di stato', '{n} cambi di stato')
         : null,
       update.waitsAndBlocks > 0
-        ? plural(update.waitsAndBlocks, 'attesa o blocco', 'attese o blocchi')
+        ? plural(update.waitsAndBlocks, '1 attesa o blocco', '{n} attese o blocchi')
         : null,
     ].filter((p): p is string => p !== null);
-    return parts.length > 0 ? parts.join(' · ') : plural(update.changes, 'modifica', 'modifiche');
+    return parts.length > 0
+      ? parts.join(' · ')
+      : plural(update.changes, '1 modifica', '{n} modifiche');
   }
 
   protected short(update: ProjectUpdate): string {
-    return plural(update.changes, 'modifica', 'modifiche');
+    return plural(update.changes, '1 modifica', '{n} modifiche');
   }
-}
-
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
 }

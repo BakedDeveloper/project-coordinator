@@ -1,17 +1,17 @@
 @switch (state()) {
   @case ('loading') {
-    <p class="message" role="status">Carico il progetto…</p>
+    <p class="message" role="status">{{ 'Carico il progetto…' | t }}</p>
   }
   @case ('not-found') {
     <div class="message">
-      <h1 class="message__title">Progetto non trovato</h1>
-      <p>Il progetto che cerchi non esiste, oppure l'indirizzo è sbagliato.</p>
+      <h1 class="message__title">{{ 'Progetto non trovato' | t }}</h1>
+      <p>{{ "Il progetto che cerchi non esiste, oppure l'indirizzo è sbagliato." | t }}</p>
     </div>
   }
   @case ('error') {
     <div class="message message--error" role="alert">
-      <p>Non riesco a caricare il progetto.</p>
-      <button type="button" class="retry" (click)="retry()">Riprova</button>
+      <p>{{ 'Non riesco a caricare il progetto.' | t }}</p>
+      <button type="button" class="retry" (click)="retry()">{{ 'Riprova' | t }}</button>
     </div>
   }
   @default {
@@ -33,7 +33,7 @@
             [disabled]="statusBusy()"
             (click)="toggleStatus()"
           >
-            {{ p.status === 'active' ? 'Sospendi progetto' : 'Riprendi progetto' }}
+            {{ (p.status === 'active' ? 'Sospendi progetto' : 'Riprendi progetto') | t }}
           </button>
         }
       </div>
@@ -43,48 +43,50 @@
 
       @if (p.status === 'paused') {
         <p class="notice">
-          Progetto sospeso: i suoi task non sono sulla board condivisa e non hanno priorità; qui
-          sono in ordine di creazione. Riprendilo per rimetterli al loro posto.
+          {{
+            'Progetto sospeso: i suoi task non sono sulla board condivisa e non hanno priorità; qui
+          sono in ordine di creazione. Riprendilo per rimetterli al loro posto.' | t
+          }}
         </p>
       } @else if (unprioritized()) {
         <p class="notice">
-          Progetto chiuso: i task non hanno priorità, sono in ordine di creazione.
+          {{ 'Progetto chiuso: i task non hanno priorità, sono in ordine di creazione.' | t }}
         </p>
       }
-      <nav class="tabs" aria-label="Viste del progetto">
+      <nav class="tabs" [attr.aria-label]="'Viste del progetto' | t">
         <a
           class="tab"
           [routerLink]="['/progetti', p.id]"
           [attr.aria-current]="tab() === 'board' ? 'page' : null"
-          >Board</a
+          >{{ 'Board' | t }}</a
         >
         <a
           class="tab"
           [routerLink]="['/progetti', p.id]"
           [queryParams]="{ vista: 'cronologia' }"
           [attr.aria-current]="tab() === 'cronologia' ? 'page' : null"
-          >Cronologia</a
+          >{{ 'Cronologia' | t }}</a
         >
         <a
           class="tab"
           [routerLink]="['/progetti', p.id]"
           [queryParams]="{ vista: 'sezioni' }"
           [attr.aria-current]="tab() === 'sezioni' ? 'page' : null"
-          >Sezioni</a
+          >{{ 'Sezioni' | t }}</a
         >
         <a
           class="tab"
           [routerLink]="['/progetti', p.id]"
           [queryParams]="{ vista: 'richieste' }"
           [attr.aria-current]="tab() === 'richieste' ? 'page' : null"
-          >Richieste</a
+          >{{ 'Richieste' | t }}</a
         >
         <a
           class="tab"
           [routerLink]="['/progetti', p.id]"
           [queryParams]="{ vista: 'incroci' }"
           [attr.aria-current]="tab() === 'incroci' ? 'page' : null"
-          >Incroci</a
+          >{{ 'Incroci' | t }}</a
         >
       </nav>
 
@@ -112,24 +114,26 @@
       } @else {
         @if (hasPlan()) {
           <p class="notice">
-            Questo progetto ha un piano: la mappa con le ore (vista E) arriverà più avanti. Per ora
-            i task sono in ordine di data.
+            {{
+              'Questo progetto ha un piano: la mappa con le ore (vista E) arriverà più avanti. Per ora
+            i task sono in ordine di data.' | t
+            }}
           </p>
         }
 
         @if (detail()!.tasks.length === 0) {
-          <p class="message">Nessun task aperto.</p>
+          <p class="message">{{ 'Nessun task aperto.' | t }}</p>
         } @else {
           <div class="board">
             <div class="board__heads">
               @for (column of columns; track column.key) {
                 <div class="board__head" [class]="'col--' + column.key">
-                  <h2 class="board__title">{{ column.label }}</h2>
+                  <h2 class="board__title">{{ column.label | t }}</h2>
                   @if (column.key === 'in_progress' && nothingInProgress()) {
                     <p class="board__hint">
-                      Niente in corso.
+                      {{ 'Niente in corso.' | t }}
                       @if (next(); as n) {
-                        Il prossimo da iniziare: <strong>{{ n.title }}</strong>
+                        {{ 'Il prossimo da iniziare:' | t }} <strong>{{ n.title }}</strong>
                       }
                     </p>
                   }
@@ -140,9 +144,9 @@
             <!-- On a phone the columns stack: the hint must stay visible there too. -->
             @if (nothingInProgress()) {
               <p class="board__hint board__hint--narrow">
-                Niente in corso.
+                {{ 'Niente in corso.' | t }}
                 @if (next(); as n) {
-                  Il prossimo da iniziare: <strong>{{ n.title }}</strong>
+                  {{ 'Il prossimo da iniziare:' | t }} <strong>{{ n.title }}</strong>
                 }
               </p>
             }
@@ -152,14 +156,15 @@
                 @switch (item.kind) {
                   @case ('today') {
                     <li class="line line--today">
-                      <span class="line__label">Oggi · {{ todayLabel() }}</span>
+                      <span class="line__label">{{ 'Oggi' | t }} · {{ todayLabel() }}</span>
                     </li>
                   }
                   @case ('checkpoint') {
                     @if (item.kind === 'checkpoint') {
                       <li class="line line--checkpoint">
                         <span class="line__label"
-                          >Checkpoint · {{ item.name }} · {{ shortDate(item.date) }}</span
+                          >{{ 'Checkpoint' | t }} · {{ item.name }} ·
+                          {{ shortDate(item.date) }}</span
                         >
                       </li>
                     }
@@ -171,7 +176,7 @@
                           <ul class="cell" [class]="'col--' + column.key">
                             @for (task of item.cells[column.key]; track task.id) {
                               <li class="cell__item">
-                                <p class="cell__status">{{ column.label }}</p>
+                                <p class="cell__status">{{ column.label | t }}</p>
                                 <app-task-card
                                   [task]="task"
                                   [today]="today()"
@@ -191,14 +196,14 @@
             @if (hasUndated()) {
               <section class="undated" aria-labelledby="undated-title">
                 <h2 class="undated__title" id="undated-title">
-                  Senza data · non collegati a nessun checkpoint
+                  {{ 'Senza data · non collegati a nessun checkpoint' | t }}
                 </h2>
                 <div class="row">
                   @for (column of columns; track column.key) {
                     <ul class="cell" [class]="'col--' + column.key">
                       @for (task of undated()[column.key]; track task.id) {
                         <li class="cell__item">
-                          <p class="cell__status">{{ column.label }}</p>
+                          <p class="cell__status">{{ column.label | t }}</p>
                           <app-task-card [task]="task" [today]="today()" [showProject]="false" />
                         </li>
                       }

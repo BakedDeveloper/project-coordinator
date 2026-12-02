@@ -3,6 +3,7 @@ import { LucideRedo2, LucideUndo2 } from '@lucide/angular';
 
 import { isTyping, shortcut } from './history.model';
 import { HistoryService } from './history.service';
+import { TranslatePipe, t } from '../i18n/i18n';
 
 /** How long a notice with nothing left alone stays. */
 const NOTICE_MS = 6000;
@@ -16,7 +17,7 @@ const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
  */
 @Component({
   selector: 'app-history-buttons',
-  imports: [LucideUndo2, LucideRedo2],
+  imports: [TranslatePipe, LucideUndo2, LucideRedo2],
   templateUrl: './history-buttons.html',
   styleUrl: './history-buttons.css',
   host: { '(document:keydown)': 'keydown($event)' },
@@ -33,12 +34,12 @@ export class HistoryButtons {
 
   protected readonly undoTip = computed(() => {
     const step = this.history.undoLabel();
-    return step ? `Annulla: ${step}` : 'Niente da annullare';
+    return step ? t('Annulla: {step}', { step }) : t('Niente da annullare');
   });
 
   protected readonly redoTip = computed(() => {
     const step = this.history.redoLabel();
-    return step ? `Ripeti: ${step}` : 'Niente da ripetere';
+    return step ? t('Ripeti: {step}', { step }) : t('Niente da ripetere');
   });
 
   constructor() {

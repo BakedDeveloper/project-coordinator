@@ -1,6 +1,6 @@
 <main class="login">
-  <h1 class="login__title">Coordinatore dei progetti</h1>
-  <p class="login__subtitle">Accedi per vedere i tuoi progetti.</p>
+  <h1 class="login__title">{{ 'Coordinatore dei progetti' | t }}</h1>
+  <p class="login__subtitle">{{ 'Accedi per vedere i tuoi progetti.' | t }}</p>
 
   <form class="login__form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     @if (errorMessage(); as message) {
@@ -8,7 +8,7 @@
     }
 
     <div class="field">
-      <label class="field__label" for="login-email">Email</label>
+      <label class="field__label" for="login-email">{{ 'Email' | t }}</label>
       <input
         #emailInput
         id="login-email"
@@ -25,16 +25,16 @@
       @if (showErrors(form.controls.email)) {
         <p id="login-email-error" class="field__error">
           @if (form.controls.email.hasError('required')) {
-            Inserisci l'email.
+            {{ "Inserisci l'email." | t }}
           } @else {
-            L'email non è valida.
+            {{ "L'email non è valida." | t }}
           }
         </p>
       }
     </div>
 
     <div class="field">
-      <label class="field__label" for="login-password">Password</label>
+      <label class="field__label" for="login-password">{{ 'Password' | t }}</label>
       <input
         #passwordInput
         id="login-password"
@@ -46,12 +46,12 @@
         [attr.aria-describedby]="showErrors(form.controls.password) ? 'login-password-error' : null"
       />
       @if (showErrors(form.controls.password)) {
-        <p id="login-password-error" class="field__error">Inserisci la password.</p>
+        <p id="login-password-error" class="field__error">{{ 'Inserisci la password.' | t }}</p>
       }
     </div>
 
     <button class="login__submit" type="submit" [attr.aria-disabled]="submitting()">
-      {{ submitting() ? 'Accesso in corso…' : 'Accedi' }}
+      {{ (submitting() ? 'Accesso in corso…' : 'Accedi') | t }}
     </button>
   </form>
 </main>

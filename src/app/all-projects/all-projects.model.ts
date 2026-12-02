@@ -1,4 +1,5 @@
 import type { PriorityLevel, PriorityTask, ProjectScope } from '../data/priorities.service';
+import { labels, locale, t } from '../i18n/i18n';
 
 export type ScopeFilter = 'all' | ProjectScope;
 
@@ -9,11 +10,11 @@ export const SCOPE_FILTERS: readonly { value: ScopeFilter; label: string }[] = [
 ];
 
 /** The rule of each level, as `v_priorities` applies it. */
-export const LEVEL_RULES: Record<PriorityLevel, string> = {
+export const LEVEL_RULES: Readonly<Record<PriorityLevel, string>> = labels({
   1: 'Sbloccano altri o scadono entro 7 giorni',
   2: 'Hanno una domanda ancora da fare',
   3: 'Il resto, per impatto',
-};
+});
 
 /** What a task card shows: any open task, from view F or from a project page. */
 export type CardTask = Pick<
@@ -123,10 +124,12 @@ export function projectColor(projectId: string, color: string | null): string {
 /** "domanda da fare · X" or "aspetta X", never both: a question to ask is also a wait. */
 export function waitingLabel(task: CardTask): string | null {
   if (task.hasQuestionToAsk) {
-    return task.waitingOn ? `domanda da fare · ${task.waitingOn}` : 'domanda da fare';
+    return task.waitingOn
+      ? t('domanda da fare · {who}', { who: task.waitingOn })
+      : t('domanda da fare');
   }
   if (task.isWaiting) {
-    return task.waitingOn ? `aspetta ${task.waitingOn}` : 'in attesa';
+    return task.waitingOn ? t('aspetta {who}', { who: task.waitingOn }) : t('in attesa');
   }
   return null;
 }
@@ -136,12 +139,12 @@ export interface DueLabel {
   overdue: boolean;
 }
 
-const SHORT_DATE = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' });
-
 /** "24 nov" from an ISO date (`YYYY-MM-DD`), read as a calendar day with no time zone. */
 export function formatShortDate(isoDate: string): string {
   const [year, month, day] = isoDate.split('-').map(Number);
-  return SHORT_DATE.format(new Date(year, month - 1, day));
+  return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).format(
+    new Date(year, month - 1, day),
+  );
 }
 
 /** Today as an ISO date in the local time zone. */
@@ -158,6 +161,6 @@ export function dueLabel(isoDate: string | null, todayIso: string): DueLabel | n
   }
   const date = formatShortDate(isoDate);
   return isoDate < todayIso
-    ? { text: `scaduto il ${date}`, overdue: true }
-    : { text: `scade ${date}`, overdue: false };
+    ? { text: t('scaduto il {date}', { date }), overdue: true }
+    : { text: t('scade {date}', { date }), overdue: false };
 }

@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { t } from '../i18n/i18n';
 
 /**
  * The reference of a specific source and of a task within it (issue #110, canvas board
@@ -117,12 +118,16 @@ export class SourceRef {
   protected readonly spoken = computed(() => {
     const parts: string[] = [];
     if (this.source() !== null) {
-      parts.push(`Fonte ${this.source()}`);
+      parts.push(t('Fonte {n}', { n: this.source() ?? '' }));
     }
     const position = this.position();
     if (position !== null) {
       const last = this.last();
-      parts.push(last === null ? `task ${position}` : `task ${position} di ${last}`);
+      parts.push(
+        last === null
+          ? t('task {n}', { n: position })
+          : t('task {n} di {last}', { n: position, last }),
+      );
     }
     return `${parts.join(', ')}: `;
   });

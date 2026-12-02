@@ -3,6 +3,7 @@ import { LucideArrowDown, LucideArrowUp, LucideListTree } from '@lucide/angular'
 
 import type { GroupLevel } from '../data/preferences.service';
 import { GROUP_LEVEL_LABELS } from './board.model';
+import { TranslatePipe, t } from '../i18n/i18n';
 
 /**
  * The grouping of one column (issue #67): a button naming the levels in use ("Progetto ›
@@ -11,7 +12,7 @@ import { GROUP_LEVEL_LABELS } from './board.model';
  */
 @Component({
   selector: 'app-grouping-menu',
-  imports: [LucideArrowDown, LucideArrowUp, LucideListTree],
+  imports: [TranslatePipe, LucideArrowDown, LucideArrowUp, LucideListTree],
   templateUrl: './grouping-menu.html',
   styleUrl: './grouping-menu.css',
   // Escape anywhere in the menu closes it and goes back to its button.
@@ -36,7 +37,7 @@ export class GroupingMenu {
 
   protected readonly summary = computed(() => {
     const levels = this.levels();
-    return levels.length === 0 ? 'Raggruppa' : levels.map((l) => this.labels[l]).join(' › ');
+    return levels.length === 0 ? t('Raggruppa') : levels.map((l) => this.labels[l]).join(' › ');
   });
 
   /** The ticked levels first, in their order, then the others. */

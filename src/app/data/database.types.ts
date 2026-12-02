@@ -784,6 +784,7 @@ export type Database = {
           column_grouping: Json | null
           done_today_only: boolean
           grouping_all: Json | null
+          language: string | null
           task_filters: Json | null
           theme: string
           updated_at: string
@@ -795,6 +796,7 @@ export type Database = {
           column_grouping?: Json | null
           done_today_only?: boolean
           grouping_all?: Json | null
+          language?: string | null
           task_filters?: Json | null
           theme?: string
           updated_at?: string
@@ -805,6 +807,7 @@ export type Database = {
           column_grouping?: Json | null
           done_today_only?: boolean
           grouping_all?: Json | null
+          language?: string | null
           task_filters?: Json | null
           theme?: string
           updated_at?: string

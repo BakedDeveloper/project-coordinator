@@ -1,7 +1,26 @@
-<h1 class="title">Personalizzazione</h1>
+<h1 class="title">{{ 'Personalizzazione' | t }}</h1>
 
 <fieldset class="group">
-  <legend class="group__legend">Tema</legend>
+  <legend class="group__legend">{{ 'Lingua' | t }}</legend>
+  @for (option of languages; track option.value) {
+    <label class="choice">
+      <input
+        type="radio"
+        name="language"
+        [value]="option.value"
+        [checked]="language.choice() === option.value"
+        (change)="chooseLanguage(option.value)"
+      />
+      <span class="choice__label" [attr.lang]="option.value">{{ option.label }}</span>
+    </label>
+  }
+  <p class="group__hint">
+    {{ 'Menu, etichette, date e numeri. I contenuti dei task restano come sono scritti. Salvata nel tuo account.' | t }}
+  </p>
+</fieldset>
+
+<fieldset class="group">
+  <legend class="group__legend">{{ 'Tema' | t }}</legend>
   @for (option of themes; track option.value) {
     <label class="choice">
       <input
@@ -11,14 +30,14 @@
         [checked]="theme.choice() === option.value"
         (change)="chooseTheme(option.value)"
       />
-      <span class="choice__label">{{ option.label }}</span>
+      <span class="choice__label">{{ option.label | t }}</span>
     </label>
   }
-  <p class="group__hint">Salvato nel tuo account, vale su tutti i dispositivi.</p>
+  <p class="group__hint">{{ 'Salvato nel tuo account, vale su tutti i dispositivi.' | t }}</p>
 </fieldset>
 
 <fieldset class="group">
-  <legend class="group__legend">Schede della board</legend>
+  <legend class="group__legend">{{ 'Schede della board' | t }}</legend>
   @for (option of cardStyles; track option.value) {
     <label class="choice">
       <input
@@ -28,8 +47,8 @@
         [checked]="settings.cardStyle() === option.value"
         (change)="settings.setCardStyle(option.value)"
       />
-      <span class="choice__label">{{ option.label }}</span>
-      <span class="choice__hint">{{ option.hint }}</span>
+      <span class="choice__label">{{ option.label | t }}</span>
+      <span class="choice__hint">{{ option.hint | t }}</span>
     </label>
   }
   <label class="choice">
@@ -38,13 +57,13 @@
       [checked]="settings.showRank()"
       (change)="settings.setShowRank($any($event.target).checked)"
     />
-    <span class="choice__label">Numero di priorità sulle schede</span>
+    <span class="choice__label">{{ 'Numero di priorità sulle schede' | t }}</span>
   </label>
-  <p class="group__hint">Salvato solo su questo dispositivo.</p>
+  <p class="group__hint">{{ 'Salvato solo su questo dispositivo.' | t }}</p>
 </fieldset>
 
 <fieldset class="group">
-  <legend class="group__legend">Etichette degli stati</legend>
+  <legend class="group__legend">{{ 'Etichette degli stati' | t }}</legend>
   @for (option of statusStyles; track option.value) {
     <label class="choice">
       <input
@@ -54,8 +73,8 @@
         [checked]="settings.statusStyle() === option.value"
         (change)="settings.setStatusStyle(option.value)"
       />
-      <span class="choice__label">{{ option.label }}</span>
-      <span class="choice__hint">{{ option.hint }}</span>
+      <span class="choice__label">{{ option.label | t }}</span>
+      <span class="choice__hint">{{ option.hint | t }}</span>
       <span class="preview" aria-hidden="true">
         @for (status of statuses; track status) {
           <app-status [status]="status" [look]="option.value" />
@@ -64,7 +83,9 @@
     </label>
   }
   <p class="group__hint">
-    Vale in tutta l'app: colonne, Sposta in…, dettaglio, cronologia, pagina Task. Salvato solo su
-    questo dispositivo.
+    {{
+      "Vale in tutta l'app: colonne, Sposta in…, dettaglio, cronologia, pagina Task. Salvato solo su
+    questo dispositivo." | t
+    }}
   </p>
 </fieldset>

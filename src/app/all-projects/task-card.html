@@ -30,19 +30,21 @@
       ></button>
     </h3>
     @if (task().nextAction; as next) {
-      <p class="card__next"><span class="card__next-label">Prossima azione:</span> {{ next }}</p>
+      <p class="card__next">
+        <span class="card__next-label">{{ 'Prossima azione:' | t }}</span> {{ next }}
+      </p>
     }
 
     @if (task().blocksOthers || waiting() || task().isBlocked) {
       <ul class="card__labels">
         @if (task().blocksOthers) {
-          <li class="label label--unblocks">sblocca altri</li>
+          <li class="label label--unblocks">{{ 'sblocca altri' | t }}</li>
         }
         @if (waiting(); as w) {
           <li class="label label--waiting">{{ w }}</li>
         }
         @if (task().isBlocked) {
-          <li class="label label--blocked">bloccato</li>
+          <li class="label label--blocked">{{ 'bloccato' | t }}</li>
         }
       </ul>
     }

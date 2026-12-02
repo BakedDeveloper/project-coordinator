@@ -2,6 +2,7 @@ import { Component, ElementRef, input, output, signal, viewChild } from '@angula
 import { LucideChevronDown } from '@lucide/angular';
 
 import type { TargetColumn } from './board.model';
+import { TranslatePipe, TranslatePluralPipe } from '../i18n/i18n';
 
 /** A column the selection can move to, as the "Sposta in…" menu shows it. */
 export interface MoveOption {
@@ -21,7 +22,7 @@ export interface MoveOption {
  */
 @Component({
   selector: 'app-selection-bar',
-  imports: [LucideChevronDown],
+  imports: [TranslatePluralPipe, TranslatePipe, LucideChevronDown],
   templateUrl: './selection-bar.html',
   styleUrl: './selection-bar.css',
 })

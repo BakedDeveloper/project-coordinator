@@ -1,5 +1,6 @@
 import { Component, ElementRef, input, output, viewChild } from '@angular/core';
 import { LucideTrash2 } from '@lucide/angular';
+import { TranslatePipe } from '../i18n/i18n';
 
 /**
  * A confirmation popup: a modal `<dialog>` with a question, a text, Annulla and the action.
@@ -8,7 +9,7 @@ import { LucideTrash2 } from '@lucide/angular';
  */
 @Component({
   selector: 'app-confirm-dialog',
-  imports: [LucideTrash2],
+  imports: [TranslatePipe, LucideTrash2],
   templateUrl: './confirm-dialog.html',
   styleUrl: './confirm-dialog.css',
 })

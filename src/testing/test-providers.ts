@@ -5,6 +5,10 @@ import { PreferencesService } from '../app/data/preferences.service';
 import { ProjectUpdatesService } from '../app/data/project-updates.service';
 import { TaskDetailService } from '../app/data/task-detail.service';
 import { TaskService } from '../app/data/task.service';
+import { setLang } from '../app/i18n/i18n';
+
+// The tests are written with the Italian texts of the interface (issue #73).
+setLang('it');
 
 /**
  * Providers for every unit test (angular.json, test target, `providersFile`).

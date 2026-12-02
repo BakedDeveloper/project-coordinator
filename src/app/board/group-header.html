@@ -39,7 +39,7 @@
       @if (group().channel; as channel) {
         <app-channel-icon [channel]="channel" />
       }
-      {{ group().label }}
+      {{ group().label | t }}
     </span>
   }
   @if (!request()) {
@@ -50,7 +50,10 @@
   <button type="button" class="open" (click)="openRequest(r.id, $event)">
     <svg lucideExternalLink class="open__icon" aria-hidden="true"></svg>
     <span class="visually-hidden"
-      >Apri la richiesta{{ r.number !== null ? ' ' + r.number : '' }}: {{ r.title }}</span
+      >{{
+        (r.number !== null ? 'Apri la richiesta {n}' : 'Apri la richiesta')
+          | t: { n: r.number ?? '' }
+      }}: {{ r.title }}</span
     >
   </button>
 }
@@ -59,10 +62,12 @@
     type="button"
     class="updated"
     [class.updated--recent]="u.recent"
-    [title]="'Aggiornato ' + u.ago + ' da ' + u.who"
+    [title]="'Aggiornato {ago} da {who}' | t: { ago: u.ago, who: u.who }"
     (click)="openUpdates($event)"
   >
     <span aria-hidden="true">↻</span> {{ u.ago
-    }}<span class="visually-hidden">: aggiornamenti del progetto, l'ultimo da {{ u.who }}</span>
+    }}<span class="visually-hidden">{{
+      ": aggiornamenti del progetto, l'ultimo da {who}" | t: { who: u.who }
+    }}</span>
   </button>
 }

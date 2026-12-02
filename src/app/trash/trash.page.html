@@ -1,13 +1,13 @@
 <div class="header">
   <div>
-    <h1 #heading class="header__title" tabindex="-1">Cestino</h1>
+    <h1 #heading class="header__title" tabindex="-1">{{ 'Cestino' | t }}</h1>
     @if (tasks() !== null) {
       <p class="header__summary">{{ summary() }}</p>
     }
   </div>
   @if (rows().length > 0) {
     <button #empty type="button" class="button button--danger" (click)="askEmpty(empty)">
-      Svuota cestino
+      {{ 'Svuota cestino' | t }}
     </button>
   }
 </div>
@@ -24,11 +24,11 @@
 
 @if (loadFailed()) {
   <div class="message message--error" role="alert">
-    <p>Non sono riuscito a leggere il cestino.</p>
-    <button type="button" class="button" (click)="load()">Riprova</button>
+    <p>{{ 'Non sono riuscito a leggere il cestino.' | t }}</p>
+    <button type="button" class="button" (click)="load()">{{ 'Riprova' | t }}</button>
   </div>
 } @else if (tasks() === null) {
-  <p class="message" role="status">Carico il cestino…</p>
+  <p class="message" role="status">{{ 'Carico il cestino…' | t }}</p>
 } @else if (rows().length > 0) {
   <ul class="list">
     @for (row of rows(); track row.id) {
@@ -41,11 +41,14 @@
             [plain]="true"
           />
           <span class="row__title">{{ row.title }}</span>
-          <span class="row__meta">era in {{ row.column }} · nel cestino dal {{ row.since }}</span>
+          <span class="row__meta">{{
+            'era in {column} · nel cestino dal {since}'
+              | t: { column: row.column | t, since: row.since }
+          }}</span>
         </div>
         <div class="row__actions">
           <button type="button" class="button" [disabled]="isBusy(row.id)" (click)="restore(row)">
-            Ripristina<span class="visually-hidden"> «{{ row.title }}»</span>
+            {{ 'Ripristina' | t }}<span class="visually-hidden"> «{{ row.title }}»</span>
           </button>
           <button
             #remove
@@ -54,7 +57,7 @@
             [disabled]="isBusy(row.id)"
             (click)="askDelete(row, remove)"
           >
-            Elimina per sempre<span class="visually-hidden"> «{{ row.title }}»</span>
+            {{ 'Elimina per sempre' | t }}<span class="visually-hidden"> «{{ row.title }}»</span>
           </button>
         </div>
       </li>
@@ -66,7 +69,7 @@
   [heading]="confirmCopy().heading"
   [text]="confirmCopy().text"
   [confirmLabel]="confirmCopy().confirm"
-  busyLabel="Elimino…"
+  [busyLabel]="'Elimino…' | t"
   [danger]="true"
   [busy]="deleting()"
   [error]="dialogError()"

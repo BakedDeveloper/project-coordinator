@@ -7,6 +7,7 @@ import { ProgressBar } from '../shared/progress-bar';
 import { RequestDetailNav } from '../request-detail/request-detail-nav';
 import { CHANNEL_LABELS } from '../shared/source-labels';
 import { SourceRef } from '../shared/source-ref';
+import { TranslatePipe, t } from '../i18n/i18n';
 
 type State =
   | { kind: 'none' }
@@ -21,7 +22,7 @@ type State =
  */
 @Component({
   selector: 'app-same-request',
-  imports: [ProgressBar, SourceRef],
+  imports: [TranslatePipe, ProgressBar, SourceRef],
   templateUrl: './same-request.html',
   styleUrl: './same-request.css',
 })
@@ -45,7 +46,7 @@ export class SameRequest {
   protected readonly caption = computed(() => {
     const state = this.state();
     if (state.kind !== 'ready') {
-      return 'Dalla fonte del task';
+      return t('Dalla fonte del task');
     }
     const meta = this.meta(state.summary);
     return meta ? `Da «${state.summary.title}» · ${meta}` : `Da «${state.summary.title}»`;
@@ -115,11 +116,11 @@ export class SameRequest {
     if (task.group === 'done') {
       parts.push(
         task.completedAt
-          ? `fatto il ${formatShortDate(toIsoDate(new Date(task.completedAt)))}`
-          : 'fatto',
+          ? t('fatto il {date}', { date: formatShortDate(toIsoDate(new Date(task.completedAt))) })
+          : t('fatto'),
       );
       if (task.hasOpenQuestions) {
-        parts.push('domanda aperta');
+        parts.push(t('domanda aperta'));
       }
     } else {
       parts.push(GROUP_LABELS[task.group].toLowerCase());

@@ -1,30 +1,32 @@
 @switch (state()) {
   @case ('loading') {
-    <p class="message" role="status">Carico le richieste…</p>
+    <p class="message" role="status">{{ 'Carico le richieste…' | t }}</p>
   }
   @case ('error') {
     <div class="message message--error" role="alert">
-      <p>Non riesco a caricare le richieste.</p>
-      <button type="button" class="button" (click)="load()">Riprova</button>
+      <p>{{ 'Non riesco a caricare le richieste.' | t }}</p>
+      <button type="button" class="button" (click)="load()">{{ 'Riprova' | t }}</button>
     </div>
   }
   @default {
     @if (rows().length === 0) {
       <p class="message">
-        Nessuna richiesta per ora. Le creano gli account dei progetti, una per ogni mail, riunione o
-        chiamata da cui nascono dei task.
+        {{
+          'Nessuna richiesta per ora. Le creano gli account dei progetti, una per ogni mail, riunione o
+        chiamata da cui nascono dei task.' | t
+        }}
       </p>
     } @else {
       <div class="summary">
         <p class="summary__count">
-          {{ rows().length }} {{ rows().length === 1 ? 'richiesta' : 'richieste' }} ·
-          {{ taskCount() }} task
+          {{ rows().length | tp: '1 richiesta' : '{n} richieste' }} ·
+          {{ taskCount() | tp: '1 task' : '{n} task' }}
         </p>
-        <ul class="legend" aria-label="Legenda della barra">
+        <ul class="legend" [attr.aria-label]="'Legenda della barra' | t">
           @for (key of legend; track key.group) {
             <li class="legend__item">
               <span class="dot" [class]="'dot group--' + key.group" aria-hidden="true"></span
-              >{{ key.label }}
+              >{{ key.label | t }}
             </li>
           }
         </ul>
@@ -69,13 +71,13 @@
               <div class="request__body" [id]="'request-' + request.id">
                 @switch (open.state) {
                   @case ('loading') {
-                    <p class="message" role="status">Carico la richiesta…</p>
+                    <p class="message" role="status">{{ 'Carico la richiesta…' | t }}</p>
                   }
                   @case ('error') {
                     <div class="message message--error" role="alert">
-                      <p>Non riesco a caricare la richiesta.</p>
+                      <p>{{ 'Non riesco a caricare la richiesta.' | t }}</p>
                       <button type="button" class="button" (click)="loadDetail(request.id)">
-                        Riprova
+                        {{ 'Riprova' | t }}
                       </button>
                     </div>
                   }
@@ -92,7 +94,7 @@
                             [textContent]="text"
                           ></blockquote>
                           <figcaption class="source__caption">
-                            Testo della fonte · {{ meta(request) }}
+                            {{ 'Testo della fonte' | t }} · {{ meta(request) }}
                             @if (isLong(text) && !fullSource().has(request.id)) {
                               ·
                               <button
@@ -101,20 +103,22 @@
                                 [attr.aria-controls]="'source-' + request.id"
                                 (click)="showAll(request.id)"
                               >
-                                Mostra tutto
+                                {{ 'Mostra tutto' | t }}
                               </button>
                             }
                           </figcaption>
                         </figure>
                       } @else {
-                        <p class="source__missing">Il testo della fonte non è stato salvato.</p>
+                        <p class="source__missing">
+                          {{ 'Il testo della fonte non è stato salvato.' | t }}
+                        </p>
                       }
                       @if (open.detail.note; as note) {
                         <p class="source__note">{{ note }}</p>
                       }
 
                       @if (open.tasks.length === 0) {
-                        <p class="message">Nessun task in questa richiesta.</p>
+                        <p class="message">{{ 'Nessun task in questa richiesta.' | t }}</p>
                       } @else {
                         <ul class="tasks">
                           @for (task of open.tasks; track task.id) {

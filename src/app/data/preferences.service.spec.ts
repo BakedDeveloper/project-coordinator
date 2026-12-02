@@ -79,6 +79,49 @@ describe('PreferencesService', () => {
     });
   });
 
+  describe('language (issue #73)', () => {
+    it('reads the language of user_preferences', async () => {
+      const { service, select } = setup({ data: { language: 'it' }, error: null });
+      await expect(service.loadLanguage()).resolves.toBe('it');
+      expect(select).toHaveBeenCalledWith('language');
+    });
+
+    it('returns null when never chosen, or for an unknown value', async () => {
+      const none = setup({ data: null, error: null });
+      await expect(none.service.loadLanguage()).resolves.toBeNull();
+
+      TestBed.resetTestingModule();
+      const unknown = setup({ data: { language: 'fr' }, error: null });
+      await expect(unknown.service.loadLanguage()).resolves.toBeNull();
+    });
+
+    it('fails without database details on an error', async () => {
+      const { service } = setup({ data: null, error: { message: 'secret detail' } });
+      const error = await service.loadLanguage().catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(PreferencesUnavailableError);
+      expect(String(error)).not.toContain('secret detail');
+    });
+
+    it('upserts only the language', async () => {
+      const { service, upsert } = setup({ error: null });
+      await service.saveLanguage('en');
+      expect(upsert).toHaveBeenCalledWith({ language: 'en' }, { onConflict: 'user_id' });
+    });
+
+    it('fails to save on an error or a network failure', async () => {
+      const failing = setup({ error: { message: 'denied' } });
+      await expect(failing.service.saveLanguage('it')).rejects.toBeInstanceOf(
+        PreferencesUnavailableError,
+      );
+
+      TestBed.resetTestingModule();
+      const offline = setup(Promise.reject(new Error('offline')));
+      await expect(offline.service.saveLanguage('it')).rejects.toBeInstanceOf(
+        PreferencesUnavailableError,
+      );
+    });
+  });
+
   describe('board columns', () => {
     it('reads the saved columns in board order, ignoring unknown ones', async () => {
       const { service, select } = setup({

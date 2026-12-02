@@ -26,7 +26,9 @@
           >{{ node.project.shortName }}</span
         >
         <span class="name">{{ node.project.name }}</span>
-        <span class="count"><span class="visually-hidden">, </span>{{ node.count }} task</span>
+        <span class="count"
+          ><span class="visually-hidden">, </span>{{ node.count | tp: '1 task' : '{n} task' }}</span
+        >
       </span>
       @if (open) {
         <ul role="group">
@@ -46,7 +48,8 @@
                 }
                 <app-source-ref [source]="group.number" /><span class="name">{{ group.name }}</span>
                 <span class="count"
-                  ><span class="visually-hidden">, </span>{{ group.tasks.length }} task</span
+                  ><span class="visually-hidden">, </span
+                  >{{ group.tasks.length | tp: '1 task' : '{n} task' }}</span
                 >
               </span>
             </li>

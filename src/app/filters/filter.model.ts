@@ -5,6 +5,7 @@ import type { SourceChannel } from '../data/request-source';
 import { hasSource } from '../data/request-source';
 import type { DueFilter, TaskFilters, TaskSignal } from '../data/task-filters';
 import { CHANNEL_LABELS } from '../shared/source-labels';
+import { labels, locale, t } from '../i18n/i18n';
 
 /** What a filter looks at: the same fields on Board, Tasks and Calendar. */
 export type FilterableTask = Pick<
@@ -21,24 +22,24 @@ export type FilterableTask = Pick<
   | 'changedByProjectAt'
 >;
 
-export const SCOPE_LABELS: Record<ProjectScope, string> = {
+export const SCOPE_LABELS: Readonly<Record<ProjectScope, string>> = labels({
   work: 'Lavoro',
   personal: 'Personale',
-};
+});
 
-export const DUE_LABELS: Record<DueFilter, string> = {
+export const DUE_LABELS: Readonly<Record<DueFilter, string>> = labels({
   today: 'Oggi',
   week: 'Questa settimana',
   overdue: 'Scaduti',
-};
+});
 
-export const SIGNAL_LABELS: Record<TaskSignal, string> = {
+export const SIGNAL_LABELS: Readonly<Record<TaskSignal, string>> = labels({
   open_questions: 'Con domande aperte',
   waiting: 'Aspetta qualcuno',
   blocked: 'Bloccato',
   question_to_ask: 'Domanda da fare',
   changed_by_projects: 'Cambiati dai progetti nelle ultime 24 ore',
-};
+});
 
 /** "Changed by the projects" looks back this far. */
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -148,27 +149,35 @@ export function filterChips(
 ): FilterChip[] {
   const chips: FilterChip[] = [];
   if (showProjects && filters.projects) {
-    const names = filters.projects.map((id) => projectNames.get(id) ?? 'progetto non disponibile');
-    chips.push({ key: 'projects', label: `Progetti: ${names.join(' · ')}` });
+    const names = filters.projects.map(
+      (id) => projectNames.get(id) ?? t('progetto non disponibile'),
+    );
+    chips.push({ key: 'projects', label: t('Progetti: {names}', { names: names.join(' · ') }) });
   }
   if (showProjects && filters.scope) {
-    chips.push({ key: 'scope', label: `Ambito: ${SCOPE_LABELS[filters.scope]}` });
+    chips.push({
+      key: 'scope',
+      label: t('Ambito: {scope}', { scope: SCOPE_LABELS[filters.scope] }),
+    });
   }
   if (filters.due) {
     chips.push({
       key: 'due',
-      label: `Scadenza: ${DUE_LABELS[filters.due].toLocaleLowerCase('it')}`,
+      label: t('Scadenza: {due}', { due: DUE_LABELS[filters.due].toLocaleLowerCase(locale()) }),
     });
   }
   if (filters.people) {
-    chips.push({ key: 'people', label: `Chi: ${filters.people.join(' · ')}` });
+    chips.push({
+      key: 'people',
+      label: t('Chi: {people}', { people: filters.people.join(' · ') }),
+    });
   }
   if (filters.channels) {
     const names = filters.channels.map((c: SourceChannel) => CHANNEL_LABELS[c]);
-    chips.push({ key: 'channels', label: `Canale: ${names.join(' · ')}` });
+    chips.push({ key: 'channels', label: t('Canale: {names}', { names: names.join(' · ') }) });
   }
   if (filters.noSource) {
-    chips.push({ key: 'noSource', label: 'Senza fonte' });
+    chips.push({ key: 'noSource', label: t('Senza fonte') });
   }
   for (const signal of filters.signals ?? []) {
     chips.push({ key: `signal:${signal}`, label: SIGNAL_LABELS[signal] });

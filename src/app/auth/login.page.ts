@@ -4,15 +4,16 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../data/auth.service';
 import { safeRedirect } from './auth.guards';
+import { TranslatePipe, labels } from '../i18n/i18n';
 
-const MESSAGES = {
+const MESSAGES = labels({
   'invalid-credentials': 'Email o password non corretti.',
   unavailable: 'Accesso non riuscito. Controlla la connessione e riprova.',
-} as const;
+});
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule],
   templateUrl: './login.page.html',
   styleUrl: './login.page.css',
 })

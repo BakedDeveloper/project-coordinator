@@ -7,12 +7,12 @@
 
 @switch (state().kind) {
   @case ('loading') {
-    <p class="same__status" role="status">Carico la richiesta…</p>
+    <p class="same__status" role="status">{{ 'Carico la richiesta…' | t }}</p>
   }
   @case ('error') {
     <div class="same__status" role="alert">
-      Non riesco a leggere la richiesta.
-      <button type="button" class="same__retry" (click)="load()">Riprova</button>
+      {{ 'Non riesco a leggere la richiesta.' | t }}
+      <button type="button" class="same__retry" (click)="load()">{{ 'Riprova' | t }}</button>
     </div>
   }
 }
@@ -21,9 +21,9 @@
   @if (s.kind === 'ready') {
     <section class="same" aria-labelledby="same-request-title">
       <div class="same__head">
-        <h3 class="same__label" id="same-request-title">Stessa richiesta</h3>
+        <h3 class="same__label" id="same-request-title">{{ 'Stessa richiesta' | t }}</h3>
         <button type="button" class="same__link" (click)="openRequest(s.summary.id, $event)">
-          Apri la richiesta
+          {{ 'Apri la richiesta' | t }}
         </button>
       </div>
       <p class="same__title">

@@ -14,7 +14,9 @@
     <p class="confirm__error" role="alert">{{ message }}</p>
   }
   <div class="confirm__actions">
-    <button type="button" class="confirm__button" autofocus (click)="close()">Annulla</button>
+    <button type="button" class="confirm__button" autofocus (click)="close()">
+      {{ 'Annulla' | t }}
+    </button>
     <button
       type="button"
       class="confirm__button"

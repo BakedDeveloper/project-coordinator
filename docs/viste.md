@@ -169,6 +169,12 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - **Sulla board**, nell'intestazione di ogni progetto (con il raggruppamento per progetto) c'è la pillola «↻ 2 ore fa», evidenziata se l'aggiornamento è delle ultime 24 ore. Nella pagina del progetto, accanto al titolo, «↻ Aggiornato 2 ore fa da Claude lavoro».
 - Un clic apre il popup **«Aggiornamenti del progetto»** (`?aggiornamenti=<progetto>`): a sinistra gli ultimi aggiornamenti (quando, chi, quante modifiche); a destra cosa ha fatto quello scelto. Prima le richieste nuove con il riferimento `[💬15]`, poi una riga per task con `[💬13 | 9/10]`: «Nuovo», oppure il cambio di stato con le etichette degli stati e i campi cambiati, le attese e i blocchi. In fondo il resto del progetto (sezioni, checkpoint, persone). I titoli aprono il dettaglio del task o il popup della richiesta.
 
+### Lingua
+
+- Issue #73. L'interfaccia è in **inglese** (predefinito) o **italiano**: menu, etichette, messaggi, titoli delle pagine, date e numeri. I contenuti dei task, delle richieste e dei progetti restano come sono scritti.
+- Si sceglie in **Personalizzazione › Lingua** («English» / «Italiano», ognuna nella sua lingua) e cambia subito, senza ricaricare. La scelta resta su questo dispositivo e nelle preferenze dell'account (`user_preferences.language`).
+- Come funziona: ogni testo passa da `t()` o dalle pipe `t` e `tp` (plurali); la chiave è il testo italiano, l'inglese sta in `src/app/i18n/en.ts` e si carica a parte, solo quando serve. `pnpm lint` controlla che ogni testo abbia l'inglese.
+
 ### Icona del progetto
 
 - Ogni progetto ha un'**icona disegnata** presa da una libreria (proposta: Lucide, da confermare nella sua issue). Nel database se ne salva il nome (`projects.icon`).

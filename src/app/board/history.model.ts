@@ -1,5 +1,6 @@
 import type { MovableStatus } from '../data/task.service';
 import { BOARD_COLUMNS } from './board.model';
+import { t } from '../i18n/i18n';
 
 /** How many steps undo keeps (issue #85). */
 export const HISTORY_LIMIT = 50;
@@ -34,11 +35,11 @@ export function withItems(step: Step, ids: ReadonlySet<string>): Step {
 }
 
 export function statusLabel(status: MovableStatus): string {
-  return BOARD_COLUMNS.find((c) => c.key === status)?.label ?? status;
+  return t(BOARD_COLUMNS.find((c) => c.key === status)?.label ?? status);
 }
 
 function tasks(items: readonly { title: string }[]): string {
-  return items.length === 1 ? `«${items[0].title}»` : `${items.length} task`;
+  return items.length === 1 ? `«${items[0].title}»` : t('{n} task', { n: items.length });
 }
 
 /** The one value all the items share, or undefined. */
@@ -52,38 +53,46 @@ export function describeStep(step: Step): string {
     case 'status': {
       const to = shared(step.items.map((i) => i.after));
       return to === undefined
-        ? `sposta ${tasks(step.items)}`
-        : `sposta ${tasks(step.items)} in ${statusLabel(to)}`;
+        ? t('sposta {tasks}', { tasks: tasks(step.items) })
+        : t('sposta {tasks} in {column}', { tasks: tasks(step.items), column: statusLabel(to) });
     }
     case 'order':
-      return `riordina ${step.column}`;
+      return t('riordina {column}', { column: t(step.column) });
     case 'trash':
-      return `metti ${tasks(step.items)} nel cestino`;
+      return t('metti {tasks} nel cestino', { tasks: tasks(step.items) });
   }
 }
 
 /** What an undo did, for the notice. */
 export function undoneMessage(step: Step): string {
   const one = step.items.length === 1;
-  const back = one ? 'è tornato' : 'tornati';
+  const what = tasks(step.items);
   switch (step.kind) {
     case 'status': {
       const from = shared(step.items.map((i) => i.before));
-      return from === undefined
-        ? `Annullato. ${tasks(step.items)} ${back} dov'erano.`
-        : `Annullato. ${tasks(step.items)} ${back} in ${statusLabel(from)}.`;
+      if (from === undefined) {
+        return one
+          ? t("Annullato. {tasks} è tornato dov'era.", { tasks: what })
+          : t("Annullato. {tasks} tornati dov'erano.", { tasks: what });
+      }
+      const column = statusLabel(from);
+      return one
+        ? t('Annullato. {tasks} è tornato in {column}.', { tasks: what, column })
+        : t('Annullato. {tasks} tornati in {column}.', { tasks: what, column });
     }
     case 'order':
-      return `Annullato. Torna l'ordine di prima in ${step.column}.`;
+      return t("Annullato. Torna l'ordine di prima in {column}.", { column: t(step.column) });
     case 'trash':
-      return `Annullato. ${tasks(step.items)} ${back} dal cestino.`;
+      return one
+        ? t('Annullato. {tasks} è tornato dal cestino.', { tasks: what })
+        : t('Annullato. {tasks} tornati dal cestino.', { tasks: what });
   }
 }
 
 /** What a redo did, for the notice. */
 export function redoneMessage(step: Step): string {
   const what = describeStep(step);
-  return `Ripetuto: ${what}.`;
+  return t('Ripetuto: {what}.', { what });
 }
 
 /** The tasks left alone because they changed after the operation. */
@@ -92,8 +101,8 @@ export function changedMessage(titles: readonly string[]): string | null {
     return null;
   }
   return titles.length === 1
-    ? `«${titles[0]}» è cambiato nel frattempo: resta com'è.`
-    : `${titles.length} task sono cambiati nel frattempo: restano come sono.`;
+    ? t("«{title}» è cambiato nel frattempo: resta com'è.", { title: titles[0] })
+    : t('{n} task sono cambiati nel frattempo: restano come sono.', { n: titles.length });
 }
 
 /** True when the key press is Ctrl+Z (Cmd on a Mac), Ctrl+Shift+Z or Ctrl+Y; else null. */

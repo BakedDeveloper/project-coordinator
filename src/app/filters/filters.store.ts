@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 
 import { PreferencesService } from '../data/preferences.service';
 import { NO_FILTERS, type TaskFilters } from '../data/task-filters';
+import { t } from '../i18n/i18n';
 
 /**
  * The task filters chosen by Simone (issue #69), one set for Board, Tasks and Calendar.
@@ -44,7 +45,7 @@ export class FiltersStore {
         () => undefined,
         () =>
           this.error.set(
-            'Non sono riuscito a salvare i filtri. Restano attivi fino alla prossima apertura.',
+            t('Non sono riuscito a salvare i filtri. Restano attivi fino alla prossima apertura.'),
           ),
       ),
     );

@@ -1,37 +1,56 @@
 import type { CalendarItem, CalendarKind } from '../data/calendar.service';
+import { lang } from '../i18n/i18n';
 
 export type CalendarView = 'mese' | 'settimana';
 
-const MONTHS = [
-  'Gennaio',
-  'Febbraio',
-  'Marzo',
-  'Aprile',
-  'Maggio',
-  'Giugno',
-  'Luglio',
-  'Agosto',
-  'Settembre',
-  'Ottobre',
-  'Novembre',
-  'Dicembre',
-];
-const SHORT_MONTHS = [
-  'gen',
-  'feb',
-  'mar',
-  'apr',
-  'mag',
-  'giu',
-  'lug',
-  'ago',
-  'set',
-  'ott',
-  'nov',
-  'dic',
-];
-const DAYS = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
-export const WEEKDAYS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
+const NAMES = {
+  it: {
+    months: [
+      'Gennaio',
+      'Febbraio',
+      'Marzo',
+      'Aprile',
+      'Maggio',
+      'Giugno',
+      'Luglio',
+      'Agosto',
+      'Settembre',
+      'Ottobre',
+      'Novembre',
+      'Dicembre',
+    ],
+    short: ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'],
+    days: ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'],
+    weekdays: ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'],
+  },
+  en: {
+    months: [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ],
+    short: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  },
+} as const;
+
+/** The names of months and days in the language on screen (issue #73). */
+const names = () => NAMES[lang()];
+
+/** The heads of the month table, Monday first. */
+export function weekdayNames(): readonly string[] {
+  return names().weekdays;
+}
 
 /** `YYYY-MM-DD` of a local date. */
 export function iso(date: Date): string {
@@ -97,25 +116,27 @@ export function viewRange(view: CalendarView, value: string): { from: string; to
 export function viewTitle(view: CalendarView, value: string): string {
   if (view === 'mese') {
     const date = parse(value);
-    return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+    return `${names().months[date.getMonth()]} ${date.getFullYear()}`;
   }
   const days = weekDays(value);
   const a = parse(days[0]);
   const b = parse(days[6]);
-  return `${a.getDate()} ${SHORT_MONTHS[a.getMonth()]} – ${b.getDate()} ${SHORT_MONTHS[b.getMonth()]} ${b.getFullYear()}`;
+  const short = names().short;
+  return `${a.getDate()} ${short[a.getMonth()]} – ${b.getDate()} ${short[b.getMonth()]} ${b.getFullYear()}`;
 }
 
 /** "lun 30", for the week columns. */
 export function dayShort(value: string): string {
   const date = parse(value);
-  return `${WEEKDAYS[(date.getDay() + 6) % 7]} ${date.getDate()}`;
+  return `${names().weekdays[(date.getDay() + 6) % 7]} ${date.getDate()}`;
 }
 
 /** "Mercoledì 2 dicembre", for the list on a phone. */
 export function dayLong(value: string): string {
   const date = parse(value);
-  const day = DAYS[date.getDay()];
-  return `${day[0].toUpperCase()}${day.slice(1)} ${date.getDate()} ${MONTHS[date.getMonth()].toLowerCase()}`;
+  const day = names().days[date.getDay()];
+  const month = names().months[date.getMonth()];
+  return `${day[0].toUpperCase()}${day.slice(1)} ${date.getDate()} ${lang() === 'it' ? month.toLowerCase() : month}`;
 }
 
 export function isSameMonth(a: string, b: string): boolean {

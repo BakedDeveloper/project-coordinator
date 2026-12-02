@@ -7,11 +7,11 @@
   (click)="open.set(!open())"
   (keydown.escape)="close(trigger)"
 >
-  Colonne
+  {{ 'Colonne' | t }}
 </button>
 @if (open()) {
   <fieldset class="columns-menu" id="board-columns-menu">
-    <legend class="columns-menu__legend">Colonne da mostrare</legend>
+    <legend class="columns-menu__legend">{{ 'Colonne da mostrare' | t }}</legend>
     @for (column of columns; track column.key) {
       <label class="columns-menu__option">
         <input
@@ -32,6 +32,6 @@
       (change)="settings.setShowRank($any($event.target).checked)"
       (keydown.escape)="close(trigger)"
     />
-    Numero di priorità sulle schede
+    {{ 'Numero di priorità sulle schede' | t }}
   </label>
 }

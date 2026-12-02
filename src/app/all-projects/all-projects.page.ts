@@ -6,13 +6,14 @@ import { ProjectBadge } from '../shared/project-badge';
 import { SCOPE_FILTERS, groupByLevel, toIsoDate, type ScopeFilter } from './all-projects.model';
 import { TaskCard } from './task-card';
 import { afterDetailChanges } from '../task-detail/task-detail-nav';
+import { TranslatePipe, TranslatePluralPipe } from '../i18n/i18n';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
 /** View F of docs/viste.md: what to do now, across all projects. Read-only. */
 @Component({
   selector: 'app-all-projects-page',
-  imports: [TaskCard, ProjectBadge],
+  imports: [TranslatePluralPipe, TranslatePipe, TaskCard, ProjectBadge],
   templateUrl: './all-projects.page.html',
   styleUrl: './all-projects.page.css',
 })

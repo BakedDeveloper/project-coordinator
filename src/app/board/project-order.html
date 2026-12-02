@@ -1,22 +1,25 @@
 @if (focused(); as names) {
   <p class="focus-tag">
     <svg lucideSun class="focus-tag__icon" aria-hidden="true"></svg>
-    Focus di oggi: {{ names }}
+    {{ 'Focus di oggi: {names}' | t: { names } }}
   </p>
 }
 <button #trigger type="button" class="open" (click)="open(trigger)">
   <svg lucideListOrdered class="open__icon" aria-hidden="true"></svg>
-  Ordine progetti
+  {{ 'Ordine progetti' | t }}
 </button>
 
 <dialog #dialog class="panel" aria-labelledby="project-order-title" (close)="closed()">
   <div class="panel__head">
-    <h2 class="panel__title" id="project-order-title">Ordine dei progetti</h2>
-    <button type="button" class="button" (click)="close()">Fine</button>
+    <h2 class="panel__title" id="project-order-title">{{ 'Ordine dei progetti' | t }}</h2>
+    <button type="button" class="button" (click)="close()">{{ 'Fine' | t }}</button>
   </div>
   <p class="panel__hint">
-    Trascina o usa Su e Giù: i task dei primi progetti vengono prima, dopo quelli che hai ordinato a
-    mano. Il sole mette un progetto a fuoco per oggi: i suoi task vanno in cima fino a mezzanotte.
+    {{
+      'Trascina o usa Su e Giù: i task dei primi progetti vengono prima, dopo quelli che hai ordinato a
+    mano. Il sole mette un progetto a fuoco per oggi: i suoi task vanno in cima fino a mezzanotte.'
+        | t
+    }}
   </p>
   @if (error(); as message) {
     <p class="panel__error" role="alert">{{ message }}</p>
@@ -52,7 +55,7 @@
             class="icon"
             [class.icon--on]="project.focusToday"
             [attr.aria-pressed]="project.focusToday"
-            [attr.aria-label]="'A fuoco oggi: ' + project.name"
+            [attr.aria-label]="'A fuoco oggi: {name}' | t: { name: project.name }"
             [disabled]="busy()"
             (click)="toggleFocus(project)"
           >
@@ -61,7 +64,7 @@
           <button
             type="button"
             class="icon"
-            [attr.aria-label]="'Sposta su: ' + project.name"
+            [attr.aria-label]="'Sposta su: {name}' | t: { name: project.name }"
             [disabled]="busy() || i === 0"
             (click)="move(i, -1)"
           >
@@ -70,7 +73,7 @@
           <button
             type="button"
             class="icon"
-            [attr.aria-label]="'Sposta giù: ' + project.name"
+            [attr.aria-label]="'Sposta giù: {name}' | t: { name: project.name }"
             [disabled]="busy() || last"
             (click)="move(i, 1)"
           >
@@ -80,5 +83,5 @@
       </li>
     }
   </ol>
-  <p class="panel__hint">«–»: un progetto mai ordinato, dopo gli altri.</p>
+  <p class="panel__hint">{{ '«–»: un progetto mai ordinato, dopo gli altri.' | t }}</p>
 </dialog>

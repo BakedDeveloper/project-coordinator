@@ -14,6 +14,7 @@ import { ProjectService, type ProjectLink } from '../data/project.service';
 import { hasSource, NO_SOURCE, type RequestSource } from '../data/request-source';
 import { TaskService, type StartStatus, type TaskImpact } from '../data/task.service';
 import { SourceFields } from './source-fields';
+import { TranslatePipe, t } from '../i18n/i18n';
 
 export const START_COLUMNS: readonly { value: StartStatus; label: string }[] = [
   { value: 'todo', label: 'Da fare' },
@@ -33,7 +34,7 @@ export const IMPACTS: readonly { value: TaskImpact; label: string }[] = [
  */
 @Component({
   selector: 'app-new-task',
-  imports: [SourceFields],
+  imports: [TranslatePipe, SourceFields],
   templateUrl: './new-task.html',
   styleUrl: './new-task.css',
 })
@@ -128,7 +129,7 @@ export class NewTask {
       this.close();
     } catch {
       // The form stays filled: nothing typed is lost. No details (CLAUDE.md, Sicurezza).
-      this.error.set('Non sono riuscito a creare il task. Riprova.');
+      this.error.set(t('Non sono riuscito a creare il task. Riprova.'));
     } finally {
       this.saving.set(false);
     }

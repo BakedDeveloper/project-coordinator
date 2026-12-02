@@ -56,7 +56,7 @@ docs/                architettura e specifica delle viste
 
 ## Convenzioni
 
-- Codice, database e messaggi di commit in inglese; testi dell'interfaccia in italiano.
+- Codice, database e messaggi di commit in inglese. **L'interfaccia è in inglese e in italiano** (issue #73): ogni testo passa da `t()` o dalle pipe `t` / `tp` (`src/app/i18n/`), la chiave è il testo italiano e l'inglese sta in `src/app/i18n/en.ts`. `pnpm lint` fallisce se un testo non ha l'inglese. I contenuti dei task restano come sono scritti.
 - TypeScript in modalità `strict`. I tipi del database si generano (`supabase gen types typescript --project-id cmyocabucpfzsvqyvspc`), mai scritti a mano.
 - **Accesso ai dati solo da servizi in `src/app/data/`**: i componenti non importano `@supabase/supabase-js`. Così un giorno si può cambiare backend riscrivendo un solo strato.
 - Componenti standalone e signal; niente librerie di componenti pesanti senza chiedere. Grafica custom, come da `docs/viste.md`.

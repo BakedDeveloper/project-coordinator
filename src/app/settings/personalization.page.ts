@@ -4,6 +4,8 @@ import { isThemeChoice, type ThemeChoice } from '../data/preferences.service';
 import { LocalSettings, type CardStyle, type StatusStyle } from '../shared/local-settings';
 import { StatusLabel, type StatusKey } from '../shared/status-label';
 import { ThemeService } from '../theme/theme.service';
+import { TranslatePipe, type Lang } from '../i18n/i18n';
+import { LanguageService } from '../i18n/language.service';
 
 const THEMES: readonly { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'Come il sistema' },
@@ -18,6 +20,12 @@ const CARD_STYLES: readonly { value: CardStyle; label: string; hint: string }[] 
     hint: 'Il bordo e il nome del progetto nel suo colore.',
   },
   { value: 'clean', label: 'Pulita', hint: 'Bordo neutro: il colore solo nel riquadro del logo.' },
+];
+
+/** The languages, each in its own words (issue #73). */
+const LANGUAGES: readonly { value: Lang; label: string }[] = [
+  { value: 'en', label: 'English' },
+  { value: 'it', label: 'Italiano' },
 ];
 
 /** The eight looks of the status labels (issue #116, canvas «Etichette degli stati»). */
@@ -64,7 +72,7 @@ const STATUSES: readonly StatusKey[] = [
  */
 @Component({
   selector: 'app-personalization-page',
-  imports: [StatusLabel],
+  imports: [TranslatePipe, StatusLabel],
   templateUrl: './personalization.page.html',
   styleUrl: './personalization.page.css',
 })
@@ -75,7 +83,14 @@ export class PersonalizationPage {
   protected readonly themes = THEMES;
   protected readonly cardStyles = CARD_STYLES;
   protected readonly statusStyles = STATUS_STYLES;
+  protected readonly languages = LANGUAGES;
+  protected readonly language = inject(LanguageService);
   protected readonly statuses = STATUSES;
+
+  /** The language of the interface (issue #73): it changes at once, then is saved. */
+  protected chooseLanguage(value: Lang): void {
+    void this.language.choose(value);
+  }
 
   protected chooseTheme(value: string): void {
     if (isThemeChoice(value)) {

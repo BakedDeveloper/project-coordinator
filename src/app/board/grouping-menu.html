@@ -8,11 +8,14 @@
   (click)="open.set(!open())"
 >
   <svg lucideListTree class="grouping-trigger__icon" aria-hidden="true"></svg>
-  {{ summary() }}<span class="visually-hidden"> in {{ columnLabel() }}</span>
+  {{ summary()
+  }}<span class="visually-hidden"> {{ 'in {column}' | t: { column: columnLabel() } }}</span>
 </button>
 @if (open()) {
   <fieldset class="grouping" [id]="'grouping-' + columnKey()">
-    <legend class="grouping__legend">Raggruppa {{ columnLabel() }} per</legend>
+    <legend class="grouping__legend">
+      {{ 'Raggruppa {column} per' | t: { column: columnLabel() } }}
+    </legend>
     @for (row of rows(); track row.level) {
       <div class="grouping__row" [class.grouping__row--on]="row.on">
         <label class="grouping__option">
@@ -24,7 +27,7 @@
           {{ labels[row.level] }}
         </label>
         @if (row.level === 'source') {
-          <span class="grouping__hint">canale + data + chi</span>
+          <span class="grouping__hint">{{ 'canale + data + chi' | t }}</span>
         }
         @if (row.on) {
           <span class="grouping__position">{{ row.position }}°</span>
@@ -35,7 +38,9 @@
             (click)="move(row.level, -1)"
           >
             <svg lucideArrowUp aria-hidden="true"></svg>
-            <span class="visually-hidden">Sposta {{ labels[row.level] }} su</span>
+            <span class="visually-hidden">{{
+              'Sposta {level} su' | t: { level: labels[row.level] | t }
+            }}</span>
           </button>
           <button
             type="button"
@@ -44,13 +49,17 @@
             (click)="move(row.level, 1)"
           >
             <svg lucideArrowDown aria-hidden="true"></svg>
-            <span class="visually-hidden">Sposta {{ labels[row.level] }} giù</span>
+            <span class="visually-hidden">{{
+              'Sposta {level} giù' | t: { level: labels[row.level] | t }
+            }}</span>
           </button>
         }
       </div>
     }
     <p class="grouping__note">
-      I livelli si sommano nell'ordine scelto. Nessuno: elenco semplice, ordinabile a mano.
+      {{
+        "I livelli si sommano nell'ordine scelto. Nessuno: elenco semplice, ordinabile a mano." | t
+      }}
     </p>
     <label class="grouping__all">
       <input
@@ -58,10 +67,12 @@
         [checked]="sameForAll()"
         (change)="sameForAllChanged.emit($any($event.target).checked)"
       />
-      Usa per tutte le colonne
+      {{ 'Usa per tutte le colonne' | t }}
     </label>
     @if (sameForAll()) {
-      <p class="grouping__note">Il raggruppamento scelto qui vale per tutte le colonne.</p>
+      <p class="grouping__note">
+        {{ 'Il raggruppamento scelto qui vale per tutte le colonne.' | t }}
+      </p>
     }
   </fieldset>
 }
