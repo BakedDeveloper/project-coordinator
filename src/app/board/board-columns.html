@@ -63,7 +63,9 @@
               [columnLabel]="column.label"
               [levels]="levelsOf(column.key)"
               [available]="availableLevels()"
+              [sameForAll]="groupingAll() !== null"
               (changed)="setLevels(column.key, $event)"
+              (sameForAllChanged)="setSameForAll($event)"
             />
           }
         </div>

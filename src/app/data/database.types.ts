@@ -780,6 +780,7 @@ export type Database = {
           board_columns: string[] | null
           column_grouping: Json | null
           done_today_only: boolean
+          grouping_all: Json | null
           task_filters: Json | null
           theme: string
           updated_at: string
@@ -790,6 +791,7 @@ export type Database = {
           board_columns?: string[] | null
           column_grouping?: Json | null
           done_today_only?: boolean
+          grouping_all?: Json | null
           task_filters?: Json | null
           theme?: string
           updated_at?: string
@@ -799,6 +801,7 @@ export type Database = {
           board_columns?: string[] | null
           column_grouping?: Json | null
           done_today_only?: boolean
+          grouping_all?: Json | null
           task_filters?: Json | null
           theme?: string
           updated_at?: string

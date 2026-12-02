@@ -1,12 +1,4 @@
-import {
-  Component,
-  ElementRef,
-  computed,
-  input,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, ElementRef, computed, input, output, signal, viewChild } from '@angular/core';
 import { LucideArrowDown, LucideArrowUp, LucideListTree } from '@lucide/angular';
 
 import type { GroupLevel } from '../data/preferences.service';
@@ -34,6 +26,9 @@ export class GroupingMenu {
   /** The levels this board offers. */
   readonly available = input.required<readonly GroupLevel[]>();
   readonly changed = output<GroupLevel[]>();
+  /** "Usa per tutte le colonne" is on (issue #103). */
+  readonly sameForAll = input(false);
+  readonly sameForAllChanged = output<boolean>();
 
   protected readonly open = signal(false);
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');

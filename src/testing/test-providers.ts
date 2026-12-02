@@ -31,6 +31,8 @@ const providers: Provider[] = [
       saveColumnGrouping: () => Promise.resolve(),
       loadDoneTodayOnly: () => Promise.resolve(false),
       saveDoneTodayOnly: () => Promise.resolve(),
+      loadGroupingAll: () => Promise.resolve(null),
+      saveGroupingAll: () => Promise.resolve(),
       loadTaskFilters: () => Promise.resolve({}),
       saveTaskFilters: () => Promise.resolve(),
     },

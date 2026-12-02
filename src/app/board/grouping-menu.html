@@ -52,5 +52,16 @@
     <p class="grouping__note">
       I livelli si sommano nell'ordine scelto. Nessuno: elenco semplice, ordinabile a mano.
     </p>
+    <label class="grouping__all">
+      <input
+        type="checkbox"
+        [checked]="sameForAll()"
+        (change)="sameForAllChanged.emit($any($event.target).checked)"
+      />
+      Usa per tutte le colonne
+    </label>
+    @if (sameForAll()) {
+      <p class="grouping__note">Il raggruppamento scelto qui vale per tutte le colonne.</p>
+    }
   </fieldset>
 }

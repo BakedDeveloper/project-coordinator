@@ -150,6 +150,40 @@ export class PreferencesService {
     }
   }
 
+  /**
+   * The grouping shared by every column (issue #103): the levels in order, [] for a plain list
+   * in every column. Null when each column has its own (`column_grouping`).
+   */
+  async loadGroupingAll(): Promise<GroupLevel[] | null> {
+    let result;
+    try {
+      result = await this.supabase.from('user_preferences').select('grouping_all').maybeSingle();
+    } catch {
+      throw new PreferencesUnavailableError();
+    }
+    if (result.error) {
+      throw new PreferencesUnavailableError();
+    }
+    const saved = result.data?.grouping_all ?? null;
+    return saved === null ? null : toGroupLevels(saved);
+  }
+
+  /** Saves the shared grouping; null turns it off and each column has its own again. */
+  async saveGroupingAll(levels: readonly GroupLevel[] | null): Promise<void> {
+    const clean = levels === null ? null : toGroupLevels(levels);
+    let result;
+    try {
+      result = await this.supabase
+        .from('user_preferences')
+        .upsert({ grouping_all: clean }, { onConflict: 'user_id' });
+    } catch {
+      throw new PreferencesUnavailableError();
+    }
+    if (result.error) {
+      throw new PreferencesUnavailableError();
+    }
+  }
+
   /** Whether Fatto shows only the tasks closed today (issue #68); false when never chosen. */
   async loadDoneTodayOnly(): Promise<boolean> {
     let result;
@@ -215,6 +249,14 @@ export const GROUP_LEVELS: readonly GroupLevel[] = ['project', 'channel', 'sourc
 
 /** Per column, the grouping levels in order. */
 export type ColumnGrouping = Partial<Record<BoardColumnKey, GroupLevel[]>>;
+
+/** Keeps only known levels, each once, in their order: what the database check accepts. */
+export function toGroupLevels(value: unknown): GroupLevel[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return [...new Set(value)].filter((l): l is GroupLevel => GROUP_LEVELS.includes(l as GroupLevel));
+}
 
 /**
  * Keeps only known columns and levels, each level once, and drops columns without levels:
