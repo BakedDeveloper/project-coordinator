@@ -1,20 +1,26 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { lang, ready, setLang } from '../i18n/i18n';
+import { lang, ready, setLang, type Lang } from '../i18n/i18n';
+import { LanguageService } from '../i18n/language.service';
 import { LocalSettings } from '../shared/local-settings';
 import { ThemeService } from '../theme/theme.service';
 import { PersonalizationPage } from './personalization.page';
 
 async function setup() {
   const theme = { choice: signal('dark'), choose: vi.fn(async () => undefined) };
+  // The real switch of the language, without the database.
+  const language = { choice: lang, choose: vi.fn(async (value: Lang) => setLang(value)) };
   await TestBed.configureTestingModule({
     imports: [PersonalizationPage],
-    providers: [{ provide: ThemeService, useValue: theme }],
+    providers: [
+      { provide: ThemeService, useValue: theme },
+      { provide: LanguageService, useValue: language },
+    ],
   }).compileComponents();
   const fixture = TestBed.createComponent(PersonalizationPage);
   await fixture.whenStable();
-  return { fixture, theme, element: fixture.nativeElement as HTMLElement };
+  return { fixture, theme, language, element: fixture.nativeElement as HTMLElement };
 }
 
 const option = (element: HTMLElement, label: string) =>
@@ -76,12 +82,13 @@ describe('PersonalizationPage', () => {
   });
 
   it('switches the language of the interface at once (issue #73)', async () => {
-    const { fixture, element } = await setup();
+    const { fixture, element, language } = await setup();
     expect(option(element, 'Italiano').checked).toBe(true);
 
     option(element, 'English').click();
     await ready();
     await fixture.whenStable();
+    expect(language.choose).toHaveBeenCalledWith('en');
     expect(lang()).toBe('en');
     expect(localStorage.getItem('coordinator.language')).toBe('en');
     expect(element.querySelector('.title')!.textContent?.trim()).toBe('Personalisation');

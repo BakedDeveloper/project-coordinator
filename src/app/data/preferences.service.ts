@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 
+import { isLang, type Lang } from '../i18n/i18n';
 import { SUPABASE } from './supabase.client';
 import { taskFiltersColumn, toTaskFilters, type TaskFilters } from './task-filters';
 
@@ -69,6 +70,36 @@ export class PreferencesService {
       result = await this.supabase
         .from('user_preferences')
         .upsert({ theme }, { onConflict: 'user_id' });
+    } catch {
+      throw new PreferencesUnavailableError();
+    }
+    if (result.error) {
+      throw new PreferencesUnavailableError();
+    }
+  }
+
+  /** The saved language of the interface (issue #73), or null when never chosen (English). */
+  async loadLanguage(): Promise<Lang | null> {
+    let result;
+    try {
+      result = await this.supabase.from('user_preferences').select('language').maybeSingle();
+    } catch {
+      throw new PreferencesUnavailableError();
+    }
+    if (result.error) {
+      throw new PreferencesUnavailableError();
+    }
+    const saved = result.data?.language ?? null;
+    return isLang(saved) ? saved : null;
+  }
+
+  /** Saves the language of the interface: only `language` is written. */
+  async saveLanguage(language: Lang): Promise<void> {
+    let result;
+    try {
+      result = await this.supabase
+        .from('user_preferences')
+        .upsert({ language }, { onConflict: 'user_id' });
     } catch {
       throw new PreferencesUnavailableError();
     }

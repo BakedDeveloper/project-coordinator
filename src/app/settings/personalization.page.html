@@ -8,14 +8,14 @@
         type="radio"
         name="language"
         [value]="option.value"
-        [checked]="lang() === option.value"
+        [checked]="language.choice() === option.value"
         (change)="chooseLanguage(option.value)"
       />
       <span class="choice__label" [attr.lang]="option.value">{{ option.label }}</span>
     </label>
   }
   <p class="group__hint">
-    {{ 'Menu, etichette, date e numeri. I contenuti dei task restano come sono scritti.' | t }}
+    {{ 'Menu, etichette, date e numeri. I contenuti dei task restano come sono scritti. Salvata nel tuo account.' | t }}
   </p>
 </fieldset>
 

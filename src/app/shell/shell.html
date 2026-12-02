@@ -109,6 +109,11 @@
           {{ 'Tema cambiato solo su questo dispositivo: non è stato salvato.' | t }}
         </span>
       }
+      @if (language.saveFailed()) {
+        <span class="shell__notice-text">
+          {{ 'Lingua cambiata solo su questo dispositivo: non è stata salvata.' | t }}
+        </span>
+      }
     </p>
     <main class="shell__main">
       <router-outlet />

@@ -305,9 +305,10 @@ export const ACTIVITY = [
   new_row: newRow,
 }));
 
-export function preferences(theme) {
+export function preferences(theme, language = 'en') {
   return {
     theme,
+    language,
     board_columns: null,
     column_grouping: {
       todo: ['project', 'source'],
@@ -321,7 +322,7 @@ export function preferences(theme) {
 }
 
 /** The rows of a table or view, as PostgREST would return them before filtering. */
-export function rows(name, theme) {
+export function rows(name, theme, language = 'en') {
   switch (name) {
     case 'projects':
       return PROJECTS;
@@ -349,7 +350,7 @@ export function rows(name, theme) {
     case 'v_project_activity':
       return ACTIVITY;
     case 'user_preferences':
-      return [preferences(theme)];
+      return [preferences(theme, language)];
     default:
       return [];
   }

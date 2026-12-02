@@ -462,6 +462,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Riduci il menu': 'Collapse the menu',
   'Tema cambiato solo su questo dispositivo: non è stato salvato.':
     'Theme changed on this device only: it was not saved.',
+  'Lingua cambiata solo su questo dispositivo: non è stata salvata.':
+    'Language changed on this device only: it was not saved.',
   Task: 'Tasks',
   Progetti: 'Projects',
   'Carico i progetti…': 'Loading the projects…',
@@ -583,8 +585,8 @@ export const EN: Readonly<Record<string, string>> = {
   'Non sono riuscito a eliminare. Riprova.': "I couldn't delete. Try again.",
   // The language choice (issue #73): each language in its own words.
   Lingua: 'Language',
-  'Menu, etichette, date e numeri. I contenuti dei task restano come sono scritti.':
-    'Menus, labels, dates and numbers. Task content stays as written.',
+  'Menu, etichette, date e numeri. I contenuti dei task restano come sono scritti. Salvata nel tuo account.':
+    'Menus, labels, dates and numbers. Task content stays as written. Saved in your account.',
   English: 'English',
   Italiano: 'Italiano',
   // Texts of template expressions and of the second pass (issue #73).

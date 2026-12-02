@@ -4,7 +4,8 @@ import { isThemeChoice, type ThemeChoice } from '../data/preferences.service';
 import { LocalSettings, type CardStyle, type StatusStyle } from '../shared/local-settings';
 import { StatusLabel, type StatusKey } from '../shared/status-label';
 import { ThemeService } from '../theme/theme.service';
-import { TranslatePipe, lang, setLang, type Lang } from '../i18n/i18n';
+import { TranslatePipe, type Lang } from '../i18n/i18n';
+import { LanguageService } from '../i18n/language.service';
 
 const THEMES: readonly { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'Come il sistema' },
@@ -83,12 +84,12 @@ export class PersonalizationPage {
   protected readonly cardStyles = CARD_STYLES;
   protected readonly statusStyles = STATUS_STYLES;
   protected readonly languages = LANGUAGES;
-  protected readonly lang = lang;
+  protected readonly language = inject(LanguageService);
   protected readonly statuses = STATUSES;
 
-  /** The language of the interface (issue #73): it changes at once. */
+  /** The language of the interface (issue #73): it changes at once, then is saved. */
   protected chooseLanguage(value: Lang): void {
-    setLang(value);
+    void this.language.choose(value);
   }
 
   protected chooseTheme(value: string): void {
