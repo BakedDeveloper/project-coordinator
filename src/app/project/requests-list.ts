@@ -28,6 +28,7 @@ import {
   sortTasks,
   taskNote,
 } from './requests.model';
+import { TaskDetailNav, afterDetailChanges } from '../task-detail/task-detail-nav';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -53,6 +54,8 @@ const LONG_SOURCE = 280;
   styleUrl: './requests-list.css',
 })
 export class RequestsList {
+  /** A task title opens its detail (issue #106). */
+  protected readonly detail = inject(TaskDetailNav);
   private readonly requests = inject(RequestsService);
   private readonly injector = inject(Injector);
 
@@ -88,6 +91,19 @@ export class RequestsList {
       const id = this.projectId();
       void this.load(id);
     });
+    afterDetailChanges(() => void this.refresh());
+  }
+
+  /** After a change in the detail popup: the counts and the open requests read again. */
+  private async refresh(): Promise<void> {
+    try {
+      this.list.set(await this.requests.listForProject(this.projectId()));
+      for (const id of this.opened().keys()) {
+        void this.loadDetail(id);
+      }
+    } catch {
+      // The list stays as it was; the next load shows the error.
+    }
   }
 
   protected async load(projectId = this.projectId()): Promise<void> {

@@ -106,7 +106,7 @@ export function doneSince(now: Date): Date {
  * Done and cancelled tasks go to Fatto and Annullato. Any other blocked task goes to Bloccato,
  * also when it is on hold: it still waits for another task.
  */
-export function columnOf(task: BoardTask): ColumnKey {
+export function columnOf(task: Pick<BoardTask, 'status' | 'isBlocked'>): ColumnKey {
   if (task.status === 'done' || task.status === 'cancelled') {
     return task.status;
   }
@@ -152,7 +152,9 @@ export type TargetColumn = Exclude<ColumnKey, 'blocked'>;
  * Where a task can be moved. GitHub tasks nowhere: GitHub decides their status. A blocked
  * task only to Fatto or Annullato: anywhere else it would stay blocked, so in Bloccato.
  */
-export function moveTargets(task: BoardTask): TargetColumn[] {
+export function moveTargets(
+  task: Pick<BoardTask, 'fromGithub' | 'status' | 'isBlocked'>,
+): TargetColumn[] {
   if (task.fromGithub) {
     return [];
   }

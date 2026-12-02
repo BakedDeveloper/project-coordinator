@@ -1,0 +1,441 @@
+<dialog #dialog class="detail" aria-labelledby="task-detail-title" (close)="closed()">
+  @switch (state()) {
+    @case ('loading') {
+      <div class="detail__bar">
+        <button type="button" class="icon-button" (click)="close()">
+          <svg lucideX class="icon" aria-hidden="true"></svg
+          ><span class="visually-hidden">Chiudi</span>
+        </button>
+      </div>
+      <p class="detail__status" role="status" id="task-detail-title">Carico il task…</p>
+    }
+    @case ('error') {
+      <div class="detail__bar">
+        <button type="button" class="icon-button" (click)="close()">
+          <svg lucideX class="icon" aria-hidden="true"></svg
+          ><span class="visually-hidden">Chiudi</span>
+        </button>
+      </div>
+      <div class="detail__status" role="alert" id="task-detail-title">
+        <p>Non riesco a leggere il task: forse non c'è più, o il collegamento è sbagliato.</p>
+        <button type="button" class="button" (click)="retry()">Riprova</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (detail(); as d) {
+        <div class="layout">
+          <!-- Content ---------------------------------------------------------------- -->
+          <div class="main">
+            <p class="crumbs">
+              <app-project-badge
+                [projectId]="d.projectId"
+                [name]="d.projectName"
+                [color]="projectColor(d.projectId, d.projectColor)"
+              />
+              @if (d.featureName; as section) {
+                <span class="crumbs__sep" aria-hidden="true">›</span>
+                <span class="crumbs__section">{{ section }}</span>
+              }
+            </p>
+
+            @if (editing() === 'title') {
+              <form class="inline" (submit)="save($event)">
+                <label class="visually-hidden" for="task-detail-title-input">Titolo</label>
+                <input
+                  id="task-detail-title-input"
+                  class="input input--title"
+                  maxlength="300"
+                  autofocus
+                  [value]="draft()"
+                  (input)="draft.set(value($event))"
+                />
+                <span class="inline__actions">
+                  <button type="submit" class="button button--primary" [disabled]="busy()">
+                    Salva
+                  </button>
+                  <button type="button" class="button" (click)="cancel()">Annulla</button>
+                </span>
+              </form>
+            } @else {
+              <h2 class="title" id="task-detail-title">
+                @if (d.fromGithub) {
+                  {{ d.title }}
+                } @else {
+                  <button type="button" class="editable editable--title" (click)="edit('title')">
+                    {{ d.title }}<span class="visually-hidden">, modifica il titolo</span>
+                  </button>
+                }
+              </h2>
+              @if (d.fromGithub) {
+                <p class="hint">Titolo e stato li decide GitHub: cambiali nella issue.</p>
+              }
+            }
+
+            <div class="quick" role="group" aria-label="Azioni">
+              @if (canStart() && d.status !== 'in_progress') {
+                <button
+                  type="button"
+                  class="button button--primary"
+                  [disabled]="busy()"
+                  (click)="move('in_progress')"
+                >
+                  <svg lucidePlay class="icon" aria-hidden="true"></svg>Inizia
+                </button>
+              }
+              @if (canFinish()) {
+                <button type="button" class="button" [disabled]="busy()" (click)="move('done')">
+                  <svg lucideCheck class="icon" aria-hidden="true"></svg>Fatto
+                </button>
+              }
+              @if (targets().length > 0) {
+                <app-move-menu [targets]="targets()" [disabled]="busy()" (picked)="move($event)" />
+              }
+              @if (!d.fromGithub) {
+                <button
+                  type="button"
+                  class="button button--danger quick__end"
+                  [disabled]="busy()"
+                  (click)="askTrash()"
+                >
+                  <svg lucideTrash2 class="icon" aria-hidden="true"></svg>Elimina
+                </button>
+              }
+            </div>
+
+            @if (message(); as m) {
+              <p class="message" role="status">{{ m }}</p>
+            }
+
+            <section class="block block--next" aria-labelledby="task-detail-next">
+              <h3 class="label" id="task-detail-next">Prossima azione</h3>
+              @if (editing() === 'nextAction') {
+                <form class="inline" (submit)="save($event)">
+                  <textarea
+                    class="input"
+                    rows="2"
+                    maxlength="500"
+                    aria-labelledby="task-detail-next"
+                    [value]="draft()"
+                    (input)="draft.set(value($event))"
+                  ></textarea>
+                  <span class="inline__actions">
+                    <button type="submit" class="button button--primary" [disabled]="busy()">
+                      Salva
+                    </button>
+                    <button type="button" class="button" (click)="cancel()">Annulla</button>
+                  </span>
+                </form>
+              } @else {
+                <button type="button" class="editable editable--next" (click)="edit('nextAction')">
+                  {{ d.nextAction || 'Nessuna: aggiungila' }}
+                </button>
+              }
+            </section>
+
+            <section class="block" aria-labelledby="task-detail-description">
+              <h3 class="label" id="task-detail-description">Descrizione</h3>
+              @if (editing() === 'description') {
+                <form class="inline" (submit)="save($event)">
+                  <textarea
+                    class="input"
+                    rows="5"
+                    maxlength="10000"
+                    aria-labelledby="task-detail-description"
+                    [value]="draft()"
+                    (input)="draft.set(value($event))"
+                  ></textarea>
+                  <span class="inline__actions">
+                    <button type="submit" class="button button--primary" [disabled]="busy()">
+                      Salva
+                    </button>
+                    <button type="button" class="button" (click)="cancel()">Annulla</button>
+                  </span>
+                </form>
+              } @else {
+                <button type="button" class="editable editable--text" (click)="edit('description')">
+                  {{ d.description || 'Nessuna descrizione: aggiungila' }}
+                </button>
+              }
+            </section>
+
+            @if (d.status === 'done') {
+              <section class="block" aria-labelledby="task-detail-notes">
+                <h3 class="label" id="task-detail-notes">Note di chiusura</h3>
+                @if (editing() === 'notes') {
+                  <form class="inline inline--stack" (submit)="save($event)">
+                    <label class="field"
+                      >Cosa è stato chiesto
+                      <textarea
+                        class="input"
+                        rows="2"
+                        maxlength="4000"
+                        [value]="draftNotes().request ?? ''"
+                        (input)="setNote('request', $event)"
+                      ></textarea>
+                    </label>
+                    <label class="field"
+                      >Cosa è stato fatto
+                      <textarea
+                        class="input"
+                        rows="3"
+                        maxlength="4000"
+                        [value]="draftNotes().solution ?? ''"
+                        (input)="setNote('solution', $event)"
+                      ></textarea>
+                    </label>
+                    <label class="field"
+                      >Domande aperte, una per riga
+                      <textarea
+                        class="input"
+                        rows="2"
+                        maxlength="4000"
+                        [value]="draftNotes().openQuestions ?? ''"
+                        (input)="setNote('openQuestions', $event)"
+                      ></textarea>
+                    </label>
+                    <span class="inline__actions">
+                      <button type="submit" class="button button--primary" [disabled]="busy()">
+                        Salva
+                      </button>
+                      <button type="button" class="button" (click)="cancel()">Annulla</button>
+                    </span>
+                  </form>
+                } @else {
+                  <button type="button" class="editable editable--text" (click)="edit('notes')">
+                    @if (d.closeNotes.request || d.closeNotes.solution || questions().length > 0) {
+                      @if (d.closeNotes.request) {
+                        <span class="note"><b>Richiesta:</b> {{ d.closeNotes.request }}</span>
+                      }
+                      @if (d.closeNotes.solution) {
+                        <span class="note"><b>Soluzione:</b> {{ d.closeNotes.solution }}</span>
+                      }
+                      @for (q of questions(); track $index) {
+                        <span class="note note--question">Domanda aperta: {{ q }}</span>
+                      }
+                    } @else {
+                      Nessuna nota: aggiungile
+                    }
+                  </button>
+                }
+              </section>
+            }
+
+            @if (d.requestId || d.sourceQuote) {
+              <app-same-request
+                [requestId]="d.requestId"
+                [taskId]="d.id"
+                [projectId]="d.projectId"
+                [quote]="d.sourceQuote"
+                (openTask)="nav.open($event)"
+              />
+            }
+
+            @if (historyLines().length > 0) {
+              <app-task-history [lines]="historyLines()" />
+            }
+          </div>
+
+          <!-- Properties -------------------------------------------------------------- -->
+          <aside class="side" aria-label="Proprietà del task">
+            <div class="side__bar">
+              <button type="button" class="button button--ghost" (click)="copyLink()">
+                <svg lucideLink class="icon" aria-hidden="true"></svg>Copia link
+              </button>
+              <button type="button" class="icon-button" (click)="close()">
+                <svg lucideX class="icon" aria-hidden="true"></svg
+                ><span class="visually-hidden">Chiudi</span>
+              </button>
+            </div>
+            <dl class="props">
+              <div class="prop">
+                <dt>Stato</dt>
+                <dd>
+                  <span class="pill" [class]="'pill pill--' + d.status">{{
+                    statusLabels[d.status]
+                  }}</span>
+                  @if (d.isBlocked) {
+                    <span class="pill pill--blocked">Bloccato</span>
+                  }
+                </dd>
+              </div>
+              <div class="prop">
+                <dt>Priorità</dt>
+                <dd>
+                  @if (d.priorityRank !== null) {
+                    <b>#{{ d.priorityRank }}</b>
+                    @if (reason(); as r) {
+                      <span class="muted"> · {{ r }}</span>
+                    }
+                  } @else {
+                    <span class="muted">nessuna (solo i task aperti dei progetti attivi)</span>
+                  }
+                  @if (place(); as p) {
+                    <span class="order" role="group" aria-label="Ordine a mano">
+                      <button
+                        type="button"
+                        class="small"
+                        [disabled]="!p.canUp"
+                        (click)="reorder('up')"
+                      >
+                        Su
+                      </button>
+                      <button
+                        type="button"
+                        class="small"
+                        [disabled]="!p.canDown"
+                        (click)="reorder('down')"
+                      >
+                        Giù
+                      </button>
+                      @if (p.manual) {
+                        <button type="button" class="small" (click)="resetRank()">
+                          Torna automatico
+                        </button>
+                      }
+                    </span>
+                  }
+                </dd>
+              </div>
+              <div class="prop">
+                <dt id="task-detail-due">Scadenza</dt>
+                <dd>
+                  @if (editing() === 'dueDate') {
+                    <form class="inline" (submit)="save($event)">
+                      <input
+                        type="date"
+                        class="input"
+                        aria-labelledby="task-detail-due"
+                        [value]="draft()"
+                        (input)="draft.set(value($event))"
+                      />
+                      <span class="inline__actions">
+                        <button type="submit" class="small small--primary" [disabled]="busy()">
+                          Salva
+                        </button>
+                        <button type="button" class="small" (click)="cancel()">Annulla</button>
+                      </span>
+                    </form>
+                  } @else {
+                    <button type="button" class="editable" (click)="edit('dueDate')">
+                      @if (due(); as u) {
+                        <span [class.late]="u.late" [class.soon]="u.soon"
+                          >{{ u.date }} · {{ u.when }}</span
+                        >
+                        @if (u.fromCheckpoint) {
+                          <span class="muted"> (dal checkpoint)</span>
+                        }
+                      } @else {
+                        <span class="muted">nessuna</span>
+                      }
+                    </button>
+                  }
+                </dd>
+              </div>
+              @if (d.checkpointName) {
+                <div class="prop">
+                  <dt>Checkpoint</dt>
+                  <dd>
+                    <svg lucideFlag class="icon icon--small" aria-hidden="true"></svg
+                    >{{ d.checkpointName }}
+                    @if (d.checkpointDueDate) {
+                      · {{ shortDate(d.checkpointDueDate) }}
+                    }
+                  </dd>
+                </div>
+              }
+              <div class="prop">
+                <dt id="task-detail-impact">Importanza</dt>
+                <dd>
+                  @if (editing() === 'impact') {
+                    <select
+                      class="input"
+                      aria-labelledby="task-detail-impact"
+                      [value]="draft()"
+                      (change)="draft.set(value($event)); save()"
+                    >
+                      @for (i of impacts; track i.value) {
+                        <option [value]="i.value">{{ i.label }}</option>
+                      }
+                    </select>
+                  } @else {
+                    <button type="button" class="editable" (click)="edit('impact')">
+                      {{ impactLabel(d.impact) }}
+                    </button>
+                  }
+                </dd>
+              </div>
+              <div class="prop">
+                <dt>Ore</dt>
+                <dd>{{ hours() }}</dd>
+              </div>
+              <div class="prop prop--wide">
+                <dt>Fonte</dt>
+                <dd>
+                  @if (editing() === 'source') {
+                    <form class="inline inline--stack" (submit)="save($event)">
+                      <app-source-fields idPrefix="task-detail-source" [(source)]="draftSource" />
+                      <span class="inline__actions">
+                        <button type="submit" class="small small--primary" [disabled]="busy()">
+                          Salva
+                        </button>
+                        <button type="button" class="small" (click)="cancel()">Annulla</button>
+                      </span>
+                    </form>
+                  } @else {
+                    <button type="button" class="editable" (click)="edit('source')">
+                      {{ sourceText() || 'non indicata' }}
+                    </button>
+                  }
+                </dd>
+              </div>
+              @if (d.waiting.length > 0) {
+                <div class="prop prop--wide">
+                  <dt>Aspetta</dt>
+                  <dd>
+                    @for (w of d.waiting; track $index) {
+                      <span class="line"
+                        ><b>{{ w.person }}</b
+                        >: {{ w.description }}{{ w.asked ? '' : ' · da chiedere' }}</span
+                      >
+                    }
+                  </dd>
+                </div>
+              }
+              @if (d.blockedBy.length > 0) {
+                <div class="prop prop--wide">
+                  <dt>Bloccato da</dt>
+                  <dd>
+                    @for (b of d.blockedBy; track $index) {
+                      <span class="line">{{ b }}</span>
+                    }
+                  </dd>
+                </div>
+              }
+              @if (d.blocks.length > 0) {
+                <div class="prop prop--wide">
+                  <dt>Sblocca</dt>
+                  <dd>
+                    @for (b of d.blocks; track $index) {
+                      <span class="line">{{ b }}</span>
+                    }
+                  </dd>
+                </div>
+              }
+            </dl>
+          </aside>
+        </div>
+      }
+    }
+  }
+</dialog>
+
+<app-confirm-dialog
+  [heading]="trashCopy().heading"
+  [text]="trashCopy().text"
+  [confirmLabel]="trashCopy().confirm"
+  busyLabel="Un momento…"
+  [danger]="!trashHours()"
+  [busy]="busy()"
+  [error]="trashError()"
+  (confirm)="confirmTrashed()"
+/>

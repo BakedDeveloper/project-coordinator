@@ -191,12 +191,14 @@
   font-size: 0.8125rem;
 }
 
-.link {
+.link,
+.open {
   padding: 0;
   border: 0;
   background: none;
   color: var(--color-accent);
   font: inherit;
+  text-align: left;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -271,6 +273,12 @@
   min-width: 1.5rem;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
+}
+
+/* A task title opens its detail (issue #106). */
+.open {
+  color: inherit;
+  font-weight: 600;
 }
 
 @media (max-width: 48rem) {

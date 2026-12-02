@@ -128,7 +128,13 @@
                                   @if (task.position !== null) {
                                     <span class="num">{{ task.position }}.</span>
                                   }
-                                  <span [textContent]="task.title"></span>
+                                  <button
+                                    #opener
+                                    type="button"
+                                    class="open"
+                                    [textContent]="task.title"
+                                    (click)="detail.open(task.id, opener)"
+                                  ></button>
                                 </span>
                                 @if (note(task); as n) {
                                   <span

@@ -20,7 +20,15 @@
         />
       </a>
     }
-    <h3 class="card__title">{{ task().title }}</h3>
+    <h3 class="card__title">
+      <button
+        #open
+        type="button"
+        class="card__open"
+        [textContent]="task().title"
+        (click)="detail.open(task().id, open)"
+      ></button>
+    </h3>
     @if (task().nextAction; as next) {
       <p class="card__next"><span class="card__next-label">Prossima azione:</span> {{ next }}</p>
     }

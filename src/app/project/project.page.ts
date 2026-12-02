@@ -34,6 +34,7 @@ import {
   nextToStart,
   undatedCells,
 } from './project.model';
+import { afterDetailChanges } from '../task-detail/task-detail-nav';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 /** The tab of the project page, from the `vista` query parameter. */
@@ -170,6 +171,12 @@ export class ProjectPage {
     void this.filtersStore.load();
     effect(() => {
       void this.load(this.id());
+    });
+    // The board tab reloads through its board; Cronologia here (issue #106).
+    afterDetailChanges(() => {
+      if (this.tab() === 'cronologia') {
+        void this.refresh();
+      }
     });
   }
 

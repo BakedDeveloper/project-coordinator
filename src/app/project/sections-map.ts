@@ -15,6 +15,7 @@ import {
   remainingLabel,
   taskNote,
 } from './requests.model';
+import { TaskDetailNav, afterDetailChanges } from '../task-detail/task-detail-nav';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -34,6 +35,8 @@ const PENDING_SHOWN = 3;
   styleUrl: './sections-map.css',
 })
 export class SectionsMap {
+  /** A task title opens its detail (issue #106). */
+  protected readonly detail = inject(TaskDetailNav);
   private readonly sections = inject(SectionsService);
 
   readonly projectId = input.required<string>();
@@ -84,6 +87,22 @@ export class SectionsMap {
       const id = this.projectId();
       void this.load(id);
     });
+    afterDetailChanges(() => void this.refresh());
+  }
+
+  /** After a change in the detail popup: reads again, the open tile stays open. */
+  private async refresh(): Promise<void> {
+    try {
+      const id = this.projectId();
+      const [progress, tasks] = await Promise.all([
+        this.sections.progress(id),
+        this.sections.tasks(id),
+      ]);
+      this.progress.set(progress);
+      this.tasks.set(tasks);
+    } catch {
+      // The map stays as it was; the next load shows the error.
+    }
   }
 
   protected async load(projectId = this.projectId()): Promise<void> {

@@ -205,22 +205,6 @@
   />
 }
 
-<app-task-detail-dialog
-  [task]="detailTask()"
-  [canUp]="detailPlace()?.canUp ?? false"
-  [canDown]="detailPlace()?.canDown ?? false"
-  [reorderable]="detailPlace() !== null"
-  [manual]="detailPlace()?.manual ?? false"
-  (reorder)="reorderFromDetail($event)"
-  (resetRank)="resetRank($event)"
-  (saved)="moved.emit()"
-  (moveTo)="moveFromDetail($event.task, $event.to)"
-  (trashAsked)="trashFromDetail($event)"
-  [openable]="shownIds()"
-  (openTask)="openFromRequest($event)"
-  (closed)="detailClosed()"
-/>
-
 <app-confirm-dialog
   [heading]="trashCopy().heading"
   [text]="trashCopy().text"

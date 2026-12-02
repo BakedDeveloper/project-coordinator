@@ -244,6 +244,21 @@
   white-space: nowrap;
 }
 
+/* A task title opens its detail (issue #106). */
+.open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
 @media (max-width: 48rem) {
   .tile-slot {
     flex-basis: 100%;
