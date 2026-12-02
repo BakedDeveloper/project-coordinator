@@ -36,7 +36,7 @@ import { Component, computed, input } from '@angular/core';
       display: inline-flex;
       align-items: stretch;
       box-sizing: border-box;
-      height: 1.25rem;
+      height: 1.25em;
       margin-right: 0.4375rem;
       overflow: hidden;
       border: 1.5px solid var(--color-ref-line);
@@ -45,14 +45,12 @@ import { Component, computed, input } from '@angular/core';
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       line-height: 1;
-      vertical-align: -0.25rem;
+      vertical-align: -0.2em;
       white-space: nowrap;
     }
     .ref--large {
-      height: 1.5rem;
       border-radius: 0.4375rem;
       font-size: 0.875rem;
-      vertical-align: -0.3125rem;
     }
     .ref__source,
     .ref__task {
