@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { RequestsService, type GroupCounts, type RequestSummary } from '../data/requests.service';
 import { SectionsService, type ProjectProgress, type SectionTask } from '../data/sections.service';
@@ -83,6 +84,7 @@ async function setup(
   await TestBed.configureTestingModule({
     imports: [CrossTable],
     providers: [
+      provideRouter([]),
       {
         provide: SectionsService,
         useValue: {

@@ -5,6 +5,7 @@ import { CLOCK } from '../shared/clock';
 import { ProjectBadge } from '../shared/project-badge';
 import { SCOPE_FILTERS, groupByLevel, toIsoDate, type ScopeFilter } from './all-projects.model';
 import { TaskCard } from './task-card';
+import { afterDetailChanges } from '../task-detail/task-detail-nav';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -31,6 +32,7 @@ export class AllProjectsPage {
 
   constructor() {
     void this.load();
+    afterDetailChanges(() => void this.load());
   }
 
   protected async load(): Promise<void> {

@@ -28,6 +28,7 @@ import { TrashService } from '../data/trash.service';
 import { LocalSettings } from '../shared/local-settings';
 import { ThemeService } from '../theme/theme.service';
 import { SidebarProjects } from './sidebar-projects';
+import { TaskDetailPopup } from '../task-detail/task-detail';
 
 /** The sections of the side menu, in order. */
 const SECTIONS = [
@@ -58,6 +59,7 @@ const WIDE = '(min-width: 48rem)';
     LucidePanelLeftClose,
     LucidePanelLeftOpen,
     LucideTrash2,
+    TaskDetailPopup,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.css',

@@ -18,7 +18,8 @@ function setup(results: Record<string, Result | 'reject'>) {
   const calls: Record<string, [string, unknown[]][]> = {};
   const from = vi.fn((table: string) => {
     calls[table] ??= [];
-    const result = results[table];
+    // Tables a test does not name answer with nothing (the section, the colour, the rank).
+    const result = results[table] ?? { data: null, error: null };
     const builder: Record<string, unknown> = {
       then: (ok: (r: unknown) => unknown, ko: (e: unknown) => unknown) =>
         (result === 'reject' ? Promise.reject(new Error('net')) : Promise.resolve(result)).then(

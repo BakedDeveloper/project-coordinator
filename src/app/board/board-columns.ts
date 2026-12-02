@@ -11,6 +11,7 @@ import {
   Component,
   Injector,
   afterNextRender,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -35,7 +36,7 @@ import { RequestsService, type RequestSummary } from '../data/requests.service';
 import { PausedProjectEntry } from './paused-project';
 import { SelectToggle } from './select-toggle';
 import { SelectionBar, type MoveOption } from './selection-bar';
-import { TaskDetailDialog } from './task-detail-dialog';
+import { TaskDetailNav, type BoardDetailContext } from '../task-detail/task-detail-nav';
 import type { BoardTask, PausedProject } from '../data/board.service';
 import { ProjectService } from '../data/project.service';
 import { LocalSettings } from '../shared/local-settings';
@@ -45,7 +46,7 @@ import {
   type GroupLevel,
 } from '../data/preferences.service';
 import { TaskService } from '../data/task.service';
-import { TrashHasHoursError, TrashService } from '../data/trash.service';
+import { TrashService } from '../data/trash.service';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { CLOCK } from '../shared/clock';
 import { LucideCheck } from '@lucide/angular';
@@ -104,7 +105,6 @@ type EmptyReason = 'today' | 'filters';
   selector: 'app-board-columns',
   imports: [
     BoardCard,
-    TaskDetailDialog,
     CdkDropListGroup,
     CdkDropList,
     CdkDrag,
@@ -134,6 +134,7 @@ export class BoardColumns {
   private readonly projects = inject(ProjectService);
   protected readonly settings = inject(LocalSettings);
   protected readonly history = inject(HistoryService);
+  private readonly detail = inject(TaskDetailNav);
   private readonly requestsService = inject(RequestsService);
 
   readonly columns = input.required<BoardColumn[]>();
@@ -176,18 +177,9 @@ export class BoardColumns {
     const visible = this.visible();
     return visible.includes(this.current()) ? this.current() : (visible[0] ?? 'todo');
   });
-  /** The task in the detail popup. */
-  protected readonly detailTask = signal<BoardTask | null>(null);
-  private readonly detailDialog = viewChild.required(TaskDetailDialog);
-
-  /** The ids of the tasks on the board: the popup can open them from "Stessa richiesta". */
-  protected readonly shownIds = computed(
-    () => new Set(this.shown().flatMap((c) => c.tasks.map((t) => t.id))),
-  );
 
   /** The requests of the tasks on the board, with their counts (issue #88), by id. */
   private readonly requestSummaries = signal<ReadonlyMap<string, RequestSummary>>(new Map());
-  private detailReturnFocus: HTMLElement | null = null;
   /** Tasks being written, shown already moved. Reset when the page gives new columns. */
   /** Columns put in order by hand, shown in that order while it is written. */
   private readonly ordered = linkedSignal<BoardColumn[], ReadonlyMap<ColumnKey, string[]>>({
@@ -207,44 +199,26 @@ export class BoardColumns {
     computation: () => new Set(),
   });
 
-  /** The task in the trash confirmation. */
-  protected readonly toTrash = signal<BoardTask | null>(null);
   protected readonly trashing = signal(false);
   protected readonly trashError = signal<string | null>(null);
-  /** The task has logged hours: it does not go to the trash, it can only be cancelled. */
-  protected readonly hasHours = signal(false);
   /** The selected tasks in the trash confirmation, and how many of them stay (issue #82). */
   protected readonly trashMany = signal<{ ids: string[]; github: number; hours: number } | null>(
     null,
   );
-  /** What the confirmation says: the trash, or the hours that keep the task (issue #84). */
+  /** What the confirmation of the selected tasks says (issues #82 and #84). */
   protected readonly trashCopy = computed(() => {
     const many = this.trashMany();
-    if (many !== null) {
-      const n = many.ids.length;
-      const left = trashLeftOutMessage(many.github, many.hours);
-      const text =
-        n === 1
-          ? 'Esce dalla board e dalle priorità. Lo ritrovi nel Cestino, da dove puoi ripristinarlo.'
-          : 'Escono dalla board e dalle priorità. Li ritrovi nel Cestino, da dove puoi ripristinarli.';
-      return {
-        heading: `Mettere ${n} task nel cestino?`,
-        text: left ? `${text} ${left}` : text,
-        confirm: 'Metti nel cestino',
-      };
-    }
-    const title = this.toTrash()?.title ?? '';
-    return this.hasHours()
-      ? {
-          heading: 'Questo task ha ore registrate',
-          text: `«${title}» ha ore registrate, che devono restare: non va nel cestino. Se non serve più, spostalo in Annullato.`,
-          confirm: 'Sposta in Annullato',
-        }
-      : {
-          heading: 'Mettere il task nel cestino?',
-          text: `«${title}» esce dalla board e dalle priorità. Lo ritrovi nel Cestino, da dove puoi ripristinarlo.`,
-          confirm: 'Metti nel cestino',
-        };
+    const n = many?.ids.length ?? 0;
+    const left = many ? trashLeftOutMessage(many.github, many.hours) : null;
+    const text =
+      n === 1
+        ? 'Esce dalla board e dalle priorità. Lo ritrovi nel Cestino, da dove puoi ripristinarlo.'
+        : 'Escono dalla board e dalle priorità. Li ritrovi nel Cestino, da dove puoi ripristinarli.';
+    return {
+      heading: `Mettere ${n} task nel cestino?`,
+      text: left ? `${text} ${left}` : text,
+      confirm: 'Metti nel cestino',
+    };
   });
   private readonly trashDialog = viewChild.required(ConfirmDialog);
   private trashReturnFocus: HTMLElement | null = null;
@@ -395,6 +369,22 @@ export class BoardColumns {
         // Without the requests the cards show the task's own source.
         () => this.requestSummaries.set(new Map()),
       );
+    });
+    // The detail popup offers Su and Giù of this board, and the board loads again after a change
+    // made there (issue #106).
+    this.detail.board.set(this.detailContext);
+    inject(DestroyRef).onDestroy(() => {
+      if (this.detail.board() === this.detailContext) {
+        this.detail.board.set(null);
+      }
+    });
+    let seenDetail = untracked(() => this.detail.revision());
+    effect(() => {
+      const revision = this.detail.revision();
+      if (revision !== seenDetail) {
+        seenDetail = revision;
+        untracked(() => this.moved.emit());
+      }
     });
     // After an undo or a redo the board loads again (the page listens to `moved`).
     let seen = untracked(() => this.history.revision());
@@ -570,32 +560,6 @@ export class BoardColumns {
     }
   }
 
-  protected openDetail(task: BoardTask, card: HTMLElement): void {
-    this.detailReturnFocus = card;
-    this.detailTask.set(task);
-    afterNextRender(() => this.detailDialog().open(), { injector: this.injector });
-  }
-
-  /** The popup closed: back to the card that opened it, if it is still there. */
-  /** A task of the same request, from the popup (issue #88): its detail in the same popup. */
-  protected openFromRequest(id: string): void {
-    const task = this.shown()
-      .flatMap((c) => c.tasks)
-      .find((t) => t.id === id);
-    if (task) {
-      this.detailTask.set(task);
-      afterNextRender(() => this.detailDialog().reload(), { injector: this.injector });
-    }
-  }
-
-  protected detailClosed(): void {
-    this.detailTask.set(null);
-    if (this.detailReturnFocus?.isConnected) {
-      this.detailReturnFocus.focus();
-    }
-    this.detailReturnFocus = null;
-  }
-
   /**
    * Puts the task at `from` in the column at `to`: the column order becomes manual, for the
    * cards shown (issue #55). The cards move at once; a failed write puts them back.
@@ -637,32 +601,48 @@ export class BoardColumns {
     }
   }
 
-  /** Where the task of the popup sits in its column, for Su and Giù. */
-  protected readonly detailPlace = computed(() => {
-    const task = this.detailTask();
-    const column = task
-      ? this.shown().find((c) => c.tasks.some((t) => t.id === task.id))
-      : undefined;
-    if (!task || !column || !this.canReorder(column)) {
+  /** A card opens its detail: `?task=` in the address (issue #106). */
+  protected openDetail(task: BoardTask, card: HTMLElement): void {
+    this.detail.open(task.id, card);
+  }
+
+  /** Where a task sits in its column, for Su and Giù of the detail popup (issue #106). */
+  private placeOf(taskId: string) {
+    const column = this.shown().find((c) => c.tasks.some((t) => t.id === taskId));
+    if (!column || !this.canReorder(column)) {
       return null;
     }
-    const index = column.tasks.findIndex((t) => t.id === task.id);
-    const current = column.tasks[index];
+    const index = column.tasks.findIndex((t) => t.id === taskId);
     return {
       column,
       index,
       canUp: index > 0,
       canDown: index < column.tasks.length - 1,
-      manual: current.manualRank !== null,
+      manual: column.tasks[index].manualRank !== null,
     };
-  });
-
-  protected reorderFromDetail(direction: 'up' | 'down'): void {
-    const place = this.detailPlace();
-    if (place) {
-      void this.reorder(place.column, place.index, place.index + (direction === 'up' ? -1 : 1));
-    }
   }
+
+  /** What the detail popup can do on this board: Su, Giù and Torna automatico. */
+  private readonly detailContext: BoardDetailContext = {
+    place: (taskId) => {
+      const place = this.placeOf(taskId);
+      return place && { canUp: place.canUp, canDown: place.canDown, manual: place.manual };
+    },
+    reorder: (taskId, direction) => {
+      const place = this.placeOf(taskId);
+      if (place) {
+        void this.reorder(place.column, place.index, place.index + (direction === 'up' ? -1 : 1));
+      }
+    },
+    resetRank: (taskId) => {
+      const task = this.shown()
+        .flatMap((c) => c.tasks)
+        .find((t) => t.id === taskId);
+      if (task) {
+        void this.resetRank(task);
+      }
+    },
+  };
 
   protected async resetRank(task: BoardTask): Promise<void> {
     this.error.set(null);
@@ -679,87 +659,19 @@ export class BoardColumns {
     }
   }
 
-  protected moveFromDetail(task: BoardTask, to: TargetColumn): void {
-    this.detailDialog().close();
-    void this.move(task, to);
-  }
-
-  protected trashFromDetail(task: BoardTask): void {
-    const card = this.detailReturnFocus;
-    this.detailDialog().close();
-    if (card) {
-      this.askTrash(task, card);
-    }
-  }
-
-  protected askTrash(task: BoardTask, trigger: HTMLElement): void {
-    if (task.fromGithub) {
-      return;
-    }
-    this.trashReturnFocus = trigger;
-    this.trashError.set(null);
-    this.hasHours.set(false);
-    this.toTrash.set(task);
-    // After the content is drawn, so the dialog focuses its Annulla button.
-    afterNextRender(() => this.trashDialog().open(), {
-      injector: this.injector,
-    });
-  }
-
   /** The dialog closed, by a button or Escape: back to where Simone was. */
   protected trashClosed(): void {
-    this.toTrash.set(null);
     this.trashMany.set(null);
     this.trashing.set(false);
     this.trashReturnFocus?.focus();
     this.trashReturnFocus = null;
   }
 
-  /** The main button: to the trash, or, for a task with hours, to Annullato. */
+  /** The main button of the confirmation: the selected tasks go to the trash. */
   protected confirmTrash(): void {
     const many = this.trashMany();
     if (many !== null) {
       void this.trashSelected(many.ids);
-      return;
-    }
-    const task = this.toTrash();
-    if (task === null) {
-      return;
-    }
-    if (this.hasHours()) {
-      this.trashDialog().close();
-      void this.move(task, 'cancelled');
-      return;
-    }
-    void this.trash(task);
-  }
-
-  private async trash(task: BoardTask): Promise<void> {
-    if (this.trashing() || task.fromGithub) {
-      return;
-    }
-    this.trashing.set(true);
-    this.trashError.set(null);
-    try {
-      await this.trashService.trashOne(task.id);
-      this.removed.update((r) => new Set(r).add(task.id));
-      void this.history.record({
-        kind: 'trash',
-        items: [{ id: task.id, title: task.title, before: null, after: null }],
-      });
-      // The card is gone: the focus goes to the board, not to a removed button.
-      this.trashReturnFocus = null;
-      this.trashDialog().close();
-      this.moved.emit();
-    } catch (e) {
-      // No details: they could contain project data (CLAUDE.md, Sicurezza).
-      if (e instanceof TrashHasHoursError) {
-        this.hasHours.set(true);
-      } else {
-        this.trashError.set('Non sono riuscito a metterlo nel cestino. Riprova.');
-      }
-    } finally {
-      this.trashing.set(false);
     }
   }
 
@@ -784,8 +696,7 @@ export class BoardColumns {
     if (
       !this.selecting() ||
       event.defaultPrevented ||
-      this.detailTask() !== null ||
-      this.toTrash() !== null ||
+      this.detail.taskId() !== null ||
       this.trashMany() !== null
     ) {
       return;
@@ -928,8 +839,6 @@ export class BoardColumns {
     }
     this.trashReturnFocus = trigger;
     this.trashError.set(null);
-    this.hasHours.set(false);
-    this.toTrash.set(null);
     this.trashMany.set({ ids, github, hours: hours.size });
     afterNextRender(() => this.trashDialog().open(), { injector: this.injector });
   }

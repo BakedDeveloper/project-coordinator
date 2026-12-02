@@ -86,7 +86,13 @@
                     >{{ groupLabels[task.group] }}<span class="visually-hidden">: </span></span
                   >
                   <span class="task__main">
-                    <span class="task__title" [textContent]="task.title"></span>
+                    <button
+                      #opener
+                      type="button"
+                      class="task__title open"
+                      [textContent]="task.title"
+                      (click)="detail.open(task.id, opener)"
+                    ></button>
                     @if (note(task); as n) {
                       <span class="task__note"><span class="visually-hidden">. </span>{{ n }}</span>
                     }

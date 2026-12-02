@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import {
   RequestsService,
@@ -90,7 +91,7 @@ async function setup(
   };
   await TestBed.configureTestingModule({
     imports: [RequestsList],
-    providers: [{ provide: RequestsService, useValue: service }],
+    providers: [provideRouter([]), { provide: RequestsService, useValue: service }],
   }).compileComponents();
   const fixture = TestBed.createComponent(RequestsList);
   fixture.componentRef.setInput('projectId', 'p1');

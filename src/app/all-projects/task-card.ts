@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ProjectBadge } from '../shared/project-badge';
@@ -11,6 +11,7 @@ import {
   waitingLabel,
   type CardTask,
 } from './all-projects.model';
+import { TaskDetailNav } from '../task-detail/task-detail-nav';
 
 @Component({
   selector: 'app-task-card',
@@ -19,6 +20,9 @@ import {
   styleUrl: './task-card.css',
 })
 export class TaskCard {
+  /** The title opens the task detail (issue #106). */
+  protected readonly detail = inject(TaskDetailNav);
+
   readonly task = input.required<CardTask>();
   /** Today as an ISO date, to tell due from overdue. */
   readonly today = input.required<string>();

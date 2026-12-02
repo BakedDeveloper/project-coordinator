@@ -51,6 +51,34 @@ export interface TaskDetail {
   requestId: string | null;
   /** The exact sentence of the source the task comes from, word for word. */
   sourceQuote: string | null;
+  /** Hours estimated in the plan; null when none. */
+  estimatedHours: number | null;
+  /** The section of the project (`features`); null when none. */
+  featureName: string | null;
+  /** ISO date of the checkpoint the task serves; null when none. */
+  checkpointDueDate: string | null;
+  blocksOthers: boolean;
+  isBlocked: boolean;
+  hasQuestionToAsk: boolean;
+  /** Simone's order by hand; null for the automatic one. */
+  manualRank: number | null;
+  /** From `v_priorities` (open tasks of active projects only); null otherwise. */
+  priorityRank: number | null;
+  /** 1, 2 or 3, the level of the rule (CLAUDE.md, rule 5); null when no priority. */
+  priorityLevel: number | null;
+  /** `projects.color`; null when the project has none. */
+  projectColor: string | null;
+}
+
+/** One change of the task, from `activity_log` (issue #106). */
+export interface TaskChange {
+  /** ISO timestamp. */
+  at: string;
+  /** `work`, `personal`, `manual` or `github`. */
+  source: string;
+  operation: 'INSERT' | 'UPDATE' | 'DELETE';
+  /** The columns that changed, with their old and new value; empty for an insert. */
+  changes: { column: string; before: unknown; after: unknown }[];
 }
 
 /** Raised when the details cannot be read. It carries no database data. */
@@ -64,7 +92,7 @@ export class TaskDetailUnavailableError extends Error {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const DETAIL_COLUMNS =
-  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions, request_id, source_quote';
+  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions, request_id, source_quote, estimated_hours, feature_id, checkpoint_due_date, blocks_others, is_blocked, has_question_to_ask, manual_rank';
 
 /** Reads the details of one task for the popup. Read only; writes go through TaskService. */
 @Injectable({ providedIn: 'root' })
@@ -77,7 +105,7 @@ export class TaskDetailService {
     if (!UUID.test(id)) {
       return null;
     }
-    const [task, blocks, waiting, hours] = await Promise.all([
+    const [task, blocks, waiting, hours, priority] = await Promise.all([
       this.supabase.from('v_tasks').select(DETAIL_COLUMNS).eq('id', id).maybeSingle(),
       this.supabase
         .from('blocks')
@@ -90,10 +118,15 @@ export class TaskDetailService {
         .is('received_at', null)
         .order('created_at'),
       this.supabase.from('time_entries').select('hours').eq('task_id', id),
+      this.supabase
+        .from('v_priorities')
+        .select('priority_rank, priority_level')
+        .eq('id', id)
+        .maybeSingle(),
     ]).catch(() => {
       throw new TaskDetailUnavailableError();
     });
-    if (task.error || blocks.error || waiting.error || hours.error) {
+    if (task.error || blocks.error || waiting.error || hours.error || priority.error) {
       throw new TaskDetailUnavailableError();
     }
     const row = task.data;
@@ -114,7 +147,8 @@ export class TaskDetailService {
     for (const w of waiting.data) {
       personIds.add(w.person_id);
     }
-    const [tasks, people] = await Promise.all([
+    const featureId = row.feature_id;
+    const [tasks, people, feature, project] = await Promise.all([
       taskIds.size === 0
         ? Promise.resolve({ data: [], error: null })
         : this.supabase
@@ -127,10 +161,14 @@ export class TaskDetailService {
             .from('people')
             .select('id, name')
             .in('id', [...personIds]),
+      featureId === null
+        ? Promise.resolve({ data: null, error: null })
+        : this.supabase.from('features').select('name').eq('id', featureId).maybeSingle(),
+      this.supabase.from('projects').select('color').eq('id', row.project_id).maybeSingle(),
     ]).catch(() => {
       throw new TaskDetailUnavailableError();
     });
-    if (tasks.error || people.error) {
+    if (tasks.error || people.error || feature.error || project.error) {
       throw new TaskDetailUnavailableError();
     }
     const taskById = new Map(tasks.data.map((t) => [t.id, t]));
@@ -182,7 +220,51 @@ export class TaskDetailService {
       closeNotes: readCloseNotes(row),
       requestId: row.request_id,
       sourceQuote: row.source_quote,
+      estimatedHours: row.estimated_hours,
+      featureName: feature.data?.name ?? null,
+      checkpointDueDate: row.checkpoint_due_date,
+      blocksOthers: row.blocks_others ?? false,
+      isBlocked: row.is_blocked ?? false,
+      hasQuestionToAsk: row.has_question_to_ask ?? false,
+      manualRank: row.manual_rank,
+      priorityRank: priority.data?.priority_rank ?? null,
+      priorityLevel: priority.data?.priority_level ?? null,
+      projectColor: project.data?.color ?? null,
     };
+  }
+
+  /**
+   * The last changes of the task, newest first (issue #106): who changed what and when, from
+   * `activity_log`. Only the columns that changed are kept. Fails without details.
+   */
+  async history(id: string, limit = 20): Promise<TaskChange[]> {
+    const result = await this.supabase
+      .from('activity_log')
+      .select('changed_at, source, operation, old_row, new_row')
+      .eq('table_name', 'tasks')
+      .eq('record_id', id)
+      .order('changed_at', { ascending: false })
+      .limit(limit)
+      .then(
+        (r) => r,
+        () => null,
+      );
+    if (result === null || result.error) {
+      throw new TaskDetailUnavailableError();
+    }
+    return result.data.flatMap((r) => {
+      if (r.operation !== 'INSERT' && r.operation !== 'UPDATE' && r.operation !== 'DELETE') {
+        return [];
+      }
+      return [
+        {
+          at: r.changed_at,
+          source: r.source,
+          operation: r.operation,
+          changes: changedColumns(r.old_row, r.new_row),
+        },
+      ];
+    });
   }
 
   /**
@@ -224,4 +306,22 @@ function isStatus(value: string | null): value is TaskStatus {
 
 function isImpact(value: string | null): value is TaskImpact {
   return value === 'high' || value === 'medium' || value === 'low';
+}
+
+/** The columns that differ between the two rows, without the ones the triggers write. */
+function changedColumns(
+  before: unknown,
+  after: unknown,
+): { column: string; before: unknown; after: unknown }[] {
+  if (!isRecord(before) || !isRecord(after)) {
+    return [];
+  }
+  return Object.keys(after)
+    .filter((column) => !['updated_at', 'last_changed_by', 'completed_at'].includes(column))
+    .filter((column) => JSON.stringify(before[column]) !== JSON.stringify(after[column]))
+    .map((column) => ({ column, before: before[column], after: after[column] }));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

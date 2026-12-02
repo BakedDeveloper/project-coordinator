@@ -11,12 +11,12 @@ import {
 } from '../data/preferences.service';
 import { ProjectService } from '../data/project.service';
 import { TaskService } from '../data/task.service';
-import { TrashHasHoursError, TrashService } from '../data/trash.service';
-import { TaskDetailService, type TaskDetail } from '../data/task-detail.service';
+import { TrashService } from '../data/trash.service';
 import { CLOCK } from '../shared/clock';
 import { BoardColumns } from './board-columns';
 import { buildColumns, doneSince, type BoardColumn } from './board.model';
 import { HistoryService } from './history.service';
+import { TaskDetailNav } from '../task-detail/task-detail-nav';
 import { ProjectPriorityService } from '../data/project-priority.service';
 import { RequestsService, type RequestSummary } from '../data/requests.service';
 
@@ -72,15 +72,6 @@ async function render(
         },
       },
       { provide: ProjectService, useValue: { setStatus: setProjectStatus } },
-      {
-        provide: TaskDetailService,
-        useValue: {
-          load: (id: string) => {
-            const task = tasks.find((x) => x.id === id);
-            return Promise.resolve(task ? detailOf(task) : null);
-          },
-        },
-      },
       { provide: CLOCK, useValue: () => NOW },
       { provide: ProjectPriorityService, useValue: { list: () => Promise.resolve([]) } },
     ],
@@ -109,59 +100,11 @@ async function render(
   };
 }
 
-/** The details the popup reads, made from the card. */
-function detailOf(task: BoardTask): TaskDetail {
-  return {
-    id: task.id,
-    title: task.title,
-    status: task.status,
-    projectId: task.projectId,
-    projectName: task.projectName,
-    fromGithub: task.fromGithub,
-    nextAction: task.nextAction,
-    description: null,
-    impact: 'medium',
-    dueDate: null,
-    effectiveDueDate: task.effectiveDueDate,
-    checkpointName: task.checkpointName,
-    blockedBy: [],
-    blocks: [],
-    waiting: [],
-    hours: 0,
-    source: task.source,
-    closeNotes: task.closeNotes,
-    requestId: task.requestId,
-    sourceQuote: null,
+/** The board itself, for what the tests drive without the popup (issue #106). */
+function boardOf(fixture: { componentInstance: unknown }) {
+  return fixture.componentInstance as {
+    move(task: BoardTask, to: 'in_progress' | 'on_hold'): Promise<void>;
   };
-}
-
-/** Clicks the card with that title and waits for its popup to read the details. */
-async function openCard(
-  fixture: { whenStable: () => Promise<unknown> },
-  element: HTMLElement,
-  title: string,
-): Promise<HTMLButtonElement> {
-  const card = [...element.querySelectorAll<HTMLButtonElement>('button.card')].find(
-    (b) => b.querySelector('.card__title')?.textContent?.trim() === title,
-  );
-  if (!card) {
-    throw new Error(`No card "${title}"`);
-  }
-  card.click();
-  await fixture.whenStable();
-  await fixture.whenStable();
-  return card;
-}
-
-/** A button of the move and delete row of the open popup. */
-function detailButton(element: HTMLElement, label: string): HTMLButtonElement {
-  const found = [...element.querySelectorAll<HTMLButtonElement>('.detail__move button')].find(
-    (b) => (b.textContent ?? '').trim() === label,
-  );
-  if (!found) {
-    throw new Error(`No popup button "${label}"`);
-  }
-  return found;
 }
 
 function shownColumns(element: HTMLElement): string[] {
@@ -198,88 +141,6 @@ function button(element: HTMLElement, text: string): HTMLButtonElement {
 
 describe('BoardColumns', () => {
   afterEach(() => document.body.querySelectorAll('app-board-columns').forEach((e) => e.remove()));
-
-  it('sends a task to the trash after a confirmation that names it', async () => {
-    const { fixture, element, trashOne, moved } = await render([
-      boardTask({ id: 't1', title: 'Creato per sbaglio' }),
-    ]);
-
-    await openCard(fixture, element, 'Creato per sbaglio');
-    detailButton(element, 'Elimina').click();
-    await fixture.whenStable();
-    const dialog = element.querySelector<HTMLElement>('app-confirm-dialog dialog')!;
-    expect(dialog.hasAttribute('open')).toBe(true);
-    expect(dialog.textContent).toContain('Mettere il task nel cestino?');
-    expect(dialog.textContent).toContain('«Creato per sbaglio» esce dalla board');
-    expect(trashOne).not.toHaveBeenCalled();
-
-    button(dialog, 'Metti nel cestino').click();
-    await fixture.whenStable();
-
-    expect(trashOne).toHaveBeenCalledWith('t1');
-    expect(column(element, 'todo')).toEqual([]);
-    expect(dialog.hasAttribute('open')).toBe(false);
-    expect(moved).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps a task with logged hours out of the trash and offers Annullato instead', async () => {
-    const { fixture, element, setStatus } = await render(
-      [boardTask({ id: 't1', title: 'Con ore' })],
-      undefined,
-      undefined,
-      vi.fn(() => Promise.reject(new TrashHasHoursError())),
-    );
-
-    await openCard(fixture, element, 'Con ore');
-    detailButton(element, 'Elimina').click();
-    await fixture.whenStable();
-    const dialog = element.querySelector<HTMLElement>('app-confirm-dialog dialog')!;
-    button(dialog, 'Metti nel cestino').click();
-    await fixture.whenStable();
-
-    expect(dialog.textContent).toContain('Questo task ha ore registrate');
-    expect(column(element, 'todo')).toEqual(['Con ore']);
-
-    button(dialog, 'Sposta in Annullato').click();
-    await fixture.whenStable();
-    expect(setStatus).toHaveBeenCalledWith('t1', 'cancelled');
-  });
-
-  it('says when the task could not go to the trash, and keeps it', async () => {
-    const { fixture, element } = await render(
-      [boardTask({ id: 't1', title: 'Uno' })],
-      undefined,
-      undefined,
-      vi.fn(() => Promise.reject(new Error('secret detail'))),
-    );
-
-    await openCard(fixture, element, 'Uno');
-    detailButton(element, 'Elimina').click();
-    await fixture.whenStable();
-    const dialog = element.querySelector<HTMLElement>('app-confirm-dialog dialog')!;
-    button(dialog, 'Metti nel cestino').click();
-    await fixture.whenStable();
-
-    const alert = dialog.querySelector('[role="alert"]')?.textContent ?? '';
-    expect(alert).toContain('Non sono riuscito a metterlo nel cestino');
-    expect(alert).not.toContain('secret detail');
-    expect(column(element, 'todo')).toEqual(['Uno']);
-  });
-
-  it('closes the confirmation with Annulla and gives the focus back to the card', async () => {
-    const { fixture, element, trashOne } = await render([boardTask({ id: 't1', title: 'Uno' })]);
-
-    const card = await openCard(fixture, element, 'Uno');
-    detailButton(element, 'Elimina').click();
-    await fixture.whenStable();
-    const dialog = element.querySelector<HTMLElement>('app-confirm-dialog dialog')!;
-    button(dialog, 'Annulla').click();
-    await fixture.whenStable();
-
-    expect(dialog.hasAttribute('open')).toBe(false);
-    expect(trashOne).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(card);
-  });
 
   it('shows a suspended project at the top of Sospeso and resumes it', async () => {
     const { fixture, element, moved, setProjectStatus } = await render([
@@ -512,32 +373,11 @@ describe('BoardColumns', () => {
     expect(levelOptions(element, 'done')).toEqual(['Canale', 'Fonte specifica']);
   });
 
-  it('offers no move to another column and no delete for a GitHub task, and says why', async () => {
-    const { fixture, element } = await render([
-      boardTask({ id: 'g1', title: 'Da GitHub', fromGithub: true }),
-    ]);
+  it('moves a card and tells the page', async () => {
+    const task = boardTask({ id: 't1', title: 'Preventivo' });
+    const { fixture, element, setStatus, moved } = await render([task]);
 
-    // It drags only to change its place in Da fare: the order is the coordinator's.
-    expect(element.querySelector('.item')!.classList).not.toContain('cdk-drag-disabled');
-    await openCard(fixture, element, 'Da GitHub');
-    expect(element.querySelector('.detail__move')).toBeNull();
-    expect(element.querySelector('.field__hint')?.textContent).toContain('GitHub');
-    expect(element.querySelector<HTMLInputElement>('.detail input')!.readOnly).toBe(true);
-  });
-
-  it('moves a card from its popup and tells the page', async () => {
-    const { fixture, element, setStatus, moved } = await render([
-      boardTask({ id: 't1', title: 'Preventivo' }),
-    ]);
-
-    await openCard(fixture, element, 'Preventivo');
-    // Bloccato is never offered, nor the column the card is in.
-    const targets = [...element.querySelectorAll('.detail__move button')].map((b) =>
-      b.textContent?.trim(),
-    );
-    expect(targets).toEqual(['In corso', 'Sospeso', 'Fatto', 'Annullato', 'Elimina']);
-
-    detailButton(element, 'In corso').click();
+    await boardOf(fixture).move(task, 'in_progress');
     await fixture.whenStable();
 
     expect(setStatus).toHaveBeenCalledWith('t1', 'in_progress');
@@ -547,12 +387,10 @@ describe('BoardColumns', () => {
   });
 
   it('moves a card to Sospeso with status on_hold', async () => {
-    const { fixture, element, setStatus } = await render([
-      boardTask({ id: 't1', title: 'Preventivo' }),
-    ]);
+    const task = boardTask({ id: 't1', title: 'Preventivo' });
+    const { fixture, element, setStatus } = await render([task]);
 
-    await openCard(fixture, element, 'Preventivo');
-    detailButton(element, 'Sospeso').click();
+    await boardOf(fixture).move(task, 'on_hold');
     await fixture.whenStable();
 
     expect(setStatus).toHaveBeenCalledWith('t1', 'on_hold');
@@ -618,27 +456,14 @@ describe('BoardColumns', () => {
     );
   });
 
-  it('closes the popup and gives the focus back to the card', async () => {
-    const { fixture, element } = await render([boardTask({ id: 't1', title: 'Uno' })]);
-
-    const card = await openCard(fixture, element, 'Uno');
-    const popup = element.querySelector('app-task-detail-dialog dialog')!;
-    expect(popup.hasAttribute('open')).toBe(true);
-    button(popup as HTMLElement, 'Chiudi').click();
-    await fixture.whenStable();
-
-    expect(popup.hasAttribute('open')).toBe(false);
-    expect(document.activeElement).toBe(card);
-  });
-
   it('puts the card back and shows a message when the write fails', async () => {
+    const task = boardTask({ id: 't1', title: 'Preventivo' });
     const { fixture, element, moved } = await render(
-      [boardTask({ id: 't1', title: 'Preventivo' })],
+      [task],
       vi.fn(() => Promise.reject(new Error('offline'))),
     );
 
-    await openCard(fixture, element, 'Preventivo');
-    detailButton(element, 'In corso').click();
+    await boardOf(fixture).move(task, 'in_progress');
     await fixture.whenStable();
 
     expect(column(element, 'todo')).toEqual(['Preventivo']);
@@ -651,13 +476,13 @@ describe('BoardColumns', () => {
 
   it('shows the card already moved while the database is written', async () => {
     let finish: () => void = () => undefined;
+    const task = boardTask({ id: 't1', title: 'Preventivo' });
     const { fixture, element } = await render(
-      [boardTask({ id: 't1', title: 'Preventivo' })],
+      [task],
       vi.fn(() => new Promise<void>((resolve) => (finish = resolve))),
     );
 
-    await openCard(fixture, element, 'Preventivo');
-    detailButton(element, 'In corso').click();
+    void boardOf(fixture).move(task, 'in_progress');
     fixture.detectChanges();
 
     expect(column(element, 'in_progress')).toEqual(['Preventivo']);
@@ -666,16 +491,15 @@ describe('BoardColumns', () => {
     await fixture.whenStable();
   });
 
-  it('moves a card up with the keyboard from its popup and saves the new order', async () => {
+  it('offers the popup Su and Giù of its columns, and saves the new order', async () => {
     const { fixture, element, setManualRanks, moved } = await render([
       boardTask({ id: 'a', title: 'Primo', priorityRank: 1 }),
       boardTask({ id: 'b', title: 'Secondo', priorityRank: 2 }),
     ]);
+    const board = TestBed.inject(TaskDetailNav).board()!;
 
-    await openCard(fixture, element, 'Secondo');
-    const order = element.querySelector<HTMLElement>('.detail__order')!;
-    expect(button(order, 'Giù').disabled).toBe(true);
-    button(order, 'Su').click();
+    expect(board.place('b')).toEqual({ canUp: true, canDown: false, manual: false });
+    board.reorder('b', 'up');
     await fixture.whenStable();
 
     expect(setManualRanks).toHaveBeenCalledWith(['b', 'a']);
@@ -684,12 +508,13 @@ describe('BoardColumns', () => {
   });
 
   it('gives a card ranked by hand back to the automatic order', async () => {
-    const { fixture, element, clearManualRank } = await render([
+    const { fixture, clearManualRank } = await render([
       boardTask({ id: 'a', title: 'A mano', manualRank: 1 }),
     ]);
+    const board = TestBed.inject(TaskDetailNav).board()!;
 
-    await openCard(fixture, element, 'A mano');
-    button(element.querySelector<HTMLElement>('.detail__order')!, 'Torna automatico').click();
+    expect(board.place('a')?.manual).toBe(true);
+    board.resetRank('a');
     await fixture.whenStable();
 
     expect(clearManualRank).toHaveBeenCalledWith('a');
@@ -708,8 +533,7 @@ describe('BoardColumns', () => {
       vi.fn(() => Promise.reject(new Error('offline'))),
     );
 
-    await openCard(fixture, element, 'Secondo');
-    button(element.querySelector<HTMLElement>('.detail__order')!, 'Su').click();
+    TestBed.inject(TaskDetailNav).board()!.reorder('b', 'up');
     await fixture.whenStable();
 
     expect(column(element, 'todo')).toEqual(['Primo', 'Secondo']);
@@ -717,12 +541,9 @@ describe('BoardColumns', () => {
   });
 
   it('offers no manual order in a column without priority', async () => {
-    const { fixture, element } = await render([
-      boardTask({ id: 'h', title: 'Sospeso', status: 'on_hold', priorityRank: null }),
-    ]);
+    await render([boardTask({ id: 'h', title: 'Sospeso', status: 'on_hold', priorityRank: null })]);
 
-    await openCard(fixture, element, 'Sospeso');
-    expect(element.querySelector('.detail__order')).toBeNull();
+    expect(TestBed.inject(TaskDetailNav).board()!.place('h')).toBeNull();
   });
 });
 
@@ -898,7 +719,8 @@ describe('BoardColumns, selecting several tasks (issue #82)', () => {
 
     await click(fixture, card(element, 'A'));
     expect(selected(element)).toEqual(['A']);
-    expect(element.querySelector('app-task-detail-dialog dialog[open]')).toBeNull();
+    // A click in the selection mode selects: the detail does not open.
+    expect(TestBed.inject(TaskDetailNav).taskId()).toBeNull();
     expect(bar(element)!.textContent).toContain('1 selezionato');
 
     await click(fixture, button(bar(element)!, 'Fine'));
@@ -1060,7 +882,6 @@ describe('BoardColumns, undo and redo (issue #85)', () => {
   interface Board {
     move(task: BoardTask, to: 'in_progress'): Promise<void>;
     reorder(column: BoardColumn, from: number, to: number): Promise<void>;
-    trash(task: BoardTask): Promise<void>;
   }
 
   it('shows the arrows next to "Seleziona"', async () => {
@@ -1071,7 +892,7 @@ describe('BoardColumns, undo and redo (issue #85)', () => {
     expect(tools.textContent).toContain('Ripeti');
   });
 
-  it('keeps a move, an order by hand and the trash for undo', async () => {
+  it('keeps a move and an order by hand for undo', async () => {
     const { fixture } = await render(TASKS());
     const record = vi.spyOn(TestBed.inject(HistoryService), 'record').mockResolvedValue();
     const board = fixture.componentInstance as unknown as Board;
@@ -1090,11 +911,7 @@ describe('BoardColumns, undo and redo (issue #85)', () => {
       items: [{ id: 'a', title: 'A', before: null, after: 2 }],
     });
 
-    await board.trash(TASKS()[1]);
-    expect(record).toHaveBeenLastCalledWith({
-      kind: 'trash',
-      items: [{ id: 'b', title: 'B', before: null, after: null }],
-    });
+    // The trash of one task is in the detail popup now (issue #106): see task-detail.spec.ts.
   });
 
   it('keeps a move of several tasks as one step, without the ones that failed', async () => {
@@ -1218,35 +1035,20 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     expect(headers[1]).toBe('Senza fonte 1 task');
   });
 
-  it('opens another task of the same request in the popup', async () => {
-    TestBed.overrideProvider(RequestsService, {
-      useValue: {
-        summaries: () => Promise.resolve(new Map()),
-        detail: () => new Promise(() => undefined),
-      },
-    });
-    const tasks = [
-      boardTask({ id: 'a', title: 'A', priorityRank: 1, requestId: 'r1' }),
-      boardTask({ id: 'b', title: 'B', priorityRank: 2, requestId: 'r1' }),
-    ];
-    const { fixture, element } = await render(tasks);
-    const board = fixture.componentInstance as unknown as {
-      openDetail(task: BoardTask, card: HTMLElement): void;
-      openFromRequest(id: string): void;
-      shownIds(): ReadonlySet<string>;
-    };
+  it('opens the detail of a card through the address, and loads again after a change there', async () => {
+    const { fixture, element, moved } = await render([
+      boardTask({ id: 'a', title: 'A', priorityRank: 1 }),
+    ]);
+    const nav = TestBed.inject(TaskDetailNav);
+    const open = vi.spyOn(nav, 'open').mockImplementation(() => undefined);
+    const card = element.querySelector<HTMLButtonElement>('button.card')!;
 
-    board.openDetail(tasks[0], element.querySelector('button.card')!);
-    await fixture.whenStable();
-    expect([...board.shownIds()]).toEqual(['a', 'b']);
-    board.openFromRequest('b');
-    await fixture.whenStable();
-    await new Promise((resolve) => setTimeout(resolve));
-    await fixture.whenStable();
+    card.click();
+    expect(open).toHaveBeenCalledWith('a', card);
 
-    const dialog = element.querySelector('app-task-detail-dialog dialog')!;
-    expect(dialog.hasAttribute('open')).toBe(true);
-    expect(dialog.querySelector<HTMLInputElement>('input.field__input')!.value).toBe('B');
+    nav.changed();
+    await fixture.whenStable();
+    expect(moved).toHaveBeenCalledTimes(1);
   });
 });
 

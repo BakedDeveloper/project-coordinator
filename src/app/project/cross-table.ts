@@ -10,6 +10,7 @@ import {
 } from '../data/sections.service';
 import { CHANNEL_LABELS } from '../shared/source-labels';
 import { GROUP_LABELS, GROUP_ORDER, groupCountLabel, taskNote } from './requests.model';
+import { TaskDetailNav, afterDetailChanges } from '../task-detail/task-detail-nav';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -41,6 +42,8 @@ interface CellKey {
   styleUrl: './cross-table.css',
 })
 export class CrossTable {
+  /** A task title opens its detail (issue #106). */
+  protected readonly detail = inject(TaskDetailNav);
   private readonly sections = inject(SectionsService);
   private readonly requests = inject(RequestsService);
 
@@ -104,6 +107,24 @@ export class CrossTable {
       const id = this.projectId();
       void this.load(id);
     });
+    afterDetailChanges(() => void this.refresh());
+  }
+
+  /** After a change in the detail popup: reads again, the open cell stays open. */
+  private async refresh(): Promise<void> {
+    try {
+      const id = this.projectId();
+      const [progress, tasks, requests] = await Promise.all([
+        this.sections.progress(id),
+        this.sections.tasks(id),
+        this.requests.listForProject(id),
+      ]);
+      this.progress.set(progress);
+      this.tasks.set(tasks);
+      this.requestList.set(requests);
+    } catch {
+      // The table stays as it was; the next load shows the error.
+    }
   }
 
   protected async load(projectId = this.projectId()): Promise<void> {

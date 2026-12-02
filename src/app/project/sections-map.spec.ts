@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import type { GroupCounts } from '../data/requests.service';
 import { SectionsService, type ProjectProgress, type SectionTask } from '../data/sections.service';
@@ -70,7 +71,7 @@ async function setup(fail = false) {
   };
   await TestBed.configureTestingModule({
     imports: [SectionsMap],
-    providers: [{ provide: SectionsService, useValue: service }],
+    providers: [provideRouter([]), { provide: SectionsService, useValue: service }],
   }).compileComponents();
   const fixture = TestBed.createComponent(SectionsMap);
   fixture.componentRef.setInput('projectId', 'p1');

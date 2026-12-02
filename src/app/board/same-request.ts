@@ -16,7 +16,7 @@ type State =
 /**
  * In the task detail (issue #88, idea 4): the sentence of the source the task comes from, word
  * for word, and "Stessa richiesta": the request with its bar and every one of its tasks, closed
- * ones too, this one highlighted. A task that is on the board opens its own detail.
+ * ones too, this one highlighted. The other tasks open their own detail.
  */
 @Component({
   selector: 'app-same-request',
@@ -32,8 +32,8 @@ export class SameRequest {
   readonly projectId = input.required<string>();
   /** The exact sentence of the source, from the task. */
   readonly quote = input<string | null>(null);
-  /** The tasks the board shows: those can open their detail. */
-  readonly openable = input<ReadonlySet<string>>(new Set());
+  /** The tasks that can open their detail; null: all of them (issue #106). */
+  readonly openable = input<ReadonlySet<string> | null>(null);
   readonly openTask = output<string>();
 
   protected readonly state = signal<State>({ kind: 'none' });
@@ -116,6 +116,7 @@ export class SameRequest {
   }
 
   protected canOpen(task: RequestTask): boolean {
-    return task.id !== this.taskId() && this.openable().has(task.id);
+    const openable = this.openable();
+    return task.id !== this.taskId() && (openable === null || openable.has(task.id));
   }
 }
