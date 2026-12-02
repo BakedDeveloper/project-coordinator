@@ -45,6 +45,8 @@ const request = (id: string, title: string, percent: number): RequestSummary => 
   person: 'Alfredo',
   date: '2026-11-12',
   lastPosition: null,
+  projectId: 'p1',
+  number: null,
   counts: counts({ donePercent: percent }),
 });
 

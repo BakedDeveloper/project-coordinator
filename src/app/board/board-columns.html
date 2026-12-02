@@ -93,7 +93,7 @@
           </ul>
         }
         <!-- Declared inside the drop list, so the cards in groups still drag (issue #67). -->
-        <ng-template #cards let-tasks let-depth="depth">
+        <ng-template #cards let-tasks let-depth="depth" let-under="under">
           <ol class="column__list" [style.--depth]="depth">
             @for (task of tasks; track task.id) {
               <li
@@ -118,6 +118,7 @@
                   [selected]="isSelected(task)"
                   [returned]="history.touched().has(task.id)"
                   [request]="requestOf(task)"
+                  [underRequest]="!!under"
                   (opened)="openDetail(task, $event)"
                   (toggled)="toggleCard(task, column, $event.shift)"
                   (longPressed)="pressCard(task)"
@@ -142,7 +143,7 @@
             }
           </ol>
         </ng-template>
-        <ng-template #groups let-list>
+        <ng-template #groups let-list let-under="under">
           @for (group of list; track group.key) {
             <app-group-header
               [group]="group"
@@ -152,12 +153,21 @@
             />
             @if (isExpanded(column.key, group.key)) {
               @if (group.children.length > 0) {
-                <ng-container *ngTemplateOutlet="groups; context: { $implicit: group.children }" />
+                <ng-container
+                  *ngTemplateOutlet="
+                    groups;
+                    context: { $implicit: group.children, under: under || !!group.requestId }
+                  "
+                />
               } @else {
                 <ng-container
                   *ngTemplateOutlet="
                     cards;
-                    context: { $implicit: group.tasks, depth: group.depth + 1 }
+                    context: {
+                      $implicit: group.tasks,
+                      depth: group.depth + 1,
+                      under: under || !!group.requestId,
+                    }
                   "
                 />
               }

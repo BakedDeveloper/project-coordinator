@@ -102,6 +102,7 @@ const PAIRS = [
   ['--color-text', '--color-nav-active'],
   ['--color-text-secondary', '--color-nav-active'],
   ['--color-nav-active-text', '--color-surface'],
+  ['--color-ref-text', '--color-ref-surface'],
   // Close notes: open questions on the card and in the popup (issue #68).
   ['--color-warning-text', '--color-warning-surface'],
   ['--color-warning-text', '--color-surface'],

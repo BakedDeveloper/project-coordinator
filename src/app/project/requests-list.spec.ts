@@ -28,6 +28,8 @@ const ALL_DONE: RequestSummary = {
   person: 'Andrea',
   date: '2026-11-20',
   lastPosition: null,
+  projectId: 'p1',
+  number: null,
   counts: counts({ total: 4, done: 4, donePercent: 100 }),
 };
 
@@ -38,6 +40,8 @@ const OPEN: RequestSummary = {
   person: 'Alfredo',
   date: '2026-11-12',
   lastPosition: null,
+  projectId: 'p1',
+  number: null,
   counts: counts({ total: 3, done: 1, ready: 1, needsAnswer: 1, donePercent: 33 }),
 };
 

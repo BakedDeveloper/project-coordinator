@@ -49,6 +49,8 @@ export interface TaskDetail {
   closeNotes: CloseNotes;
   /** The request the task comes from (issue #87); null when none. */
   requestId: string | null;
+  /** The number of the task within its request: the 8 of «8/10» (issue #110). */
+  requestPosition: number | null;
   /** The exact sentence of the source the task comes from, word for word. */
   sourceQuote: string | null;
   /** Hours estimated in the plan; null when none. */
@@ -92,7 +94,7 @@ export class TaskDetailUnavailableError extends Error {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const DETAIL_COLUMNS =
-  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions, request_id, source_quote, estimated_hours, feature_id, checkpoint_due_date, blocks_others, is_blocked, has_question_to_ask, manual_rank';
+  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions, request_id, request_position, source_quote, estimated_hours, feature_id, checkpoint_due_date, blocks_others, is_blocked, has_question_to_ask, manual_rank';
 
 /** Reads the details of one task for the popup. Read only; writes go through TaskService. */
 @Injectable({ providedIn: 'root' })
@@ -219,6 +221,7 @@ export class TaskDetailService {
       source: readSource(row),
       closeNotes: readCloseNotes(row),
       requestId: row.request_id,
+      requestPosition: row.request_position,
       sourceQuote: row.source_quote,
       estimatedHours: row.estimated_hours,
       featureName: feature.data?.name ?? null,

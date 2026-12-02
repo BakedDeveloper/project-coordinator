@@ -43,13 +43,20 @@
     </span>
   }
   <span class="card__title">
-    @if (number(); as n) {
-      <span class="card__number"
-        >{{ n }}<span class="visually-hidden"> della richiesta:</span></span
-      >
-    }
+    <app-source-ref
+      [source]="underRequest() ? null : sourceNumber()"
+      [position]="task().requestPosition"
+      [last]="request()?.lastPosition ?? null"
+    />
     <span [textContent]="task().title"></span>
   </span>
+  @if (request(); as r) {
+    @if (!underRequest()) {
+      <span class="card__request"
+        ><span class="visually-hidden">Richiesta: </span>{{ r.title }}</span
+      >
+    }
+  }
   <span class="card__foot">
     @if (!showProject()) {
       @if (rank(); as r) {
@@ -61,16 +68,7 @@
     } @else if (date(); as d) {
       <span class="card__date" [class.card__date--overdue]="d.overdue">{{ d.text }}</span>
     }
-    @if (request(); as r) {
-      <span class="card__source">
-        @if (r.channel; as channel) {
-          <app-channel-icon [channel]="channel" />
-        }
-        <span class="card__source-text"
-          ><span class="visually-hidden">Richiesta: </span>{{ r.title }}</span
-        >
-      </span>
-    } @else if (source(); as s) {
+    @if (!request() && source(); as s) {
       <span class="card__source">
         @if (task().source.channel; as channel) {
           <app-channel-icon [channel]="channel" />

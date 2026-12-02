@@ -1,0 +1,140 @@
+import { Location } from '@angular/common';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+
+import { ProjectService } from '../data/project.service';
+import { RequestsService, type RequestDetail, type RequestSummary } from '../data/requests.service';
+import { TaskDetailNav } from '../task-detail/task-detail-nav';
+import { RequestDetailPopup } from './request-detail';
+
+const SUMMARY: RequestSummary = {
+  id: 'r1',
+  projectId: 'p1',
+  title: 'Lista attività di Alfredo',
+  channel: 'teams',
+  person: 'Alfredo',
+  date: '2026-11-30',
+  lastPosition: 10,
+  number: 3,
+  counts: {
+    total: 3,
+    done: 1,
+    onHold: 0,
+    blocked: 0,
+    needsAnswer: 1,
+    ready: 1,
+    doneWithQuestions: 0,
+    donePercent: 33,
+  },
+};
+
+const task = (id: string, position: number | null, title: string, sectionName: string | null) => ({
+  id,
+  position,
+  title,
+  group: 'ready' as const,
+  hasOpenQuestions: false,
+  sectionName,
+  nextAction: null,
+  waitingOn: null,
+  closeSolution: null,
+  closeOpenQuestions: null,
+  sourceQuote: null,
+  completedAt: null,
+});
+
+const DETAIL: RequestDetail = {
+  id: 'r1',
+  note: 'Aspetta i punti 1–4 per la demo.',
+  sourceText: '1. Correggere i refusi.\n2. Il pulsante è quasi invisibile.',
+  tasks: [
+    task('b', 2, 'Pulsante «Conferma»', 'App'),
+    task('a', 1, 'Refusi «Techica»', 'App'),
+    task('c', null, 'Offerta dei microacquisti', 'Microacquisti'),
+  ],
+};
+
+async function setup() {
+  const requests = {
+    summaries: vi.fn(() => Promise.resolve(new Map([['r1', SUMMARY]]))),
+    detail: vi.fn(() => Promise.resolve(DETAIL)),
+  };
+  await TestBed.configureTestingModule({
+    imports: [RequestDetailPopup],
+    providers: [
+      provideRouter([]),
+      { provide: RequestsService, useValue: requests },
+      {
+        provide: ProjectService,
+        useValue: {
+          list: () =>
+            Promise.resolve([
+              { id: 'p1', name: 'Notartel', status: 'active', scope: 'work', color: '#1c7a80' },
+            ]),
+        },
+      },
+    ],
+  }).compileComponents();
+  const fixture = TestBed.createComponent(RequestDetailPopup);
+  const element = fixture.nativeElement as HTMLElement;
+  document.body.appendChild(element);
+  const settle = async () => {
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  };
+  return { fixture, element, requests, settle };
+}
+
+const text = (e: Element | null | undefined) => e?.textContent?.replace(/\s+/g, ' ').trim();
+
+describe('RequestDetailPopup (issue #110)', () => {
+  afterEach(() => document.body.querySelectorAll('app-request-detail').forEach((e) => e.remove()));
+
+  it('opens from the address with the source, the numbered tasks and who asked', async () => {
+    const { element, requests, settle } = await setup();
+    expect(element.querySelector('dialog')!.hasAttribute('open')).toBe(false);
+
+    await TestBed.inject(Router).navigate([], { queryParams: { richiesta: 'r1' } });
+    await settle();
+
+    expect(requests.detail).toHaveBeenCalledWith('r1');
+    expect(element.querySelector('dialog')!.hasAttribute('open')).toBe(true);
+    expect(text(element.querySelector('h2'))).toBe('3 Fonte 3: Lista attività di Alfredo');
+    expect(element.querySelector('blockquote')!.textContent).toBe(DETAIL.sourceText);
+    expect([...element.querySelectorAll('.task')].map((li) => text(li))).toEqual([
+      '1/10task 1 di 10: Refusi «Techica» Si può fare',
+      '2/10task 2 di 10: Pulsante «Conferma» Si può fare',
+      'Offerta dei microacquisti Si può fare',
+    ]);
+    const props = [...element.querySelectorAll('.props dt')].map((dt) => [
+      text(dt),
+      text(dt.nextElementSibling),
+    ]);
+    expect(props).toEqual([
+      ['Da', 'Alfredo'],
+      ['Canale', 'Teams'],
+      ['Data', '30 novembre 2026'],
+      ['Sezioni toccate', 'App, Microacquisti'],
+      ['Nota', 'Aspetta i punti 1–4 per la demo.'],
+    ]);
+  });
+
+  it('opens the detail of a task and closes with Chiudi', async () => {
+    const { element, settle } = await setup();
+    await TestBed.inject(Router).navigate([], { queryParams: { richiesta: 'r1' } });
+    await settle();
+    const open = vi
+      .spyOn(TestBed.inject(TaskDetailNav), 'open')
+      .mockImplementation(() => undefined);
+
+    element.querySelector<HTMLButtonElement>('.task__title')!.click();
+    expect(open).toHaveBeenCalledWith('a', expect.any(HTMLButtonElement));
+
+    [...element.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => text(b) === 'Chiudi')!
+      .click();
+    await settle();
+    expect(TestBed.inject(Location).path()).not.toContain('richiesta=');
+  });
+});

@@ -13,7 +13,9 @@
   }
   @if (request(); as r) {
     <span class="group__request">
-      <span class="group__title">{{ r.title }}</span>
+      <span class="group__title"
+        ><app-source-ref [source]="r.number" [large]="true" /><span [textContent]="r.title"></span
+      ></span>
       <span class="group__meta">
         @if (r.channel; as channel) {
           <app-channel-icon [channel]="channel" />
@@ -44,3 +46,11 @@
     <span class="group__count">{{ count() }}</span>
   }
 </button>
+@if (request(); as r) {
+  <button type="button" class="open" (click)="openRequest(r.id, $event)">
+    <svg lucideExternalLink class="open__icon" aria-hidden="true"></svg>
+    <span class="visually-hidden"
+      >Apri la richiesta{{ r.number !== null ? ' ' + r.number : '' }}: {{ r.title }}</span
+    >
+  </button>
+}
