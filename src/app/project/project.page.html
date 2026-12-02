@@ -21,6 +21,11 @@
           <app-project-badge [projectId]="p.id" [name]="p.name" [color]="color()" [large]="true" />
         </h1>
         <p class="page-header__meta">{{ meta() }}</p>
+        @if (updated(); as text) {
+          <button type="button" class="updated" (click)="openUpdates($event)">
+            <span aria-hidden="true">↻</span> {{ text }}
+          </button>
+        }
         @if (p.status !== 'closed') {
           <button
             type="button"

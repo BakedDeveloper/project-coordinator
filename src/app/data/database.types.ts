@@ -990,6 +990,22 @@ export type Database = {
           },
         ]
       }
+      v_project_activity: {
+        Row: {
+          changed_at: string | null
+          id: number | null
+          new_row: Json | null
+          old_row: Json | null
+          operation: string | null
+          project_id: string | null
+          record_id: string | null
+          source: string | null
+          table_name: string | null
+          task_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_project_progress: {
         Row: {
           blocked: number | null
@@ -1003,6 +1019,23 @@ export type Database = {
           project_id: string | null
           ready: number | null
           total: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_project_updates: {
+        Row: {
+          changes: number | null
+          ended_at: string | null
+          project_id: string | null
+          requests_created: number | null
+          source: string | null
+          started_at: string | null
+          status_changes: number | null
+          tasks_created: number | null
+          tasks_updated: number | null
+          update_number: number | null
+          waits_and_blocks: number | null
         }
         ComputedFields: never
         Relationships: []

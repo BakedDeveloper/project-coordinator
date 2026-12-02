@@ -31,6 +31,8 @@ const SHOTS = [
   ['detail-phone', `/?task=${id('a1')}`, 390, 844],
   ['request', `/?richiesta=${id('r13')}`, 1600, 950],
   ['tasks', `/task?dividi=richieste&ramo=${id('p1')}`, 1600, 950],
+  ['updates', `/progetti/${id('p1')}?aggiornamenti=${id('p1')}`, 1600, 950],
+  ['updates-phone', `/?aggiornamenti=${id('p1')}`, 390, 844],
   ['calendar', '/calendario', 1600, 950],
 ].filter(([name]) => ONLY.length === 0 || ONLY.includes(name));
 

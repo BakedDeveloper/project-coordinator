@@ -240,6 +240,71 @@ for (const t of TASKS) {
   }
 }
 
+/** The updates of the projects by the accounts (issue #115): recent for Alfa, older for Beta. */
+const hoursAgo = (h) => new Date(now.getTime() - h * 3_600_000).toISOString();
+export const UPDATES = [
+  ['p1', 'work', 9, hoursAgo(2.4), hoursAgo(2), 22, 2, 1, 6, 1, 1],
+  ['p1', 'work', 8, hoursAgo(9), hoursAgo(8.6), 41, 0, 3, 12, 0, 2],
+  ['p1', 'work', 7, hoursAgo(30), hoursAgo(30), 6, 0, 0, 6, 0, 0],
+  ['p2', 'work', 2, hoursAgo(98), hoursAgo(97), 9, 1, 0, 4, 0, 0],
+  ['p7', 'personal', 4, hoursAgo(5), hoursAgo(5), 5, 1, 0, 2, 0, 0],
+].map(([key, source, n, started, ended, changes, created, status, updated, requests, waits]) => ({
+  project_id: id(key),
+  source,
+  update_number: n,
+  started_at: started,
+  ended_at: ended,
+  changes,
+  tasks_created: created,
+  status_changes: status,
+  tasks_updated: updated,
+  requests_created: requests,
+  waits_and_blocks: waits,
+}));
+
+/** The log rows of the newest update of Alfa. */
+export const ACTIVITY = [
+  ['requests', 'INSERT', 'r13', null, null, { title: REQUESTS[0].title }],
+  [
+    'tasks',
+    'INSERT',
+    'a4',
+    'a4',
+    null,
+    { title: 'Libro firma: aggiungere anche il contratto', status: 'todo' },
+  ],
+  [
+    'tasks',
+    'UPDATE',
+    'a1',
+    'a1',
+    { status: 'todo', due_date: null },
+    { status: 'in_progress', due_date: day(2) },
+  ],
+  ['tasks', 'UPDATE', 'a5', 'a5', { status: 'in_progress' }, { status: 'done' }],
+  ['tasks', 'UPDATE', 'a7', 'a7', { next_action: 'a' }, { next_action: 'b' }],
+  [
+    'waiting_items',
+    'INSERT',
+    'w1',
+    'a8',
+    null,
+    { description: 'Chiedere a Marco il formato dell’export' },
+  ],
+  ['features', 'INSERT', 'f1', null, null, { name: 'App e segnalazioni' }],
+].map(([table, operation, record, task, oldRow, newRow], i) => ({
+  id: i + 1,
+  changed_at: hoursAgo(2.3 - i * 0.03),
+  source: 'work',
+  project_id: id('p1'),
+  table_name: table,
+  operation,
+  record_id: id(record),
+  task_id: task ? id(task) : null,
+  old_row: oldRow,
+  new_row: newRow,
+}));
+
 export function preferences(theme) {
   return {
     theme,
@@ -279,6 +344,10 @@ export function rows(name, theme) {
         progress_group: t.status === 'done' ? 'done' : 'ready',
         has_open_questions: !!t.close_open_questions,
       }));
+    case 'v_project_updates':
+      return UPDATES;
+    case 'v_project_activity':
+      return ACTIVITY;
     case 'user_preferences':
       return [preferences(theme)];
     default:
