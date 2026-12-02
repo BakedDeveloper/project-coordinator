@@ -119,9 +119,7 @@
                       <span [textContent]="task.title"></span>
                     </button>
                     <span class="task__meta">
-                      <span class="pill" [class]="'pill pill--' + task.status">{{
-                        statusLabels[task.status]
-                      }}</span>
+                      <app-status [status]="task.status" />
                       @if (sourceShort(task.source); as source) {
                         <span>{{ source }}</span>
                       }

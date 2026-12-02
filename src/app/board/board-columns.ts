@@ -82,6 +82,7 @@ import {
   trashLeftOutMessage,
   type Selection,
 } from './selection.model';
+import { StatusLabel } from '../shared/status-label';
 
 /** Why a column with tasks shows none: "Solo chiusi oggi", or the filters of issue #69. */
 type EmptyReason = 'today' | 'filters';
@@ -104,6 +105,7 @@ type EmptyReason = 'today' | 'filters';
 @Component({
   selector: 'app-board-columns',
   imports: [
+    StatusLabel,
     BoardCard,
     CdkDropListGroup,
     CdkDropList,

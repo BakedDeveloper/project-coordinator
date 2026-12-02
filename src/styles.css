@@ -59,6 +59,17 @@
   --color-status-todo: #2f5bd3;
   --color-status-blocked: #b42328;
   --color-status-on-hold: #1c656d;
+  /* Status labels (issue #116): Annullato, the soft backgrounds, the ring track, the text on a
+     solid badge. */
+  --color-status-cancelled: #555e6a;
+  --color-status-todo-surface: #e6edfd;
+  --color-status-in-progress-surface: #fff2d6;
+  --color-status-blocked-surface: #ffe8e8;
+  --color-status-on-hold-surface: #dff1f2;
+  --color-status-done-surface: #e5f3e1;
+  --color-status-cancelled-surface: #ebedf0;
+  --color-status-track: #c9ced6;
+  --color-on-status: #ffffff;
 
   /* Open questions of the close notes (issue #68): amber label and box. */
   --color-warning-text: #855800;
@@ -110,6 +121,15 @@
     --color-status-todo: #8aabf7;
     --color-status-blocked: #ff8a8e;
     --color-status-on-hold: #6cc9d2;
+    --color-status-cancelled: #a9abb0;
+    --color-status-todo-surface: #25304a;
+    --color-status-in-progress-surface: #3a3122;
+    --color-status-blocked-surface: #3a1c22;
+    --color-status-on-hold-surface: #1c3336;
+    --color-status-done-surface: #22331e;
+    --color-status-cancelled-surface: #2e3035;
+    --color-status-track: #4a4d53;
+    --color-on-status: #0e1220;
 
     --color-warning-text: #f5c26b;
     --color-warning-surface: #3a3122;
@@ -156,6 +176,15 @@
   --color-status-todo: #8aabf7;
   --color-status-blocked: #ff8a8e;
   --color-status-on-hold: #6cc9d2;
+  --color-status-cancelled: #a9abb0;
+  --color-status-todo-surface: #25304a;
+  --color-status-in-progress-surface: #3a3122;
+  --color-status-blocked-surface: #3a1c22;
+  --color-status-on-hold-surface: #1c3336;
+  --color-status-done-surface: #22331e;
+  --color-status-cancelled-surface: #2e3035;
+  --color-status-track: #4a4d53;
+  --color-on-status: #0e1220;
 
   --color-warning-text: #f5c26b;
   --color-warning-surface: #3a3122;

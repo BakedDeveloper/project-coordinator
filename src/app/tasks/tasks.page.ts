@@ -15,10 +15,10 @@ import { RequestDetailNav } from '../request-detail/request-detail-nav';
 import { CLOCK } from '../shared/clock';
 import { sourceShort } from '../shared/source-labels';
 import { SourceRef } from '../shared/source-ref';
-import { STATUS_LABELS } from '../task-detail/task-detail.model';
 import { TaskDetailNav, afterDetailChanges } from '../task-detail/task-detail-nav';
 import { TasksTree } from './tasks-tree';
 import { buildTree, projectOf, type TreeGroup, type TreeMode } from './tasks-tree.model';
+import { StatusLabel } from '../shared/status-label';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -31,7 +31,7 @@ type LoadState = 'loading' | 'ready' | 'error';
  */
 @Component({
   selector: 'app-tasks-page',
-  imports: [TaskFiltersBar, TasksTree, SourceRef],
+  imports: [StatusLabel, TaskFiltersBar, TasksTree, SourceRef],
   templateUrl: './tasks.page.html',
   styleUrl: './tasks.page.css',
 })
@@ -101,7 +101,6 @@ export class TasksPage {
   protected readonly people = computed(() => sourcePeople(this.data().tasks));
 
   protected readonly projectColor = projectColor;
-  protected readonly statusLabels = STATUS_LABELS;
   protected readonly sourceShort = sourceShort;
 
   constructor() {

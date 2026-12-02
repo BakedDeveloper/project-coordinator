@@ -57,4 +57,20 @@ describe('PersonalizationPage', () => {
     expect(settings.showRank()).toBe(false);
     expect(localStorage.getItem('coordinator.showRank')).toBe('false');
   });
+
+  it('chooses the look of the status labels, with a preview of each (issue #116)', async () => {
+    const { fixture, element } = await setup();
+    const settings = TestBed.inject(LocalSettings);
+    expect(option(element, 'Icona e parola').checked).toBe(true);
+
+    const ring = option(element, 'Anello di avanzamento');
+    const preview = ring.closest('label')!.querySelectorAll('app-status');
+    expect(preview).toHaveLength(6);
+    expect(preview[0].classList).toContain('look--ring');
+
+    ring.click();
+    await fixture.whenStable();
+    expect(settings.statusStyle()).toBe('ring');
+    expect(localStorage.getItem('coordinator.statusStyle')).toBe('ring');
+  });
 });

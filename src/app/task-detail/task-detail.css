@@ -226,34 +226,6 @@
   display: block;
 }
 
-.pill {
-  display: inline-block;
-  padding: 0.0625rem 0.5rem;
-  border-radius: 999px;
-  background: var(--color-surface);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.pill--todo {
-  color: var(--color-status-todo);
-}
-.pill--in_progress {
-  color: var(--color-status-in-progress-text);
-}
-.pill--done {
-  color: var(--color-status-done);
-}
-.pill--blocked {
-  color: var(--color-status-blocked);
-}
-.pill--on_hold {
-  color: var(--color-status-on-hold);
-}
-.pill--cancelled {
-  color: var(--color-text-secondary);
-}
-
 .late {
   color: var(--color-status-blocked);
   font-weight: 700;
@@ -301,4 +273,10 @@
     border-left: 0;
     border-bottom: 1px solid var(--color-border);
   }
+}
+
+.statuses {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
 }

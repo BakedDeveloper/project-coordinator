@@ -42,3 +42,29 @@
   </label>
   <p class="group__hint">Salvato solo su questo dispositivo.</p>
 </fieldset>
+
+<fieldset class="group">
+  <legend class="group__legend">Etichette degli stati</legend>
+  @for (option of statusStyles; track option.value) {
+    <label class="choice">
+      <input
+        type="radio"
+        name="status-style"
+        [value]="option.value"
+        [checked]="settings.statusStyle() === option.value"
+        (change)="settings.setStatusStyle(option.value)"
+      />
+      <span class="choice__label">{{ option.label }}</span>
+      <span class="choice__hint">{{ option.hint }}</span>
+      <span class="preview" aria-hidden="true">
+        @for (status of statuses; track status) {
+          <app-status [status]="status" [look]="option.value" />
+        }
+      </span>
+    </label>
+  }
+  <p class="group__hint">
+    Vale in tutta l'app: colonne, Sposta in…, dettaglio, cronologia, pagina Task. Salvato solo su
+    questo dispositivo.
+  </p>
+</fieldset>

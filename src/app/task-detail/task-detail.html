@@ -87,12 +87,17 @@
                   [disabled]="busy()"
                   (click)="move('in_progress')"
                 >
-                  <svg lucidePlay class="icon" aria-hidden="true"></svg>Inizia
+                  <app-status
+                    status="in_progress"
+                    look="icon"
+                    [showName]="false"
+                    [plain]="true"
+                  />Inizia
                 </button>
               }
               @if (canFinish()) {
                 <button type="button" class="button" [disabled]="busy()" (click)="move('done')">
-                  <svg lucideCheck class="icon" aria-hidden="true"></svg>Fatto
+                  <app-status status="done" look="icon" [showName]="false" />Fatto
                 </button>
               }
               @if (targets().length > 0) {
@@ -259,12 +264,12 @@
               <div class="prop">
                 <dt>Stato</dt>
                 <dd>
-                  <span class="pill" [class]="'pill pill--' + d.status">{{
-                    statusLabels[d.status]
-                  }}</span>
-                  @if (d.isBlocked) {
-                    <span class="pill pill--blocked">Bloccato</span>
-                  }
+                  <span class="statuses">
+                    <app-status [status]="d.status" />
+                    @if (d.isBlocked) {
+                      <app-status status="blocked" />
+                    }
+                  </span>
                 </dd>
               </div>
               <div class="prop">
