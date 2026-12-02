@@ -65,12 +65,14 @@ describe('readSignals', () => {
         updated_at: at,
         request_id: 'r1',
         request_position: 2,
+        project_focus_today: true,
       }),
     ).toEqual({
       hasOpenQuestions: true,
       changedByProjectAt: at,
       requestId: 'r1',
       requestPosition: 2,
+      projectFocus: true,
     });
     expect(
       readSignals({
@@ -79,12 +81,14 @@ describe('readSignals', () => {
         updated_at: at,
         request_id: null,
         request_position: null,
+        project_focus_today: null,
       }),
     ).toEqual({
       hasOpenQuestions: false,
       changedByProjectAt: null,
       requestId: null,
       requestPosition: null,
+      projectFocus: false,
     });
     expect(
       readSignals({
@@ -93,6 +97,7 @@ describe('readSignals', () => {
         updated_at: at,
         request_id: null,
         request_position: null,
+        project_focus_today: null,
       }).changedByProjectAt,
     ).toBeNull();
     expect(
@@ -102,6 +107,7 @@ describe('readSignals', () => {
         updated_at: at,
         request_id: null,
         request_position: null,
+        project_focus_today: null,
       }).changedByProjectAt,
     ).toBe(at);
   });

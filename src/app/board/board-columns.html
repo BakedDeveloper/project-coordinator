@@ -1,5 +1,8 @@
 <div class="board-tools">
   <app-history-buttons [raised]="selecting()" />
+  @if (showProject()) {
+    <app-project-order (changed)="moved.emit()" />
+  }
   <app-select-toggle [pressed]="selecting()" (toggled)="toggleSelecting()" />
   <app-columns-menu [visible]="visible()" (toggled)="toggleColumn($event.key, $event.show)" />
 </div>
@@ -141,6 +144,7 @@
           @for (group of list; track group.key) {
             <app-group-header
               [group]="group"
+              [request]="group.requestId ? requestById(group.requestId) : null"
               [expanded]="isExpanded(column.key, group.key)"
               (toggled)="toggleExpanded(column.key, group.key)"
             />

@@ -10,6 +10,7 @@ export interface SignalRow {
   updated_at: string | null;
   request_id: string | null;
   request_position: number | null;
+  project_focus_today: boolean | null;
 }
 
 export interface TaskSignals {
@@ -24,6 +25,8 @@ export interface TaskSignals {
   requestId: string | null;
   /** The number of the task within its request: the 4 of "4/7"; null when none. */
   requestPosition: number | null;
+  /** The project of the task is in focus today (issue #70). */
+  projectFocus: boolean;
 }
 
 export function readSignals(row: SignalRow): TaskSignals {
@@ -33,5 +36,6 @@ export function readSignals(row: SignalRow): TaskSignals {
     changedByProjectAt: byProject ? (row.updated_at ?? null) : null,
     requestId: row.request_id ?? null,
     requestPosition: row.request_position ?? null,
+    projectFocus: row.project_focus_today === true,
   };
 }

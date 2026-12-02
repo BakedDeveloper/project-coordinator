@@ -430,6 +430,7 @@ export type Database = {
           closed_at: string | null
           color: string | null
           created_at: string
+          focus_on: string | null
           github_repo: string | null
           icon: string | null
           id: string
@@ -437,6 +438,7 @@ export type Database = {
           logo: string | null
           logo_path: string | null
           name: string
+          priority_position: number | null
           scope: string
           short_name: string | null
           start_date: string | null
@@ -450,6 +452,7 @@ export type Database = {
           closed_at?: string | null
           color?: string | null
           created_at?: string
+          focus_on?: string | null
           github_repo?: string | null
           icon?: string | null
           id?: string
@@ -457,6 +460,7 @@ export type Database = {
           logo?: string | null
           logo_path?: string | null
           name: string
+          priority_position?: number | null
           scope: string
           short_name?: string | null
           start_date?: string | null
@@ -469,6 +473,7 @@ export type Database = {
           closed_at?: string | null
           color?: string | null
           created_at?: string
+          focus_on?: string | null
           github_repo?: string | null
           icon?: string | null
           id?: string
@@ -476,6 +481,7 @@ export type Database = {
           logo?: string | null
           logo_path?: string | null
           name?: string
+          priority_position?: number | null
           scope?: string
           short_name?: string | null
           start_date?: string | null
@@ -912,8 +918,10 @@ export type Database = {
           position: number | null
           priority_level: number | null
           priority_rank: number | null
+          project_focus_today: boolean | null
           project_id: string | null
           project_name: string | null
+          project_priority_position: number | null
           project_scope: string | null
           project_status: string | null
           request_id: string | null
@@ -1133,8 +1141,10 @@ export type Database = {
           next_action: string | null
           origin: string | null
           position: number | null
+          project_focus_today: boolean | null
           project_id: string | null
           project_name: string | null
+          project_priority_position: number | null
           project_scope: string | null
           project_status: string | null
           request_id: string | null
@@ -1209,6 +1219,12 @@ export type Database = {
       }
       is_valid_task_filters: { Args: { filters: Json }; Returns: boolean }
       restore_tasks: { Args: { task_ids: string[] }; Returns: string[] }
+      set_project_focus: {
+        Args: { focused: boolean; project_id: string }
+        Returns: string
+      }
+      set_project_order: { Args: { project_ids: string[] }; Returns: undefined }
+      today_rome: { Args: Record<PropertyKey, never>; Returns: string }
       trash_tasks: { Args: { task_ids: string[] }; Returns: string[] }
     }
     Enums: {

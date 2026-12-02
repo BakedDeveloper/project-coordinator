@@ -92,6 +92,13 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - Un task cambiato dopo l'operazione (per esempio da un account di progetto) resta com'è: l'app confronta il suo `updated_at` con quello lasciato dall'operazione. L'avviso lo nomina e resta finché non si chiude.
 - Eliminare per sempre dal Cestino non si annulla, e la conferma lo dice.
 
+### Ordine dei progetti e focus di oggi
+
+- Scelto il 01/12/2026 dalla bozza B (issue #70, canvas pagina «Priorità progetti»). Sulla board condivisa, accanto a «Seleziona», il bottone **«Ordine progetti»** apre un pannello con i progetti attivi: si ordinano trascinandoli o con Su e Giù (bottoni veri, per la tastiera). Ogni cambio si salva subito con `set_project_order` e la board si ricarica. Un progetto mai ordinato mostra «–» e viene dopo gli altri.
+- Il sole mette un progetto **a fuoco per oggi** (`set_project_focus`): i suoi task vanno in cima finché a Roma non è mezzanotte. Accanto al bottone si legge «Focus di oggi: …»; le card di quel progetto hanno il sole accanto al nome e il bordo ambra.
+- L'ordine delle priorità (`v_priorities`): focus di oggi, poi l'ordine a mano dei task, poi l'ordine fisso dei progetti, poi la regola automatica.
+- Al telefono il pannello si apre dal basso. Gli account dei progetti non toccano né l'ordine né il focus (riga `project_priority` di `agent_instructions`).
+
 ### Sospendere un progetto
 
 - Il bottone **"Sospendi progetto"** nella pagina del progetto mette `projects.status = 'paused'` (issue #46); **"Riprendi progetto"** lo rimette `active`. Gli stati dei task non cambiano: alla ripresa ogni task torna dov'era.
@@ -224,6 +231,7 @@ La pagina di ogni mattina: tutti i task aperti di tutti i progetti, divisi per s
 - I task della stessa fonte sono **numerati** (scelto il 01/12/2026, bozza «Numeri B», canvas pagina «Numeri», anche al telefono): un riquadro «4/7» prima del titolo, il quarto dei sette task della richiesta. Il numero è `tasks.request_position`, scritto dagli account nell'ordine del testo della fonte; il «di 7» è il numero più alto della richiesta (`v_request_progress.last_position`), contando anche i task annullati o nel cestino.
 - Sulla card di un task con una richiesta, al posto della fonte del task: l'icona del canale e il titolo della richiesta. Quanti sono fatti non c'è (sarebbe ridondante): sta nel dettaglio e nella scheda Richieste. Le card restano tutte della stessa altezza.
 - In «Stessa richiesta» e nella scheda Richieste i task sono in ordine di numero, con il numero davanti al titolo.
+- **Raggruppando per «Fonte specifica»** (scelto il 01/12/2026, bozza «Fonti A», canvas pagina «Fonti»): i task con una richiesta stanno nel gruppo della richiesta. L'intestazione ha il titolo della richiesta; sotto canale · persona · data e «N task qui»; poi la barra e «1 di 3 fatti» di tutta la richiesta, anche dei task in altre colonne (dal database). I task senza richiesta restano raggruppati per canale, data e persona, senza barra; «Senza fonte» resta in fondo. Le richieste dei task già presenti le creano gli account (riga `requests` di `agent_instructions`).
 - Nel dettaglio, sotto il titolo: la frase della fonte da cui nasce il task, parola per parola («Da «Mail di Alfredo…» · Email · Alfredo · 12 nov»); poi il riquadro **«Stessa richiesta»**: titolo, barra, «3 di 7 fatti» e tutti i task della richiesta, anche quelli chiusi (con la data e «domanda aperta»), questo evidenziato. Un task che è sulla board apre il suo dettaglio nello stesso popup; «Apri la richiesta» porta alla scheda Richieste del progetto.
 
 ## Mappa di un progetto con piano (E, oggi solo Nutrirea)

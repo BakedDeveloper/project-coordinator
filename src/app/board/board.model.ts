@@ -68,6 +68,11 @@ export interface TaskGroup {
   project: { id: string; name: string; color: string | null } | null;
   /** Set on channel groups that have one. */
   channel: SourceChannel | null;
+  /**
+   * Set on specific-source groups of tasks with a request (issue #88): the group is the
+   * request, shown with its title and its bar.
+   */
+  requestId: string | null;
   /** The group of the tasks without a project, channel or source: shown last. */
   empty: boolean;
   tasks: BoardTask[];
@@ -221,7 +226,8 @@ export function buildColumns(
 }
 
 /**
- * The tasks of a column grouped by the given levels, one inside the other (issue #67). A group
+ * The tasks of a column grouped by the given levels, one inside the other (issue #67). By
+ * specific source, the tasks with a request are grouped by the request (issue #88). A group
  * comes where its first task is, so the groups keep the order of the column (latest
  * completion in Fatto, best rank in the open columns), and so do the tasks inside a group.
  * The tasks without a channel or a source go to a last group of their own.
@@ -251,6 +257,7 @@ export function groupTasks(
             ? { id: task.projectId, name: task.projectName, color: task.projectColor }
             : null,
         channel: level === 'channel' ? task.source.channel : null,
+        requestId: id.requestId ?? null,
         empty: id.empty,
         tasks: [],
         children: [],
@@ -270,7 +277,7 @@ export function groupTasks(
 function groupId(
   task: BoardTask,
   level: GroupLevel,
-): { key: string; label: string; empty: boolean } {
+): { key: string; label: string; empty: boolean; requestId?: string } {
   if (level === 'project') {
     return { key: task.projectId, label: task.projectName, empty: false };
   }
@@ -279,6 +286,15 @@ function groupId(
     return channel === null
       ? { key: '', label: 'Senza canale', empty: true }
       : { key: channel, label: CHANNEL_LABELS[channel], empty: false };
+  }
+  // A task with a request goes with the other tasks of that request (issue #88).
+  if (task.requestId !== null) {
+    return {
+      key: `request:${task.requestId}`,
+      label: specificSourceLabel(task.source) ?? 'Richiesta',
+      empty: false,
+      requestId: task.requestId,
+    };
   }
   const label = specificSourceLabel(task.source);
   if (label === null) {
