@@ -9,6 +9,9 @@
  */
 .card {
   display: grid;
+  /* One column no wider than the card: a long source or request title shortens with "…"
+     instead of widening every card of the column. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   gap: 0.375rem;
   width: 100%;
