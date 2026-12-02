@@ -21,6 +21,7 @@ import {
   LucideSquareKanban,
   LucideTrash2,
   LucideCalendarDays,
+  LucideListTree,
 } from '@lucide/angular';
 
 import { LOGIN_PATH } from '../auth/auth.guards';
@@ -34,6 +35,7 @@ import { TaskDetailPopup } from '../task-detail/task-detail';
 /** The sections of the side menu, in order. */
 const SECTIONS = [
   { path: '/', label: 'Board', icon: LucideSquareKanban },
+  { path: '/task', label: 'Task', icon: LucideListTree },
   { path: '/priorita', label: 'Priorità', icon: LucideListOrdered },
   { path: '/calendario', label: 'Calendario', icon: LucideCalendarDays },
 ] as const;

@@ -161,7 +161,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - Scelto il 28/11/2026 dalle bozze (issue #66): a sinistra un **menu con etichette** (Board, Priorità), poi i **progetti** con il loro colore e un selettore Tutti / Lavoro / Personale; i progetti in pausa e chiusi stanno chiusi sotto. In fondo Cestino (con il numero dei task), Personalizza ed Esci.
 - "Riduci il menu" lo trasforma in una **barra di icone** con una piccola etichetta; nella barra restano solo i riquadri dei progetti attivi.
 - Sul telefono il menu si apre dal pulsante in alto, sopra la pagina; Esc o un clic fuori lo chiudono.
-- Le sezioni Oggi, Task e Calendario si aggiungono al menu con le loro issue.
+- Le sezioni, in ordine: Board, Task (#72), Priorità, Calendario (#71). Oggi si aggiungerà con la #31.
 
 ### Personalizzazione
 
@@ -247,6 +247,18 @@ Prende il posto della Cronologia nei progetti con un piano (`projects.weekly_hou
   - Linee: checkpoint (rosso, tratteggiato), oggi (viola), ore fatte (verde). Lo scarto tra fatto e piano è una fascia arancio chiaro.
 - **Vista compatta** (pulsante "Altezza dei task: Proporzionale alle ore | Compatta"): tutte le righe uguali, stesso ordine. I binari mostrano data di inizio nel piano e ore di ogni task; checkpoint, ore fatte e oggi si posizionano dentro la riga giusta. Va detto chiaramente che l'altezza non è più la durata.
 - Pulsanti "Vai a oggi" e "Vai al prossimo checkpoint".
+
+## Task
+
+- Issue #72, bozza **B** del 02/12/2026 (canvas, pagina «Task ad albero»). Voce **Task** nel menu, `/task`.
+- **A sinistra un albero** (`role="tree"`): i progetti attivi nell'ordine dei progetti (#70), con quanti task hanno, e sotto ciascuno i suoi rami. In fondo a ogni progetto «Senza sezione» o «Senza richiesta». Progetti e rami senza task non compaiono.
+- **«Dividi per: Sezioni | Richieste»** (scelta di Simone del 02/12/2026): i rami sono le sezioni (`features`, nella loro posizione, col loro colore) oppure le richieste (`requests`, la più recente prima).
+- **A destra i task del ramo scelto**: titolo, stato, fonte, scadenza («Scaduto il 26 nov» in rosso se è aperto e passato). Scegliendo un progetto, tutti i suoi task divisi per ramo. Per una richiesta, sotto il titolo chi l'ha chiesta, come e quando, e i task col loro numero nella richiesta, in quell'ordine.
+- Tastiera: ↑ ↓ cambiano riga, → apre il progetto o entra nei rami, ← risale o chiude, Home e Fine, Invio sceglie il ramo. Un clic sulla freccia apre o chiude il progetto senza sceglierlo.
+- Un clic sul titolo apre il dettaglio del task (`?task=`, issue #106); dopo una modifica la pagina si ricarica.
+- Valgono i filtri condivisi (issue #69). Di base solo i task aperti (Da fare, In corso, Sospeso); **«Anche fatti e annullati»** aggiunge gli altri. I task nel cestino non ci sono mai.
+- Divisione, ramo e chiusi stanno nell'indirizzo: `?dividi=richieste&ramo=<progetto>/<richiesta>&chiusi=1`.
+- Al telefono l'albero viene prima e l'elenco sotto.
 
 ## Calendario
 

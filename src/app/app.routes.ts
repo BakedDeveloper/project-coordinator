@@ -28,6 +28,12 @@ export const routes: Routes = [
           import('./all-projects/all-projects.page').then((m) => m.AllProjectsPage),
       },
       {
+        // Every task as a tree, by section or by request (issue #72).
+        path: 'task',
+        title: 'Task · Coordinatore',
+        loadComponent: () => import('./tasks/tasks.page').then((m) => m.TasksPage),
+      },
+      {
         // Every due date (issue #71).
         path: 'calendario',
         title: 'Calendario · Coordinatore',
