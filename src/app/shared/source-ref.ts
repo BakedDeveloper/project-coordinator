@@ -45,7 +45,7 @@ import { Component, computed, input } from '@angular/core';
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       line-height: 1;
-      vertical-align: -0.2em;
+      vertical-align: middle;
       white-space: nowrap;
     }
     .ref--large {

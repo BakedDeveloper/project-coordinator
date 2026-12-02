@@ -85,6 +85,7 @@
 }
 
 .group__meta {
+  flex-wrap: wrap;
   color: var(--color-text-secondary);
   font-weight: 400;
 }
@@ -103,20 +104,33 @@
   white-space: nowrap;
 }
 
-/* The request popup (issue #110): a button next to the heading, which is itself a button. */
+/* The request popup (issue 110): a button in the top corner of the heading (which is itself a
+   button, so it cannot hold it). It sits over the heading and takes no width from the rest. */
 :host(.has-request) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
+  position: relative;
+}
+
+:host(.has-request) .group {
+  align-items: flex-start;
+}
+
+:host(.has-request) .group__chevron {
+  margin-top: 0.1875rem;
+}
+
+:host(.has-request) .group__title {
+  padding-right: 2rem;
 }
 
 .open {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 2.25rem;
   height: 2.25rem;
-  margin-top: 0.25rem;
   border: 0;
   border-radius: 0.375rem;
   background: transparent;

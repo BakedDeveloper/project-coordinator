@@ -27,7 +27,11 @@
         </button>
       </div>
       <p class="same__title">
-        <app-source-ref [source]="s.summary.number" /><span [textContent]="s.summary.title"></span>
+        <span class="same__heading"
+          ><app-source-ref [source]="s.summary.number" /><span
+            [textContent]="s.summary.title"
+          ></span
+        ></span>
         @if (meta(s.summary); as m) {
           <span class="same__meta">{{ m }}</span>
         }
