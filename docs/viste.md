@@ -127,7 +127,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 
 ### Scheda di un task
 
-- Sulla board la scheda è **compatta** e tutte hanno la stessa altezza (issue #57): badge del progetto (solo sulla board condivisa), titolo su due righe al massimo, data ("scade 24 nov", in rosso "scaduto il 24 nov"; in Fatto "fatto il 24 nov") e piccole icone per "sblocca altri", "aspetta qualcuno", "domanda da fare" e "bloccato", con il testo per i lettori di schermo.
+- Sulla board la scheda è **compatta** (issue #57): badge del progetto (solo sulla board condivisa), **titolo sempre intero**, che va a capo quanto serve (scelta del 02/12/2026, issue #110), data ("scade 24 nov", in rosso "scaduto il 24 nov"; in Fatto "fatto il 24 nov") e piccole icone per "sblocca altri", "aspetta qualcuno", "domanda da fare" e "bloccato", con il testo per i lettori di schermo.
 - Stile scelto il 28/11/2026 dalle bozze (issue #66): scheda bianca con il **bordo nel colore del progetto** e il nome del progetto scritto nel suo colore, accanto al riquadro colorato con il logo o l'icona. Le tonalità del bordo e del nome vengono dal tema (`--project-*` in `src/styles.css`), così restano leggibili in chiaro e in scuro. I task bloccati hanno il bordo tratteggiato.
 - Sui task fatti, a destra nel piede, le **note di chiusura** (issue #68): "2 domande aperte" in ambra quando ce ne sono (una per riga), altrimenti una piccola icona "note" se le note esistono; senza note niente.
 - Nel piede, accanto alla data, **chi ha chiesto e come** ("Alfredo · Teams", con l'icona del canale), tagliato se lungo.
