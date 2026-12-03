@@ -155,7 +155,11 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 ### Popup della richiesta
 
 - Issue #110 (canvas, «Popup della richiesta»). Si apre da tutta l'app con `?richiesta=<id>`, come `?task=` per i task: dal bottone accanto all'intestazione di un gruppo per fonte, da «Apri la richiesta» nel dettaglio del task e nella pagina Task, dai titoli delle richieste nella pagina Task.
-- In alto progetto, riferimento della fonte, titolo, «Copia link» e Chiudi. A sinistra il testo della fonte parola per parola e tutti i task della richiesta, numerati: un clic apre il dettaglio del task. A destra avanzamento, chi l'ha chiesta, canale, data, sezioni toccate e nota. Solo lettura: le richieste le scrivono gli account.
+- In alto progetto, riferimento della fonte, titolo, «Copia link» e Chiudi, e sotto «Richiesta · persona · canale · data». Titolo e schede restano fermi, scorre il contenuto.
+- **Tre schede** (issue #124, canvas «Conversazione della richiesta», variante C con la chat della B, scelta il 03/12/2026). Si apre su **Aperto** quando c'è qualcosa di aperto, altrimenti su **Conversazione**; ←/→ passano da una scheda all'altra.
+  - **Aperto**: per ogni persona, *Da chiedere* (con una casella per sceglierle) e *Chiesto, aspetto risposta* («da 3 giorni», a giorni di calendario). Le domande scelte diventano un messaggio pronto da incollare, sempre in italiano perché va alle persone: «Copia come messaggio». Dopo averlo mandato, «Segna come chieste» lo registra nella conversazione e collega le domande (il database mette la data). Restano fuori i task fatti, annullati o nel cestino.
+  - **Conversazione**: prima il testo della richiesta, poi ogni comunicazione in ordine di tempo, con un separatore per giorno. Messaggi e mail come bolle (Simone a destra, gli altri a sinistra con il nome in un colore per persona; oggetto e destinatari sopra il testo); trascrizioni di call e appunti a voce come riquadri larghi. Ognuna mostra le domande che ha fatto, con lo stato, e le risposte che ha dato («✓ Risponde a 2/10»). I testi lunghi si aprono con «Mostra tutto». «Aggiungi comunicazione» apre il modulo (cos'è, chi, destinatari, canale, quando, oggetto, testo).
+  - **Task**: avanzamento, sezioni toccate, nota e tutti i task numerati: un clic apre il dettaglio del task.
 
 ### Etichette degli stati
 
