@@ -8,6 +8,12 @@
   color: var(--color-text);
 }
 
+.detail[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .detail::backdrop {
   background: var(--color-shadow);
 }
@@ -24,6 +30,7 @@
 
 .head {
   display: grid;
+  flex: none;
   gap: 0.5rem;
   padding: 0.75rem 1.5rem 1rem;
   border-bottom: 1px solid var(--color-border);
@@ -56,6 +63,7 @@
 
 .tabs {
   display: flex;
+  flex: none;
   gap: 0.25rem;
   padding: 0 1.5rem;
   overflow-x: auto;
@@ -90,9 +98,12 @@
 
 .panel {
   display: grid;
+  flex: 1;
   align-content: start;
   gap: 1.25rem;
+  min-height: 0;
   padding: 1.25rem 1.5rem 1.5rem;
+  overflow-y: auto;
 }
 
 .error {
@@ -246,6 +257,14 @@
 
   .panel {
     padding: 1rem;
+  }
+
+  .tab {
+    padding: 0 0.625rem;
+  }
+
+  .tab__count--long {
+    display: none;
   }
 
   .summary {
