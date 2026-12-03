@@ -1,0 +1,177 @@
+@if (entries().length === 0) {
+  <p class="empty">{{ 'Ancora nessuna comunicazione registrata.' | t }}</p>
+}
+<ol class="thread">
+  @for (entry of entries(); track entry.id) {
+    @if (entry.newDay && day(entry)) {
+      <li class="day" aria-hidden="true">{{ day(entry) }}</li>
+    }
+    @if (entry.kind === 'message') {
+      <li class="bubble-row" [class.bubble-row--mine]="entry.fromMe">
+        <p class="meta">
+          <strong [class]="nameClass(entry)">{{ who(entry) }}</strong>
+          @if (meta(entry); as m) {
+            · {{ m }}
+          }
+          @if (entry.id === 'source') {
+            · {{ 'la richiesta' | t }}
+          }
+        </p>
+        <article class="bubble" [class.bubble--mine]="entry.fromMe">
+          @if (entry.subject || entry.recipients.length > 0) {
+            <p class="subject">
+              @if (entry.subject; as s) {
+                <strong>{{ s }}</strong>{{ ' ' }}
+              }
+              @if (entry.recipients.length > 0) {
+                <span>{{ 'a {people}' | t: { people: entry.recipients.join(', ') } }}</span>
+              }
+            </p>
+          }
+          <p class="body" [textContent]="shown(entry)"></p>
+          @if (isLong(entry)) {
+            <button type="button" class="link" (click)="unfold(entry)">
+              {{ 'Mostra tutto' | t }}
+            </button>
+          }
+          <ng-container *ngTemplateOutlet="questions; context: { $implicit: entry }" />
+        </article>
+      </li>
+    } @else {
+      <li class="card-row">
+        <article class="card">
+          <p class="card__head">
+            <span class="kind">{{ cardLabels[entry.kind] }}</span>
+            @if (entry.subject; as s) {
+              <strong class="card__title">{{ s }}</strong>
+            }
+            <span class="card__meta">{{ meta(entry) }}</span>
+          </p>
+          @if (entry.recipients.length > 0) {
+            <p class="people">
+              {{ 'Con {people}' | t: { people: entry.recipients.join(', ') } }}
+            </p>
+          }
+          <p class="body" [textContent]="shown(entry)"></p>
+          @if (isLong(entry)) {
+            <button type="button" class="link" (click)="unfold(entry)">
+              {{ 'Mostra tutto' | t }}
+            </button>
+          }
+          <ng-container *ngTemplateOutlet="questions; context: { $implicit: entry }" />
+        </article>
+      </li>
+    }
+  }
+</ol>
+
+<ng-template #questions let-entry>
+  @if (entry.asked.length > 0) {
+    <ul class="asked" [attr.aria-label]="'Domande' | t">
+      @for (q of entry.asked; track q.itemId) {
+        <li class="asked__item">
+          <app-source-ref [position]="q.position" [last]="lastPosition()" />
+          <span class="asked__text">{{ q.description }}</span>
+          <span class="state" [class.state--answered]="q.answered">
+            {{ (q.answered ? 'Risposta' : 'In attesa') | t }}
+          </span>
+        </li>
+      }
+    </ul>
+  }
+  @if (entry.answers.length > 0) {
+    <ul class="answers" [attr.aria-label]="'Risposte' | t">
+      @for (a of entry.answers; track a.itemId) {
+        <li class="answers__item">
+          <span aria-hidden="true">✓</span>
+          {{ 'Risponde a' | t }}
+          <app-source-ref [position]="a.position" [last]="lastPosition()" />
+          @if (a.answer; as text) {
+            <span class="answers__text">{{ text }}</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+</ng-template>
+
+@if (formOpen()) {
+  <form class="form" (submit)="save($event)" [attr.aria-label]="'Nuova comunicazione' | t">
+    <h3 class="form__title">{{ 'Nuova comunicazione' | t }}</h3>
+    <label class="field">
+      <span>{{ 'Cos’è' | t }}</span>
+      <select [value]="kind()" (change)="kind.set($any(value($event)))">
+        @for (k of kinds; track k) {
+          <option [value]="k">{{ kindLabels[k] }}</option>
+        }
+      </select>
+    </label>
+    <fieldset class="field field--row">
+      <legend>{{ 'Chi' | t }}</legend>
+      <label class="choice">
+        <input type="radio" name="who" [checked]="fromMe()" (change)="fromMe.set(true)" />
+        {{ 'Io' | t }}
+      </label>
+      <label class="choice">
+        <input type="radio" name="who" [checked]="!fromMe()" (change)="fromMe.set(false)" />
+        {{ 'Un’altra persona' | t }}
+      </label>
+    </fieldset>
+    @if (!fromMe()) {
+      <label class="field">
+        <span>{{ 'Nome' | t }}</span>
+        <input
+          type="text"
+          maxlength="120"
+          [value]="author()"
+          (input)="author.set(value($event))"
+        />
+      </label>
+    }
+    <label class="field">
+      <span>{{ 'Destinatari o partecipanti, separati da virgole' | t }}</span>
+      <input type="text" [value]="recipients()" (input)="recipients.set(value($event))" />
+    </label>
+    <div class="field-row">
+      <label class="field">
+        <span>{{ 'Canale' | t }}</span>
+        <select [value]="channel()" (change)="channel.set($any(value($event)))">
+          <option value="">{{ 'Non indicato' | t }}</option>
+          @for (c of channels; track c) {
+            <option [value]="c">{{ channelLabels[c] }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>{{ 'Quando' | t }}</span>
+        <input type="datetime-local" [value]="when()" (input)="when.set(value($event))" />
+      </label>
+    </div>
+    <label class="field">
+      <span>{{ 'Oggetto o titolo (facoltativo)' | t }}</span>
+      <input
+        type="text"
+        maxlength="300"
+        [value]="subject()"
+        (input)="subject.set(value($event))"
+      />
+    </label>
+    <label class="field">
+      <span>{{ 'Testo, parola per parola' | t }}</span>
+      <textarea rows="6" [value]="body()" (input)="body.set(value($event))"></textarea>
+    </label>
+    @if (formError(); as error) {
+      <p class="error" role="alert">{{ error }}</p>
+    }
+    <div class="actions">
+      <button type="submit" class="button button--primary" [disabled]="saving()">
+        {{ (saving() ? 'Salvo…' : 'Salva') | t }}
+      </button>
+      <button type="button" class="button" (click)="cancel()">{{ 'Annulla' | t }}</button>
+    </div>
+  </form>
+} @else {
+  <button type="button" class="button add" (click)="openForm()">
+    {{ 'Aggiungi comunicazione' | t }}
+  </button>
+}

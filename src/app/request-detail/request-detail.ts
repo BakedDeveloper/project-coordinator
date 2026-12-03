@@ -11,6 +11,11 @@ import {
 import { LucideX } from '@lucide/angular';
 
 import { projectColor } from '../all-projects/all-projects.model';
+import {
+  ConversationService,
+  QuestionsNotLinkedError,
+  type Conversation,
+} from '../data/conversation.service';
 import { ProjectService, type ProjectLink } from '../data/project.service';
 import {
   RequestsService,
@@ -25,9 +30,15 @@ import { CHANNEL_LABELS } from '../shared/source-labels';
 import { SourceRef } from '../shared/source-ref';
 import { TaskDetailNav } from '../task-detail/task-detail-nav';
 import { RequestDetailNav } from './request-detail-nav';
-import { TranslatePipe, locale } from '../i18n/i18n';
+import { TranslatePipe, locale, t } from '../i18n/i18n';
+import { conversation, openByPerson, openCount } from './conversation.model';
+import { RequestConversation, type DraftMessage } from './request-conversation';
+import { RequestOpen, type AskedEvent } from './request-open';
 
 type LoadState = 'loading' | 'ready' | 'error';
+
+/** The tabs of the request (issue #124, canvas «Conversazione della richiesta», C). */
+export type RequestTab = 'open' | 'conversation' | 'tasks';
 
 interface Loaded {
   summary: RequestSummary;
@@ -40,13 +51,22 @@ const longDate = () =>
 
 /**
  * The request popup (issue #110, canvas board «Popup della richiesta»), over any page when the
- * address has `?richiesta=<id>`. On the left the source word for word and every task of the
- * request, numbered, each opening the task detail; on the right the progress, who asked, how,
- * when, the sections touched and the note. Read only: the accounts write the requests.
+ * address has `?richiesta=<id>`. Three tabs (issue #124): «Aperto», what is still to ask or
+ * awaited from each person; «Conversazione», the text of the request and every communication
+ * after it; «Task», the progress and every task of the request, each opening the task detail.
+ * It opens on «Aperto» when something is open, otherwise on «Conversazione».
  */
 @Component({
   selector: 'app-request-detail',
-  imports: [TranslatePipe, LucideX, ProgressBar, ProjectBadge, SourceRef],
+  imports: [
+    TranslatePipe,
+    LucideX,
+    ProgressBar,
+    ProjectBadge,
+    SourceRef,
+    RequestOpen,
+    RequestConversation,
+  ],
   templateUrl: './request-detail.html',
   styleUrl: './request-detail.css',
 })
@@ -54,13 +74,22 @@ export class RequestDetailPopup {
   private readonly nav = inject(RequestDetailNav);
   private readonly taskNav = inject(TaskDetailNav);
   private readonly requests = inject(RequestsService);
+  private readonly conversations = inject(ConversationService);
   private readonly projects = inject(ProjectService);
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly thread = viewChild(RequestConversation);
 
   protected readonly state = signal<LoadState>('loading');
   protected readonly loaded = signal<Loaded | null>(null);
   protected readonly copied = signal(false);
+
+  protected readonly convState = signal<LoadState>('loading');
+  protected readonly conv = signal<Conversation | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly saveError = signal<string | null>(null);
+  /** The tab chosen by Simone; null until he chooses one. */
+  private readonly chosenTab = signal<RequestTab | null>(null);
 
   protected readonly groupLabels = GROUP_LABELS;
   protected readonly projectColor = projectColor;
@@ -81,6 +110,12 @@ export class RequestDetailPopup {
     const channel = this.loaded()?.summary.channel;
     return channel ? CHANNEL_LABELS[channel] : null;
   });
+  /** «Richiesta · Alfredo · Teams · 30 novembre 2026»: what is known. */
+  protected readonly subtitle = computed(() =>
+    [t('Richiesta'), this.loaded()?.summary.person, this.channel(), this.when()]
+      .filter(Boolean)
+      .join(' · '),
+  );
   protected readonly sections = computed(() => {
     const names = (this.loaded()?.detail.tasks ?? []).flatMap((t) =>
       t.sectionName ? [t.sectionName] : [],
@@ -92,6 +127,33 @@ export class RequestDetailPopup {
     [...(this.loaded()?.detail.tasks ?? [])].sort(
       (a, b) => (a.position ?? Infinity) - (b.position ?? Infinity),
     ),
+  );
+
+  protected readonly people = computed(() => {
+    const c = this.conv();
+    return c ? openByPerson(c.items, this.loaded()?.detail.tasks ?? [], new Date()) : [];
+  });
+  protected readonly openTotal = computed(() => openCount(this.people()));
+  protected readonly entries = computed(() => {
+    const l = this.loaded();
+    const c = this.conv();
+    if (!l || !c) {
+      return [];
+    }
+    return conversation(
+      {
+        text: l.detail.sourceText,
+        person: l.summary.person,
+        channel: l.summary.channel,
+        date: l.summary.date,
+      },
+      c.messages,
+      c.items,
+      l.detail.tasks,
+    );
+  });
+  protected readonly tab = computed<RequestTab>(
+    () => this.chosenTab() ?? (this.openTotal() > 0 ? 'open' : 'conversation'),
   );
 
   private requestSeq = 0;
@@ -131,6 +193,10 @@ export class RequestDetailPopup {
     const seq = ++this.requestSeq;
     this.state.set('loading');
     this.copied.set(false);
+    this.chosenTab.set(null);
+    this.conv.set(null);
+    this.convState.set('loading');
+    this.saveError.set(null);
     try {
       const [summaries, detail, projects] = await Promise.all([
         this.requests.summaries([id]),
@@ -156,6 +222,30 @@ export class RequestDetailPopup {
       if (seq === this.requestSeq) {
         this.state.set('error');
       }
+      return;
+    }
+    await this.loadConversation(seq);
+  }
+
+  /** The conversation apart: if it fails, the tasks of the request still show. */
+  private async loadConversation(seq = this.requestSeq): Promise<void> {
+    const l = this.loaded();
+    if (!l) {
+      return;
+    }
+    try {
+      const c = await this.conversations.load(
+        l.summary.id,
+        l.detail.tasks.map((task) => task.id),
+      );
+      if (seq === this.requestSeq) {
+        this.conv.set(c);
+        this.convState.set('ready');
+      }
+    } catch {
+      if (seq === this.requestSeq) {
+        this.convState.set('error');
+      }
     }
   }
 
@@ -164,6 +254,86 @@ export class RequestDetailPopup {
     if (id !== null) {
       void this.load(id);
     }
+  }
+
+  protected retryConversation(): void {
+    this.convState.set('loading');
+    void this.loadConversation();
+  }
+
+  protected choose(tab: RequestTab): void {
+    this.chosenTab.set(tab);
+  }
+
+  /** ←/→ move between the tabs, as in every tab list. */
+  protected tabKey(event: KeyboardEvent): void {
+    const order: RequestTab[] = ['open', 'conversation', 'tasks'];
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (step === 0) {
+      return;
+    }
+    event.preventDefault();
+    const next = order[(order.indexOf(this.tab()) + step + order.length) % order.length];
+    this.chosenTab.set(next);
+    const list = (event.currentTarget as HTMLElement).closest('[role="tablist"]');
+    list?.querySelector<HTMLElement>(`#request-tab-${next}`)?.focus();
+  }
+
+  /** «Segna come chieste»: the message Simone sent, then the questions linked to it. */
+  protected async markAsked(event: AskedEvent): Promise<void> {
+    const l = this.loaded();
+    if (!l || this.saving()) {
+      return;
+    }
+    this.saving.set(true);
+    this.saveError.set(null);
+    try {
+      await this.conversations.markAsked(
+        {
+          requestId: l.summary.id,
+          kind: 'message',
+          fromMe: true,
+          author: null,
+          recipients: [event.person.personName],
+          channel: l.summary.channel,
+          subject: null,
+          sentAt: new Date().toISOString(),
+          body: event.body,
+        },
+        event.items.map((o) => o.item.id),
+      );
+    } catch (error) {
+      this.saveError.set(
+        error instanceof QuestionsNotLinkedError
+          ? t(
+              'Il messaggio è nella conversazione, ma le domande non risultano chieste: ricarica e riprova solo il collegamento.',
+            )
+          : t('Non sono riuscito a salvare: riprova.'),
+      );
+    } finally {
+      this.saving.set(false);
+    }
+    await this.loadConversation();
+  }
+
+  /** «Aggiungi comunicazione». */
+  protected async add(draft: DraftMessage): Promise<void> {
+    const l = this.loaded();
+    if (!l || this.saving()) {
+      return;
+    }
+    this.saving.set(true);
+    this.saveError.set(null);
+    try {
+      await this.conversations.addMessage({ ...draft, requestId: l.summary.id });
+      this.thread()?.closeForm();
+    } catch {
+      this.saveError.set(t('Non sono riuscito a salvare: riprova.'));
+      this.saving.set(false);
+      return;
+    }
+    this.saving.set(false);
+    await this.loadConversation();
   }
 
   /** Esc, Chiudi or the address: the popup is closed. */

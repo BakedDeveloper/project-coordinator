@@ -2,6 +2,11 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
+import {
+  ConversationService,
+  QuestionsNotLinkedError,
+  type Conversation,
+} from '../data/conversation.service';
 import { ProjectService } from '../data/project.service';
 import { RequestsService, type RequestDetail, type RequestSummary } from '../data/requests.service';
 import { TaskDetailNav } from '../task-detail/task-detail-nav';
@@ -54,7 +59,58 @@ const DETAIL: RequestDetail = {
   ],
 };
 
-async function setup() {
+const EMPTY: Conversation = { messages: [], items: [] };
+
+const OPEN: Conversation = {
+  messages: [
+    {
+      id: 'm1',
+      kind: 'message',
+      fromMe: true,
+      author: null,
+      recipients: ['Alfredo'],
+      channel: 'teams',
+      subject: null,
+      sentAt: '2026-11-30T16:40:00Z',
+      body: 'Ho qualche domanda',
+    },
+  ],
+  items: [
+    {
+      id: 'w1',
+      taskId: 'a',
+      personId: 'alfredo',
+      personName: 'Alfredo',
+      description: 'Le notifiche spente sono volute?',
+      kind: 'question',
+      askedAt: null,
+      receivedAt: null,
+      askedInMessageId: null,
+      answeredInMessageId: null,
+      answer: null,
+    },
+    {
+      id: 'w2',
+      taskId: 'b',
+      personId: 'alfredo',
+      personName: 'Alfredo',
+      description: 'Il pulsante va bene così?',
+      kind: 'question',
+      askedAt: '2026-11-30T16:40:00Z',
+      receivedAt: null,
+      askedInMessageId: 'm1',
+      answeredInMessageId: null,
+      answer: null,
+    },
+  ],
+};
+
+async function setup(conv: Conversation | 'reject' = EMPTY) {
+  const conversations = {
+    load: vi.fn(() => (conv === 'reject' ? Promise.reject(new Error('x')) : Promise.resolve(conv))),
+    addMessage: vi.fn(() => Promise.resolve('m9')),
+    markAsked: vi.fn(() => Promise.resolve('m9')),
+  };
   const requests = {
     summaries: vi.fn(() => Promise.resolve(new Map([['r1', SUMMARY]]))),
     detail: vi.fn(() => Promise.resolve(DETAIL)),
@@ -64,6 +120,7 @@ async function setup() {
     providers: [
       provideRouter([]),
       { provide: RequestsService, useValue: requests },
+      { provide: ConversationService, useValue: conversations },
       {
         provide: ProjectService,
         useValue: {
@@ -83,7 +140,7 @@ async function setup() {
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
   };
-  return { fixture, element, requests, settle };
+  return { fixture, element, requests, conversations, settle };
 }
 
 const text = (e: Element | null | undefined) => e?.textContent?.replace(/\s+/g, ' ').trim();
@@ -91,17 +148,34 @@ const text = (e: Element | null | undefined) => e?.textContent?.replace(/\s+/g, 
 describe('RequestDetailPopup (issue #110)', () => {
   afterEach(() => document.body.querySelectorAll('app-request-detail').forEach((e) => e.remove()));
 
-  it('opens from the address with the source, the numbered tasks and who asked', async () => {
-    const { element, requests, settle } = await setup();
+  it('opens from the address on the conversation when nothing is open', async () => {
+    const { element, requests, conversations, settle } = await setup();
     expect(element.querySelector('dialog')!.hasAttribute('open')).toBe(false);
 
     await TestBed.inject(Router).navigate([], { queryParams: { richiesta: 'r1' } });
     await settle();
 
     expect(requests.detail).toHaveBeenCalledWith('r1');
+    expect(conversations.load).toHaveBeenCalledWith('r1', ['b', 'a', 'c']);
     expect(element.querySelector('dialog')!.hasAttribute('open')).toBe(true);
     expect(text(element.querySelector('h2'))).toBe('3 Fonte 3: Lista attività di Alfredo');
-    expect(element.querySelector('blockquote')!.textContent).toBe(DETAIL.sourceText);
+    expect(text(element.querySelector('.subtitle'))).toBe(
+      'Richiesta · Alfredo · Teams · 30 novembre 2026',
+    );
+    expect(text(element.querySelector('[role="tab"][aria-selected="true"]'))).toBe(
+      'Conversazione 1',
+    );
+    // The text of the request is the first communication, word for word.
+    expect(element.querySelector('.bubble .body')!.textContent).toBe(DETAIL.sourceText);
+  });
+
+  it('shows the numbered tasks, the progress, the sections and the note in «Task»', async () => {
+    const { element, fixture, settle } = await setup();
+    await TestBed.inject(Router).navigate([], { queryParams: { richiesta: 'r1' } });
+    await settle();
+    element.querySelector<HTMLButtonElement>('#request-tab-tasks')!.click();
+    await fixture.whenStable();
+
     expect([...element.querySelectorAll('.task')].map((li) => text(li))).toEqual([
       '1/10task 1 di 10: Refusi «Techica» Si può fare',
       '2/10task 2 di 10: Pulsante «Conferma» Si può fare',
@@ -112,12 +186,74 @@ describe('RequestDetailPopup (issue #110)', () => {
       text(dt.nextElementSibling),
     ]);
     expect(props).toEqual([
-      ['Da', 'Alfredo'],
-      ['Canale', 'Teams'],
-      ['Data', '30 novembre 2026'],
       ['Sezioni toccate', 'App, Microacquisti'],
       ['Nota', 'Aspetta i punti 1–4 per la demo.'],
     ]);
+  });
+
+  it('opens on «Aperto» when something is open, and moves between tabs with the arrows', async () => {
+    const { element, fixture, settle } = await setup(OPEN);
+    await TestBed.inject(Router).navigate([], { queryParams: { richiesta: 'r1' } });
+    await settle();
+
+    const selected = () => element.querySelector('[role="tab"][aria-selected="true"]');
+    expect(text(selected())).toBe('Aperto 2');
+    expect(text(element.querySelector('.person__name'))).toBe('Alfredo');
+
+    selected()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await fixture.whenStable();
+    expect(text(selected())).toBe('Conversazione 2');
+  });
+
+  it('records the message and the questions with «Segna come chieste»', async () => {
+    const { element, conversations, settle } = await setup(OPEN);
+    await TestBed.inject(Router).navigate([], { queryParams: { richiesta: 'r1' } });
+    await settle();
+
+    [...element.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => text(b) === 'Segna come chieste')!
+      .click();
+    await settle();
+
+    expect(conversations.markAsked).toHaveBeenCalledWith(
+      expect.objectContaining({
+        requestId: 'r1',
+        kind: 'message',
+        fromMe: true,
+        recipients: ['Alfredo'],
+        channel: 'teams',
+        body: 'Ciao Alfredo, una cosa sulla richiesta del 30/11:\n1. Le notifiche spente sono volute? (punto 1)\nGrazie!',
+      }),
+      ['w1'],
+    );
+    // The conversation is read again, with the message in it.
+    expect(conversations.load).toHaveBeenCalledTimes(2);
+  });
+
+  it('says when the message was saved but the questions were not linked', async () => {
+    const { element, conversations, settle } = await setup(OPEN);
+    conversations.markAsked.mockRejectedValueOnce(new QuestionsNotLinkedError());
+    await TestBed.inject(Router).navigate([], { queryParams: { richiesta: 'r1' } });
+    await settle();
+
+    [...element.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => text(b) === 'Segna come chieste')!
+      .click();
+    await settle();
+    expect(text(element.querySelector('.error'))).toContain('le domande non risultano chieste');
+  });
+
+  it('keeps the tasks when the conversation cannot be read', async () => {
+    const { element, fixture, settle } = await setup('reject');
+    await TestBed.inject(Router).navigate([], { queryParams: { richiesta: 'r1' } });
+    await settle();
+    expect(text(element.querySelector('[role="alert"]'))).toContain(
+      'Non riesco a leggere la conversazione.',
+    );
+
+    element.querySelector<HTMLButtonElement>('#request-tab-tasks')!.click();
+    await fixture.whenStable();
+    expect(element.querySelectorAll('.task')).toHaveLength(3);
   });
 
   it('opens the detail of a task and closes with Chiudi', async () => {
@@ -127,6 +263,8 @@ describe('RequestDetailPopup (issue #110)', () => {
     const open = vi
       .spyOn(TestBed.inject(TaskDetailNav), 'open')
       .mockImplementation(() => undefined);
+    element.querySelector<HTMLButtonElement>('#request-tab-tasks')!.click();
+    await settle();
 
     element.querySelector<HTMLButtonElement>('.task__title')!.click();
     expect(open).toHaveBeenCalledWith('a', expect.any(HTMLButtonElement));

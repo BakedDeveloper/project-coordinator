@@ -62,8 +62,9 @@ export function keysOf(source, isTemplate) {
     4,
   );
   each(new RegExp(String.raw`\b(?:label|hint|title)\s*:\s*` + QUOTED, 'g'), 2);
-  // labels({ key: 'text' }): the values only; keys('a', 'b'): every argument.
-  for (const block of source.matchAll(/\blabels\(\{([\s\S]*?)\}\)/g)) {
+  // labels({ key: 'text' }), also labels<Type>({ … }): the values only; keys('a', 'b'): every
+  // argument.
+  for (const block of source.matchAll(/\blabels(?:<[^>]*>)?\(\{([\s\S]*?)\}\)/g)) {
     for (const m of block[1].matchAll(new RegExp(String.raw`:\s*` + QUOTED, 'g'))) {
       add(m[2]);
     }

@@ -491,6 +491,70 @@ export type Database = {
         }
         Relationships: []
       }
+      request_messages: {
+        Row: {
+          author: string | null
+          body: string
+          channel: string | null
+          created_at: string
+          from_me: boolean
+          id: string
+          kind: string
+          last_changed_by: string
+          recipients: string[] | null
+          request_id: string
+          sent_at: string
+          subject: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author?: string | null
+          body: string
+          channel?: string | null
+          created_at?: string
+          from_me?: boolean
+          id?: string
+          kind?: string
+          last_changed_by?: string
+          recipients?: string[] | null
+          request_id: string
+          sent_at: string
+          subject?: string | null
+          updated_at?: string
+        }
+        Update: {
+          author?: string | null
+          body?: string
+          channel?: string | null
+          created_at?: string
+          from_me?: boolean
+          id?: string
+          kind?: string
+          last_changed_by?: string
+          recipients?: string[] | null
+          request_id?: string
+          sent_at?: string
+          subject?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "request_messages_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "request_messages_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "v_request_progress"
+            referencedColumns: ["request_id"]
+          },
+        ]
+      }
       requests: {
         Row: {
           channel: string | null
@@ -817,8 +881,11 @@ export type Database = {
       }
       waiting_items: {
         Row: {
+          answer: string | null
+          answered_in_message_id: string | null
           ask_by: string | null
           asked_at: string | null
+          asked_in_message_id: string | null
           created_at: string
           description: string
           id: string
@@ -831,8 +898,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          answer?: string | null
+          answered_in_message_id?: string | null
           ask_by?: string | null
           asked_at?: string | null
+          asked_in_message_id?: string | null
           created_at?: string
           description: string
           id?: string
@@ -844,8 +914,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          answer?: string | null
+          answered_in_message_id?: string | null
           ask_by?: string | null
           asked_at?: string | null
+          asked_in_message_id?: string | null
           created_at?: string
           description?: string
           id?: string
@@ -857,6 +930,20 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "waiting_items_answered_in_message_id_fkey"
+            columns: ["answered_in_message_id"]
+            isOneToOne: false
+            referencedRelation: "request_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waiting_items_asked_in_message_id_fkey"
+            columns: ["asked_in_message_id"]
+            isOneToOne: false
+            referencedRelation: "request_messages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "waiting_items_person_id_fkey"
             columns: ["person_id"]

@@ -23,7 +23,7 @@ const THEMES = (process.env.THEMES || 'dark,light').split(',');
 const LANG = process.env.SCREENSHOT_LANG === 'it' ? 'it' : 'en';
 const PROJECT_REF = 'cmyocabucpfzsvqyvspc';
 
-/** name, address, width, height; boards open every group. */
+/** name, address, width, height, and a button to click first; boards open every group. */
 const SHOTS = [
   ['board-wide', '/', 1900, 950],
   ['board-laptop', '/', 1280, 800],
@@ -31,6 +31,9 @@ const SHOTS = [
   ['detail', `/?task=${id('a1')}`, 1600, 950],
   ['detail-phone', `/?task=${id('a1')}`, 390, 844],
   ['request', `/?richiesta=${id('r13')}`, 1600, 950],
+  ['request-phone', `/?richiesta=${id('r13')}`, 390, 844],
+  ['request-conversation', `/?richiesta=${id('r13')}`, 1600, 950, '#request-tab-conversation'],
+  ['request-conversation-phone', `/?richiesta=${id('r13')}`, 390, 844, '#request-tab-conversation'],
   ['tasks', `/task?dividi=richieste&ramo=${id('p1')}`, 1600, 950],
   ['updates', `/progetti/${id('p1')}?aggiornamenti=${id('p1')}`, 1600, 950],
   ['updates-phone', `/?aggiornamenti=${id('p1')}`, 390, 844],
@@ -61,7 +64,7 @@ function filter(list, params) {
   return out;
 }
 
-async function shoot(browser, theme, [name, address, width, height]) {
+async function shoot(browser, theme, [name, address, width, height, click]) {
   const page = await browser.newPage();
   await page.setViewport({ width, height });
   await page.setRequestInterception(true);
@@ -127,6 +130,10 @@ async function shoot(browser, theme, [name, address, width, height]) {
   );
   await page.goto(BASE + address, { waitUntil: 'networkidle0', timeout: 60_000 });
   await new Promise((resolve) => setTimeout(resolve, 800));
+  if (click) {
+    await page.click(click);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
   if (name.startsWith('board')) {
     // Open every group, level after level, to see the cards.
     for (let i = 0; i < 4; i++) {

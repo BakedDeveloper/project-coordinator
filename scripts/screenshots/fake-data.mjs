@@ -305,6 +305,139 @@ export const ACTIVITY = [
   new_row: newRow,
 }));
 
+/** A local time `n` days from today, ISO. */
+const at = (n, h, m) =>
+  new Date(now.getFullYear(), now.getMonth(), now.getDate() + n, h, m).toISOString();
+
+/** The conversation of request 13 (issue #124): several people, a mail, a call, notes. */
+export const MESSAGES = [
+  {
+    id: id('m1'),
+    kind: 'message',
+    from_me: true,
+    author: null,
+    recipients: ['Marco', 'Laura'],
+    channel: 'email',
+    subject: 'Domande sulla lista',
+    sent_at: at(-2, 17, 40),
+    body: 'Ciao Marco, ho qualche domanda sulla lista:',
+  },
+  {
+    id: id('m2'),
+    kind: 'message',
+    from_me: false,
+    author: 'Laura',
+    recipients: ['Simone', 'Marco'],
+    channel: 'email',
+    subject: 'Re: Domande sulla lista',
+    sent_at: at(-1, 9, 5),
+    body: 'Rispondo io per la parte acquisti: l’offerta va in firma solo sopra soglia, le altre restano come sono.',
+  },
+  {
+    id: id('m3'),
+    kind: 'transcript',
+    from_me: false,
+    author: null,
+    recipients: ['Marco', 'Laura', 'Simone'],
+    channel: 'call',
+    subject: 'Allineamento libro firma',
+    sent_at: at(0, 10, 0),
+    body:
+      'Marco: il sito è pronto, vi ho dato i permessi.\n' +
+      'Simone: perfetto. E il workshop sui testi scritti dall’AI?\n' +
+      'Laura: ne parlo col cliente e vi dico formato e data.',
+  },
+  {
+    id: id('m4'),
+    kind: 'notes',
+    from_me: true,
+    author: null,
+    recipients: ['Marco'],
+    channel: 'in_person',
+    subject: 'Dopo il caffè con Marco',
+    sent_at: at(0, 15, 30),
+    body: 'Il workshop si fa a gennaio, la data la conferma Laura entro venerdì.',
+  },
+];
+
+const person = (key, name) => ({ person_id: id(key), person: { name } });
+
+/** Questions and materials of the tasks of request 13. */
+export const WAITING = [
+  {
+    id: id('w1'),
+    task_id: id('a4'),
+    ...person('marco', 'Marco'),
+    description: 'L’offerta va in firma al RUP o resta com’è?',
+    kind: 'question',
+    asked_at: at(-2, 17, 40),
+    received_at: at(-1, 9, 5),
+    asked_in_message_id: id('m1'),
+    answered_in_message_id: id('m2'),
+    answer: 'Solo sopra soglia, le altre restano come sono.',
+  },
+  {
+    id: id('w2'),
+    task_id: id('a1'),
+    ...person('marco', 'Marco'),
+    description: 'Va bene correggere subito i refusi nelle etichette?',
+    kind: 'question',
+    asked_at: at(-2, 17, 40),
+    received_at: null,
+    asked_in_message_id: id('m1'),
+    answered_in_message_id: null,
+    answer: null,
+  },
+  {
+    id: id('w3'),
+    task_id: id('a3'),
+    ...person('marco', 'Marco'),
+    description: 'il sito del libro firma con i permessi alla nostra utenza',
+    kind: 'material',
+    asked_at: at(-2, 17, 40),
+    received_at: at(0, 10, 0),
+    asked_in_message_id: id('m1'),
+    answered_in_message_id: id('m3'),
+    answer: null,
+  },
+  {
+    id: id('w4'),
+    task_id: id('a2'),
+    ...person('marco', 'Marco'),
+    description: 'Serve l’impegno di spesa anche per gli acquisti piccoli?',
+    kind: 'question',
+    asked_at: null,
+    received_at: null,
+    asked_in_message_id: null,
+    answered_in_message_id: null,
+    answer: null,
+  },
+  {
+    id: id('w5'),
+    task_id: id('a3'),
+    ...person('laura', 'Laura'),
+    description: 'formato e data del workshop sui testi scritti dall’AI',
+    kind: 'question',
+    asked_at: at(0, 10, 0),
+    received_at: null,
+    asked_in_message_id: id('m3'),
+    answered_in_message_id: null,
+    answer: null,
+  },
+  {
+    id: id('w6'),
+    task_id: id('a2'),
+    ...person('laura', 'Laura'),
+    description: 'un file firmato di esempio, per vedere nome ed estensione',
+    kind: 'material',
+    asked_at: null,
+    received_at: null,
+    asked_in_message_id: null,
+    answered_in_message_id: null,
+    answer: null,
+  },
+];
+
 export function preferences(theme, language = 'en') {
   return {
     theme,
@@ -351,6 +484,10 @@ export function rows(name, theme, language = 'en') {
       return ACTIVITY;
     case 'user_preferences':
       return [preferences(theme, language)];
+    case 'request_messages':
+      return MESSAGES.map((m) => ({ ...m, request_id: id('r13') }));
+    case 'waiting_items':
+      return WAITING;
     default:
       return [];
   }
