@@ -1,0 +1,104 @@
+@if (people().length === 0) {
+  <p class="empty">{{ 'Niente di aperto: nessuna domanda da fare e nessuna risposta attesa.' | t }}</p>
+}
+@for (person of people(); track person.personId) {
+  <section class="person" [attr.aria-labelledby]="'open-' + person.personId">
+    <h3 class="person__name" [id]="'open-' + person.personId">{{ person.personName }}</h3>
+    <div class="columns">
+      <div class="column">
+        <h4 class="label">
+          {{ person.toAsk.length | tp: 'Da chiedere · 1' : 'Da chiedere · {n}' }}
+        </h4>
+        @if (person.toAsk.length === 0) {
+          <p class="muted">{{ 'Niente da chiedere.' | t }}</p>
+        } @else {
+          <ul class="items">
+            @for (open of person.toAsk; track open.item.id) {
+              <li>
+                <label class="item item--check">
+                  <input
+                    type="checkbox"
+                    [checked]="isChosen(open)"
+                    (change)="toggle(open, $any($event.target).checked)"
+                  />
+                  <span class="item__text">
+                    <app-source-ref [position]="open.position" [last]="lastPosition()" />
+                    @if (open.item.kind === 'material') {
+                      <span class="kind">{{ 'Materiale' | t }}:</span>
+                    }
+                    {{ open.item.description }}
+                  </span>
+                </label>
+              </li>
+            }
+          </ul>
+          @if (drafts().get(person.personId); as draft) {
+            @if (draft.text) {
+              <div class="draft">
+                <h5 class="label">{{ 'Il messaggio' | t }}</h5>
+                <p class="draft__text" lang="it">{{ draft.text }}</p>
+                <div class="actions">
+                  <button type="button" class="button button--primary" (click)="copy(person)">
+                    {{
+                      (copiedFor() === person.personId ? 'Copiato' : 'Copia come messaggio') | t
+                    }}
+                  </button>
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="saving()"
+                    (click)="markAsked(person)"
+                  >
+                    {{ 'Segna come chieste' | t }}
+                  </button>
+                </div>
+                <p class="hint">
+                  {{
+                    'Dopo averlo mandato, «Segna come chieste» lo aggiunge alla conversazione.'
+                      | t
+                  }}
+                </p>
+              </div>
+            } @else {
+              <p class="muted">{{ 'Scegli almeno una domanda per il messaggio.' | t }}</p>
+            }
+          }
+        }
+      </div>
+      <div class="column">
+        <h4 class="label">
+          {{
+            person.waiting.length
+              | tp: 'Chiesto, aspetto risposta · 1' : 'Chiesto, aspetto risposta · {n}'
+          }}
+        </h4>
+        @if (person.waiting.length === 0) {
+          <p class="muted">{{ 'Nessuna risposta attesa.' | t }}</p>
+        } @else {
+          <ul class="items">
+            @for (open of person.waiting; track open.item.id) {
+              <li class="item">
+                <span class="item__text">
+                  <app-source-ref [position]="open.position" [last]="lastPosition()" />
+                  @if (open.item.kind === 'material') {
+                    <span class="kind">{{ 'Materiale' | t }}:</span>
+                  }
+                  {{ open.item.description }}
+                </span>
+                @if (open.daysWaiting !== null) {
+                  <span class="since">
+                    @if (open.daysWaiting === 0) {
+                      {{ 'chiesto oggi' | t }}
+                    } @else {
+                      {{ open.daysWaiting | tp: 'da 1 giorno' : 'da {n} giorni' }}
+                    }
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </section>
+}

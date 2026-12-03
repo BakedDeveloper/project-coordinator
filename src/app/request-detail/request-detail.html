@@ -48,66 +48,138 @@
               [textContent]="l.summary.title"
             ></span>
           </h2>
+          <p class="subtitle">{{ subtitle() }}</p>
         </header>
-        <div class="layout">
-          <div class="main">
-            <section>
-              <h3 class="label">{{ 'Cosa è stato chiesto, parola per parola' | t }}</h3>
-              @if (l.detail.sourceText; as text) {
-                <blockquote class="quote" [textContent]="text"></blockquote>
-              } @else {
-                <p class="muted">{{ 'Il testo della fonte non è stato salvato.' | t }}</p>
-              }
-            </section>
-            <section>
-              <h3 class="label">{{ 'Task di questa richiesta' | t }} · {{ done() }}</h3>
-              @if (tasks().length > 0) {
-                <ul class="tasks">
-                  @for (task of tasks(); track task.id) {
-                    <li class="task">
-                      <app-source-ref [position]="task.position" [last]="l.summary.lastPosition" />
-                      <button type="button" class="task__title" (click)="openTask(task, $event)">
-                        {{ task.title }}
-                      </button>
-                      <span class="pill" [class]="'pill pill--' + task.group">{{
-                        groupLabels[task.group]
-                      }}</span>
-                    </li>
+        <div class="tabs" role="tablist" [attr.aria-label]="'Sezioni della richiesta' | t">
+          <button
+            type="button"
+            role="tab"
+            id="request-tab-open"
+            class="tab"
+            aria-controls="request-panel"
+            [attr.aria-selected]="tab() === 'open'"
+            [attr.tabindex]="tab() === 'open' ? 0 : -1"
+            (click)="choose('open')"
+            (keydown)="tabKey($event)"
+          >
+            {{ 'Aperto' | t }}
+            @if (convState() === 'ready') {
+              <span class="tab__count">{{ openTotal() }}</span>
+            }
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="request-tab-conversation"
+            class="tab"
+            aria-controls="request-panel"
+            [attr.aria-selected]="tab() === 'conversation'"
+            [attr.tabindex]="tab() === 'conversation' ? 0 : -1"
+            (click)="choose('conversation')"
+            (keydown)="tabKey($event)"
+          >
+            {{ 'Conversazione' | t }}
+            @if (convState() === 'ready') {
+              <span class="tab__count">{{ entries().length }}</span>
+            }
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="request-tab-tasks"
+            class="tab"
+            aria-controls="request-panel"
+            [attr.aria-selected]="tab() === 'tasks'"
+            [attr.tabindex]="tab() === 'tasks' ? 0 : -1"
+            (click)="choose('tasks')"
+            (keydown)="tabKey($event)"
+          >
+            {{ 'Task' | t }} <span class="tab__count">{{ done() }}</span>
+          </button>
+        </div>
+        <div
+          class="panel"
+          id="request-panel"
+          role="tabpanel"
+          [attr.aria-labelledby]="'request-tab-' + tab()"
+        >
+          @if (saveError(); as error) {
+            <p class="error" role="alert">{{ error }}</p>
+          }
+          @if (tab() === 'tasks') {
+            <div class="summary">
+              <section class="summary__progress">
+                <h3 class="label">{{ 'Avanzamento' | t }}</h3>
+                <app-progress-bar [counts]="l.summary.counts" />
+              </section>
+              @if (sections() || l.detail.note) {
+                <dl class="props">
+                  @if (sections()) {
+                    <div>
+                      <dt>{{ 'Sezioni toccate' | t }}</dt>
+                      <dd>{{ sections() }}</dd>
+                    </div>
                   }
-                </ul>
-              } @else {
-                <p class="muted">{{ 'Nessun task aperto o fatto.' | t }}</p>
+                  @if (l.detail.note; as note) {
+                    <div>
+                      <dt>{{ 'Nota' | t }}</dt>
+                      <dd class="note" [textContent]="note"></dd>
+                    </div>
+                  }
+                </dl>
               }
-            </section>
-          </div>
-          <aside class="side" [attr.aria-label]="'Proprietà della richiesta' | t">
-            <section>
-              <h3 class="label">{{ 'Avanzamento' | t }}</h3>
-              <app-progress-bar [counts]="l.summary.counts" />
-            </section>
-            <dl class="props">
-              @if (l.summary.person; as person) {
-                <dt>{{ 'Da' | t }}</dt>
-                <dd>{{ person }}</dd>
+            </div>
+            @if (tasks().length > 0) {
+              <ul class="tasks">
+                @for (task of tasks(); track task.id) {
+                  <li class="task">
+                    <app-source-ref [position]="task.position" [last]="l.summary.lastPosition" />
+                    <button type="button" class="task__title" (click)="openTask(task, $event)">
+                      {{ task.title }}
+                    </button>
+                    <span class="pill" [class]="'pill pill--' + task.group">{{
+                      groupLabels[task.group]
+                    }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">{{ 'Nessun task aperto o fatto.' | t }}</p>
+            }
+          } @else {
+            @switch (convState()) {
+              @case ('loading') {
+                <p class="muted" role="status">{{ 'Carico la conversazione…' | t }}</p>
               }
-              @if (channel(); as c) {
-                <dt>{{ 'Canale' | t }}</dt>
-                <dd>{{ c }}</dd>
+              @case ('error') {
+                <div role="alert">
+                  <p class="muted">{{ 'Non riesco a leggere la conversazione.' | t }}</p>
+                  <button type="button" class="button" (click)="retryConversation()">
+                    {{ 'Riprova' | t }}
+                  </button>
+                </div>
               }
-              @if (when(); as w) {
-                <dt>{{ 'Data' | t }}</dt>
-                <dd>{{ w }}</dd>
+              @case ('ready') {
+                @if (tab() === 'open') {
+                  <app-request-open
+                    [people]="people()"
+                    [requestDate]="l.summary.date"
+                    [lastPosition]="l.summary.lastPosition"
+                    [saving]="saving()"
+                    (asked)="markAsked($event)"
+                  />
+                } @else {
+                  <app-request-conversation
+                    [entries]="entries()"
+                    [lastPosition]="l.summary.lastPosition"
+                    [defaultChannel]="l.summary.channel"
+                    [saving]="saving()"
+                    (add)="add($event)"
+                  />
+                }
               }
-              @if (sections()) {
-                <dt>{{ 'Sezioni toccate' | t }}</dt>
-                <dd>{{ sections() }}</dd>
-              }
-              @if (l.detail.note; as note) {
-                <dt>{{ 'Nota' | t }}</dt>
-                <dd class="note" [textContent]="note"></dd>
-              }
-            </dl>
-          </aside>
+            }
+          }
         </div>
       }
     }
