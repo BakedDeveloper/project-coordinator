@@ -118,9 +118,9 @@ describe('ProjectUpdatesPopup (issue #115)', () => {
     const rows = [...element.querySelectorAll('.rows')].map((ul) =>
       [...ul.querySelectorAll('.row')].map((li) => text(li)),
     );
-    expect(rows[0]).toEqual(['15 Fonte 15: Mail sul report']);
+    expect(rows[0]).toEqual(['R15Richiesta 15: Mail sul report']);
     expect(rows[1][0]).toContain('Nuovo');
-    expect(rows[1][0]).toContain('Fonte 15, task 1 di 4: Colonna capiarea');
+    expect(rows[1][0]).toContain('Richiesta 15, task 1 di 4: Colonna capiarea');
     expect(rows[1][1]).toContain('Stato');
     expect(rows[1][1]).toContain('Da fare → In corso');
   });

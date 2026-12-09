@@ -23,7 +23,10 @@ const THEMES = (process.env.THEMES || 'dark,light').split(',');
 const LANG = process.env.SCREENSHOT_LANG === 'it' ? 'it' : 'en';
 const PROJECT_REF = 'cmyocabucpfzsvqyvspc';
 
-/** name, address, width, height, and a button to click first; boards open every group. */
+/**
+ * name, address, width, height, a button to click first and an element to keep the pointer on;
+ * boards open every group.
+ */
 const SHOTS = [
   ['board-wide', '/', 1900, 950],
   ['board-laptop', '/', 1280, 800],
@@ -35,6 +38,18 @@ const SHOTS = [
   ['request-conversation', `/?richiesta=${id('r13')}`, 1600, 950, '#request-tab-conversation'],
   ['request-conversation-phone', `/?richiesta=${id('r13')}`, 390, 844, '#request-tab-conversation'],
   ['tasks', `/task?dividi=richieste&ramo=${id('p1')}`, 1600, 950],
+  ['project-requests', `/progetti/${id('p1')}?vista=richieste`, 1600, 950],
+  // The counters of a request under the pointer: the row of its tasks (issue #128).
+  [
+    'project-requests-hover',
+    `/progetti/${id('p1')}?vista=richieste`,
+    1600,
+    950,
+    null,
+    '.request app-status-counters',
+  ],
+  ['project-requests-phone', `/progetti/${id('p1')}?vista=richieste`, 390, 844],
+  ['project-sections', `/progetti/${id('p1')}?vista=sezioni`, 1600, 950],
   ['updates', `/progetti/${id('p1')}?aggiornamenti=${id('p1')}`, 1600, 950],
   ['updates-phone', `/?aggiornamenti=${id('p1')}`, 390, 844],
   ['calendar', '/calendario', 1600, 950],
@@ -64,7 +79,7 @@ function filter(list, params) {
   return out;
 }
 
-async function shoot(browser, theme, [name, address, width, height, click]) {
+async function shoot(browser, theme, [name, address, width, height, click, hover]) {
   const page = await browser.newPage();
   await page.setViewport({ width, height });
   await page.setRequestInterception(true);
@@ -132,6 +147,14 @@ async function shoot(browser, theme, [name, address, width, height, click]) {
   await new Promise((resolve) => setTimeout(resolve, 800));
   if (click) {
     await page.click(click);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  if (hover) {
+    // Twice: the first hover may ask for the tasks, the second shows them once they arrive.
+    await page.hover(hover);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await page.mouse.move(0, 0);
+    await page.hover(hover);
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
   if (name.startsWith('board')) {

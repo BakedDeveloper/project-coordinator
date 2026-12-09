@@ -17,15 +17,11 @@
           <p class="overview__percent">
             {{ p.project.donePercent ?? 0 }}%<span class="overview__label"> {{ 'fatto' | t }}</span>
           </p>
-          <app-progress-bar class="overview__bar" [counts]="p.project" />
-          <ul class="legend" [attr.aria-label]="'Task del progetto per gruppo' | t">
-            @for (item of legend(); track item.group) {
-              <li class="legend__item">
-                <span class="dot" [class]="'dot group--' + item.group" aria-hidden="true"></span
-                >{{ item.text }}
-              </li>
-            }
-          </ul>
+          <app-status-counters
+            class="overview__bar"
+            [counts]="p.project"
+            [groups]="groupsOf(allTasks())"
+          />
         </div>
 
         <ul class="tiles">
@@ -51,15 +47,13 @@
                 <span class="tile__percent"
                   >{{ percent(section) }}<span class="tile__label"> {{ 'fatto' | t }}</span></span
                 >
-                <app-progress-bar [counts]="section.counts" />
-                <span class="tile__remaining">{{ remaining(section) }}</span>
+                <app-status-counters
+                  [counts]="section.counts"
+                  [groups]="groupsOf(tasksOf(section))"
+                />
                 @for (task of pending(section); track task.id) {
                   <span class="tile__pending">
-                    <span
-                      class="dot"
-                      [class]="'dot group--' + task.group"
-                      aria-hidden="true"
-                    ></span>
+                    <app-group-icon [group]="task.group" />
                     <span class="tile__pending-text">{{ task.title }}: {{ note(task) }}</span>
                   </span>
                 }
@@ -82,12 +76,8 @@
               @for (task of openTasks(); track task.id) {
                 <li class="task">
                   <span class="task__group" [class]="'task__group ink--' + task.group"
-                    ><span
-                      class="dot"
-                      [class]="'dot group--' + task.group"
-                      aria-hidden="true"
-                    ></span
-                    >{{ groupLabels[task.group] }}<span class="visually-hidden">: </span></span
+                    ><app-group-icon [group]="task.group" />{{ groupLabels[task.group]
+                    }}<span class="visually-hidden">: </span></span
                   >
                   <span class="task__main">
                     <button

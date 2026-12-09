@@ -78,10 +78,7 @@
 
 .group__meta,
 .group__progress {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.75rem;
+  margin-top: 0.25rem;
 }
 
 .group__meta {
@@ -92,15 +89,6 @@
 
 .group__here {
   margin-left: auto;
-  white-space: nowrap;
-}
-
-.group__bar {
-  flex: 1;
-}
-
-.group__done {
-  font-weight: 700;
   white-space: nowrap;
 }
 

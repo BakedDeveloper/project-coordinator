@@ -3,7 +3,7 @@ import {
   barLabel,
   doneLabel,
   groupCountLabel,
-  pendingLabel,
+  questionsLabel,
   positionLabel,
   remainingLabel,
   replyText,
@@ -45,12 +45,10 @@ describe('requests model (issue #88)', () => {
     expect(doneLabel(c)).toBe('3 di 7 fatti');
     expect(doneLabel(counts({ total: 1, done: 1 }))).toBe('1 di 1 fatto');
     expect(doneLabel(counts({}))).toBe('nessun task');
-    expect(pendingLabel(c)).toBe('2 aspettano risposta · 1 bloccato');
-    expect(pendingLabel(counts({ total: 4, done: 4 }))).toBe('tutto fatto');
-    expect(pendingLabel(counts({ total: 2, done: 1, onHold: 1, doneWithQuestions: 1 }))).toBe(
-      '1 sospeso · 1 fatto con domande aperte',
+    expect(questionsLabel(counts({ total: 2, done: 1, onHold: 1, doneWithQuestions: 1 }))).toBe(
+      '1 fatto con domande aperte',
     );
-    expect(pendingLabel(counts({ total: 2, done: 1, ready: 1 }))).toBeNull();
+    expect(questionsLabel(c)).toBeNull();
   });
 
   it('reads the bar aloud, group by group', () => {

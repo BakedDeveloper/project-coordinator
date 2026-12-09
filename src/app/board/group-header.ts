@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { LucideChevronDown, LucideChevronRight, LucideExternalLink } from '@lucide/angular';
 
 import { projectColor } from '../all-projects/all-projects.model';
@@ -6,12 +6,12 @@ import { ChannelIcon } from '../shared/channel-icon';
 import { ProjectBadge } from '../shared/project-badge';
 import { formatShortDate } from '../all-projects/all-projects.model';
 import type { ProjectUpdate } from '../data/project-updates.service';
-import type { RequestSummary } from '../data/requests.service';
+import { RequestsService, type RequestSummary, type RequestTask } from '../data/requests.service';
 import { ProjectUpdatesNav } from '../project-updates/project-updates-nav';
 import { agoText, isRecent } from '../project-updates/project-updates.model';
 import { changedBy } from '../task-detail/task-detail.model';
-import { doneLabel } from '../project/requests.model';
-import { ProgressBar } from '../shared/progress-bar';
+import { sortTasks } from '../project/requests.model';
+import { StatusCounters } from '../shared/status-counters';
 import { RequestDetailNav } from '../request-detail/request-detail-nav';
 import { CHANNEL_LABELS } from '../shared/source-labels';
 import { SourceRef } from '../shared/source-ref';
@@ -29,7 +29,7 @@ import { TranslatePipe, plural } from '../i18n/i18n';
     TranslatePipe,
     ProjectBadge,
     ChannelIcon,
-    ProgressBar,
+    StatusCounters,
     SourceRef,
     LucideChevronDown,
     LucideChevronRight,
@@ -46,6 +46,7 @@ import { TranslatePipe, plural } from '../i18n/i18n';
 export class GroupHeader {
   private readonly requestNav = inject(RequestDetailNav);
   private readonly updatesNav = inject(ProjectUpdatesNav);
+  private readonly requests = inject(RequestsService);
 
   readonly group = input.required<TaskGroup>();
   readonly expanded = input(false);
@@ -109,8 +110,21 @@ export class GroupHeader {
       .join(' · ');
   });
 
-  protected readonly requestDone = computed(() => {
+  /** Every task of the request, read the first time the pointer is over its counters. */
+  protected readonly requestTasks = signal<RequestTask[] | null>(null);
+  private loading = false;
+
+  protected async loadTasks(): Promise<void> {
     const r = this.request();
-    return r ? doneLabel(r.counts) : '';
-  });
+    if (!r || this.loading) {
+      return;
+    }
+    this.loading = true;
+    try {
+      this.requestTasks.set(sortTasks((await this.requests.detail(r.id)).tasks));
+    } catch {
+      // The counters stay as they are: no details in the console (CLAUDE.md, Sicurezza).
+      this.loading = false;
+    }
+  }
 }

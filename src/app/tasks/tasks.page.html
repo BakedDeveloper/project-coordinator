@@ -116,7 +116,7 @@
                   <li class="task">
                     <button type="button" class="task__title" (click)="open(task, $event)">
                       <app-source-ref
-                        [source]="mode() === 'richieste' ? null : task.requestNumber"
+                        [source]="task.requestNumber"
                         [position]="task.requestPosition"
                         [last]="lastOf(task)"
                       />

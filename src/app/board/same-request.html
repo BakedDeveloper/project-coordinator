@@ -36,22 +36,31 @@
           <span class="same__meta">{{ m }}</span>
         }
       </p>
-      <div class="same__progress">
-        <app-progress-bar class="same__bar" [counts]="s.summary.counts" />
-        <span class="same__done">{{ done(s.summary) }}</span>
-      </div>
+      <app-status-counters [counts]="s.summary.counts" [tasks]="s.tasks" />
       <ul class="same__tasks">
         @for (task of s.tasks; track task.id) {
-          <li class="same__task" [class.same__task--this]="task.id === taskId()">
-            <span class="dot" [class]="'dot group--' + task.group" aria-hidden="true"></span>
+          <li
+            class="same__task"
+            [class.same__task--this]="task.id === taskId()"
+            [class.same__task--done]="task.group === 'done'"
+          >
+            <app-group-icon [group]="task.group" />
             @if (canOpen(task)) {
               <button type="button" class="same__open" (click)="openTask.emit(task.id)">
-                <app-source-ref [position]="task.position" [last]="s.summary.lastPosition" />
+                <app-source-ref
+                  [source]="task.position === null ? null : s.summary.number"
+                  [position]="task.position"
+                  [last]="s.summary.lastPosition"
+                />
                 <span [textContent]="task.title"></span>
               </button>
             } @else {
               <span class="same__name">
-                <app-source-ref [position]="task.position" [last]="s.summary.lastPosition" />
+                <app-source-ref
+                  [source]="task.position === null ? null : s.summary.number"
+                  [position]="task.position"
+                  [last]="s.summary.lastPosition"
+                />
                 <span [textContent]="task.title"></span>
               </span>
             }

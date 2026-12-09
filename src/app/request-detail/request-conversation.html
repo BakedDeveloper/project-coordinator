@@ -70,7 +70,11 @@
     <ul class="asked" [attr.aria-label]="'Domande' | t">
       @for (q of entry.asked; track q.itemId) {
         <li class="asked__item">
-          <app-source-ref [position]="q.position" [last]="lastPosition()" />
+          <app-source-ref
+            [source]="requestNumber()"
+            [position]="q.position"
+            [last]="lastPosition()"
+          />
           <span class="asked__text">{{ q.description }}</span>
           <span class="state" [class.state--answered]="q.answered">
             {{ (q.answered ? 'Risposta' : 'In attesa') | t }}
@@ -85,7 +89,11 @@
         <li class="answers__item">
           <span aria-hidden="true">✓</span>
           {{ 'Risponde a' | t }}
-          <app-source-ref [position]="a.position" [last]="lastPosition()" />
+          <app-source-ref
+            [source]="requestNumber()"
+            [position]="a.position"
+            [last]="lastPosition()"
+          />
           @if (a.answer; as text) {
             <span class="answers__text">{{ text }}</span>
           }
@@ -120,12 +128,7 @@
     @if (!fromMe()) {
       <label class="field">
         <span>{{ 'Nome' | t }}</span>
-        <input
-          type="text"
-          maxlength="120"
-          [value]="author()"
-          (input)="author.set(value($event))"
-        />
+        <input type="text" maxlength="120" [value]="author()" (input)="author.set(value($event))" />
       </label>
     }
     <label class="field">
@@ -149,12 +152,7 @@
     </div>
     <label class="field">
       <span>{{ 'Oggetto o titolo (facoltativo)' | t }}</span>
-      <input
-        type="text"
-        maxlength="300"
-        [value]="subject()"
-        (input)="subject.set(value($event))"
-      />
+      <input type="text" maxlength="300" [value]="subject()" (input)="subject.set(value($event))" />
     </label>
     <label class="field">
       <span>{{ 'Testo, parola per parola' | t }}</span>

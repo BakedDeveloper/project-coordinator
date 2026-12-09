@@ -53,12 +53,29 @@ const task = (t: Partial<SectionTask>): SectionTask => ({
   featureId: 'f1',
   requestId: null,
   requestTitle: null,
+  requestNumber: null,
   ...t,
 });
 
 const TASKS: SectionTask[] = [
-  task({ id: 'a', title: 'Excel', group: 'ready', requestTitle: 'Mail di Alfredo', position: 4 }),
-  task({ id: 'b', title: 'Limite', group: 'needs_answer', waitingOn: 'Alfredo' }),
+  task({
+    id: 'a',
+    title: 'Excel',
+    group: 'ready',
+    requestId: 'r1',
+    requestTitle: 'Mail di Alfredo',
+    requestNumber: 13,
+    position: 4,
+  }),
+  task({
+    id: 'b',
+    title: 'Limite',
+    group: 'needs_answer',
+    waitingOn: 'Alfredo',
+    requestId: 'r2',
+    requestTitle: 'Call con Andrea',
+    requestNumber: 4,
+  }),
   task({ id: 'c', title: 'Notturno', group: 'blocked' }),
   task({ id: 'd', title: 'CSV', group: 'done' }),
   task({ id: 'e', title: 'Senza sezione', featureId: null }),
@@ -81,6 +98,8 @@ async function setup(fail = false) {
   return { fixture, element: fixture.nativeElement as HTMLElement, service };
 }
 
+const LABELS = ['R4', 'R13', 'altri'];
+
 const text = (e: Element | null) => e?.textContent?.replace(/\s+/g, ' ').trim();
 
 describe('SectionsMap (issue #88, idea 1)', () => {
@@ -89,12 +108,12 @@ describe('SectionsMap (issue #88, idea 1)', () => {
 
     expect(service.progress).toHaveBeenCalledWith('p1');
     expect(text(element.querySelector('.overview__percent'))).toBe('33% fatto');
-    expect([...element.querySelectorAll('.legend__item')].map((e) => text(e))).toEqual([
-      '2 fatti',
-      '2 si possono fare',
-      '1 aspetta una risposta',
-      '1 bloccato',
-    ]);
+    const overview = element.querySelector('.overview app-status-counters')!;
+    expect(text(overview.querySelector('.visually-hidden'))).toBe(
+      '6 task: 2 fatti, 2 si possono fare, 1 aspetta una risposta, 1 bloccato',
+    );
+    // On hover, the tasks grouped by request: the requests by number, then the others.
+    expect([...overview.querySelectorAll('.row__label')].map((e) => text(e))).toEqual(LABELS);
   });
 
   it('has one tile per section, as large as its tasks, with what waits; no section dashed', async () => {
@@ -107,8 +126,8 @@ describe('SectionsMap (issue #88, idea 1)', () => {
     ]);
     expect(text(tiles[0].querySelector('.tile__meta'))).toBe('4 task · 2 richieste');
     expect(text(tiles[0].querySelector('.tile__percent'))).toBe('25% fatto');
-    expect(text(tiles[0].querySelector('.tile__remaining'))).toBe(
-      '1 si può fare · 1 aspetta una risposta · 1 bloccato',
+    expect(text(tiles[0].querySelector('app-status-counters .visually-hidden'))).toBe(
+      '4 task: 1 fatto, 1 si può fare, 1 aspetta una risposta, 1 bloccato',
     );
     expect([...tiles[0].querySelectorAll('.tile__pending')].map((e) => text(e))).toEqual([
       'Limite: Aspetta Alfredo',
@@ -133,7 +152,7 @@ describe('SectionsMap (issue #88, idea 1)', () => {
     expect(rows).toEqual([
       'Fatto: CSV',
       'Si può fare: Excel. Richiesta: Mail di Alfredo · n.4',
-      'Manca una risposta: Limite. Aspetta Alfredo',
+      'Manca una risposta: Limite. Aspetta Alfredo. Richiesta: Call con Andrea',
       'Bloccato: Notturno. Dipende da un altro task',
     ]);
 

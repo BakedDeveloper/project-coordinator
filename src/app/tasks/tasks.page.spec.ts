@@ -53,6 +53,7 @@ const DATA: TasksTree = {
       title: 'Export in Excel',
       featureId: 's1',
       requestId: 'r1',
+      requestNumber: 3,
       requestPosition: 1,
       status: 'in_progress',
       effectiveDueDate: '2026-11-26',
@@ -168,9 +169,11 @@ describe('TasksPage (issue #72)', () => {
       'p2',
       'p2/-',
     ]);
-    expect(text(element.querySelector('.list__title'))).toBe('3 Fonte 3: Viaggi');
+    expect(text(element.querySelector('.list__title'))).toBe('R3Richiesta 3: Viaggi');
     expect(text(element.querySelector('.detail'))).toBe('Alfredo via Teams Apri la richiesta');
-    expect(text(element.querySelector('.task__title'))).toBe('1/10task 1 di 10: Export in Excel');
+    expect(text(element.querySelector('.task__title'))).toBe(
+      'R3.1Richiesta 3, task 1 di 10: Export in Excel',
+    );
   });
 
   it('opens the task detail from a title', async () => {

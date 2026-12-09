@@ -171,26 +171,35 @@
   cursor: pointer;
 }
 
-.pill {
+.task__icon {
+  margin: 0.125rem 0.25rem 0 0;
+}
+
+/* A done task: struck through, in the secondary text colour (still 4.5:1). */
+.task--done .task__title {
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+}
+
+.state {
   flex: none;
-  padding: 0 0.5rem;
-  border-radius: 999px;
-  background: var(--color-surface-muted);
   font-size: 0.75rem;
   font-weight: 700;
 }
 
-.pill--done {
+.state--done {
   color: var(--color-status-done);
 }
-.pill--ready {
+.state--ready {
   color: var(--color-status-todo);
 }
-.pill--needs_answer,
-.pill--on_hold {
+.state--needs_answer {
   color: var(--color-status-in-progress-text);
 }
-.pill--blocked {
+.state--on_hold {
+  color: var(--color-status-on-hold);
+}
+.state--blocked {
   color: var(--color-status-blocked);
 }
 

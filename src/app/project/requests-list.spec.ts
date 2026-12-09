@@ -29,7 +29,7 @@ const ALL_DONE: RequestSummary = {
   date: '2026-11-20',
   lastPosition: null,
   projectId: 'p1',
-  number: null,
+  number: 4,
   counts: counts({ total: 4, done: 4, donePercent: 100 }),
 };
 
@@ -41,7 +41,7 @@ const OPEN: RequestSummary = {
   date: '2026-11-12',
   lastPosition: null,
   projectId: 'p1',
-  number: null,
+  number: 3,
   counts: counts({ total: 3, done: 1, ready: 1, needsAnswer: 1, donePercent: 33 }),
 };
 
@@ -120,16 +120,17 @@ describe('RequestsList (issue #88)', () => {
 
     expect(service.listForProject).toHaveBeenCalledWith('p1');
     const titles = [...element.querySelectorAll('.request__title')].map((e) => e.textContent);
-    expect(titles).toEqual(['Mail di Alfredo', 'Richieste di Andrea']);
+    expect(titles).toEqual([
+      'R3Richiesta 3: Mail di Alfredo',
+      'R4Richiesta 4: Richieste di Andrea',
+    ]);
     expect(element.textContent).toContain('2 richieste · 7 task');
     const first = element.querySelector('.request')!;
     expect(first.textContent).toContain('Email · Alfredo · 12 nov');
-    expect(first.textContent).toContain('1 di 3 fatti');
-    expect(first.textContent).toContain('1 aspetta risposta');
-    expect(first.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe(
-      '1 fatto, 1 si può fare, 1 aspetta una risposta',
+    expect(first.querySelector('app-status-counters .visually-hidden')!.textContent).toBe(
+      '3 task: 1 fatto, 1 si può fare, 1 aspetta una risposta',
     );
-    expect(first.querySelectorAll('.bar__segment')).toHaveLength(3);
+    expect(first.querySelectorAll('app-status-counters app-group-icon')).toHaveLength(3);
     expect(element.querySelectorAll('.request')[1].textContent).toContain('tutto fatto');
   });
 

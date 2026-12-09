@@ -46,7 +46,7 @@ const request = (id: string, title: string, percent: number): RequestSummary => 
   date: '2026-11-12',
   lastPosition: null,
   projectId: 'p1',
-  number: null,
+  number: 3,
   counts: counts({ donePercent: percent }),
 });
 
@@ -66,6 +66,7 @@ const task = (t: Partial<SectionTask>): SectionTask => ({
   featureId: 'f1',
   requestId: 'r1',
   requestTitle: 'Mail di Alfredo',
+  requestNumber: 3,
   ...t,
 });
 
@@ -113,7 +114,7 @@ describe('CrossTable (issue #88, idea 3)', () => {
 
     const heads = [...element.querySelectorAll('thead th')].map((e) => text(e));
     expect(heads).toEqual([
-      'Mail di Alfredo, Email · Alfredo · 12 nov',
+      'R3Richiesta 3: Mail di Alfredo, Email · Alfredo · 12 nov',
       'Senza richiesta, task senza fonte collegata',
       'fatto',
     ]);
@@ -155,10 +156,10 @@ describe('CrossTable (issue #88, idea 3)', () => {
 
     expect(button.getAttribute('aria-expanded')).toBe('true');
     const panel = element.querySelector('#cross-tasks')!;
-    expect(text(panel.querySelector('h2'))).toBe('Export × Mail di Alfredo');
+    expect(text(panel.querySelector('h2'))).toBe('R3Richiesta 3: Export × Mail di Alfredo');
     expect([...panel.querySelectorAll('.task')].map((e) => text(e))).toEqual([
-      'Fatto: 1task 1: CSV',
-      'Manca una risposta: 2task 2: Limite. Aspetta Alfredo',
+      'Fatto: R3.1Richiesta 3, task 1: CSV',
+      'Manca una risposta: R3.2Richiesta 3, task 2: Limite. Aspetta Alfredo',
     ]);
   });
 

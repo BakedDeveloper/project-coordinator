@@ -26,6 +26,8 @@ export interface AskedEvent {
 export class RequestOpen {
   readonly people = input.required<PersonOpen[]>();
   readonly requestDate = input<string | null>(null);
+  /** The number of the request, for the R13.3 badges. */
+  readonly requestNumber = input<number | null>(null);
   readonly lastPosition = input<number | null>(null);
   /** The ids of the questions being saved as asked: their buttons wait. */
   readonly saving = input(false);

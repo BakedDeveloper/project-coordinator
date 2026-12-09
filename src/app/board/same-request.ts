@@ -2,8 +2,9 @@ import { Component, computed, effect, inject, input, output, signal } from '@ang
 
 import { formatShortDate, toIsoDate } from '../all-projects/all-projects.model';
 import { RequestsService, type RequestSummary, type RequestTask } from '../data/requests.service';
-import { GROUP_LABELS, doneLabel, sortTasks } from '../project/requests.model';
-import { ProgressBar } from '../shared/progress-bar';
+import { GROUP_LABELS, sortTasks } from '../project/requests.model';
+import { GroupIcon } from '../shared/group-icon';
+import { StatusCounters } from '../shared/status-counters';
 import { RequestDetailNav } from '../request-detail/request-detail-nav';
 import { CHANNEL_LABELS } from '../shared/source-labels';
 import { SourceRef } from '../shared/source-ref';
@@ -22,7 +23,7 @@ type State =
  */
 @Component({
   selector: 'app-same-request',
-  imports: [TranslatePipe, ProgressBar, SourceRef],
+  imports: [TranslatePipe, GroupIcon, StatusCounters, SourceRef],
   templateUrl: './same-request.html',
   styleUrl: './same-request.css',
 })
@@ -101,10 +102,6 @@ export class SameRequest {
     ]
       .filter((part) => part !== null)
       .join(' · ');
-  }
-
-  protected done(summary: RequestSummary): string {
-    return doneLabel(summary.counts);
   }
 
   /** "fatto il 20 nov · domanda aperta", "questo · si può fare", "aspetta una risposta"… */
