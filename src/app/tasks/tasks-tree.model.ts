@@ -5,11 +5,15 @@ import type {
   TreeSection,
   TreeTask,
 } from '../data/tasks-tree.service';
+import { samePerson } from '../filters/filter.model';
 import { sourceSummary } from '../shared/source-labels';
 import { labels } from '../i18n/i18n';
 
-/** How a project is divided under its node (issue #72): by section or by request. */
-export type TreeMode = 'sezioni' | 'richieste';
+/**
+ * How a project is divided under its node: by section or by request (issue #72), or by the
+ * person who asked (issue #134).
+ */
+export type TreeMode = 'sezioni' | 'richieste' | 'persone';
 
 /** A branch under a project: one section, one request, or the tasks with neither. */
 export interface TreeGroup {
@@ -47,6 +51,7 @@ export interface VisibleRow {
 export const NONE_LABELS: Readonly<Record<TreeMode, string>> = labels({
   sezioni: 'Senza sezione',
   richieste: 'Senza richiesta',
+  persone: 'Senza persona',
 });
 
 /**
@@ -70,7 +75,9 @@ export function buildTree(data: TasksTree, tasks: readonly TreeTask[], mode: Tre
     const groups =
       mode === 'sezioni'
         ? sectionGroups(project.id, data.sections, own)
-        : requestGroups(project.id, data.requests, own);
+        : mode === 'persone'
+          ? personGroups(project.id, own)
+          : requestGroups(project.id, data.requests, own);
     return [{ project, count: own.length, groups }];
   });
 }
@@ -126,6 +133,36 @@ function requestGroups(
       tasks.filter((t) => !t.requestId || !known.has(t.requestId)),
     ),
   );
+  return groups.filter((g) => g.tasks.length > 0);
+}
+
+/** One group per person of the source (first spelling wins), by name; then the tasks without. */
+function personGroups(projectId: string, tasks: readonly TreeTask[]): TreeGroup[] {
+  const byPerson = new Map<string, { name: string; tasks: TreeTask[] }>();
+  const without: TreeTask[] = [];
+  for (const task of tasks) {
+    const key = samePerson(task.source.person);
+    if (key === '') {
+      without.push(task);
+      continue;
+    }
+    const group = byPerson.get(key) ?? { name: task.source.person!.trim(), tasks: [] };
+    group.tasks.push(task);
+    byPerson.set(key, group);
+  }
+  const groups: TreeGroup[] = [...byPerson.entries()]
+    .sort(([, a], [, b]) => a.name.localeCompare(b.name, 'it'))
+    .map(([key, g]) => ({
+      key: `${projectId}/p:${key}`,
+      id: null,
+      name: g.name,
+      color: null,
+      detail: null,
+      number: null,
+      lastPosition: null,
+      tasks: g.tasks,
+    }));
+  groups.push(none(projectId, 'persone', without));
   return groups.filter((g) => g.tasks.length > 0);
 }
 

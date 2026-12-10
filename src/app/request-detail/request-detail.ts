@@ -352,6 +352,14 @@ export class RequestDetailPopup {
     this.taskNav.open(task.id, event.currentTarget as HTMLElement);
   }
 
+  /** Only the tasks of this request in Lavoro (issue #134); the popup closes. */
+  protected showInWork(): void {
+    const id = this.nav.requestId();
+    if (id !== null) {
+      this.nav.showInWork(id);
+    }
+  }
+
   protected async copyLink(): Promise<void> {
     try {
       await navigator.clipboard.writeText(window.location.href);

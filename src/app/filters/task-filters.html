@@ -6,16 +6,16 @@
     aria-haspopup="dialog"
     aria-controls="task-filters-panel"
     [attr.aria-expanded]="open()"
-    [class.trigger--active]="chips().length > 0"
+    [class.trigger--active]="activeCount() > 0"
     (click)="openPanel()"
   >
     <svg lucideListFilter class="trigger__icon" aria-hidden="true"></svg>
     {{ 'Filtri' | t }}
-    @if (chips().length > 0) {
-      <span class="trigger__count">· {{ chips().length }}</span>
+    @if (activeCount() > 0) {
+      <span class="trigger__count">· {{ activeCount() }}</span>
     }
   </button>
-  @if (chips().length > 0) {
+  @if (activeCount() > 0) {
     <ul class="chips" [attr.aria-label]="'Filtri attivi' | t">
       @for (chip of chips(); track chip.key) {
         <li class="chip">
@@ -30,7 +30,27 @@
           </button>
         </li>
       }
+      @if (requestChip(); as r) {
+        <li class="chip chip--request">
+          <span class="chip__label"
+            ><app-source-ref [source]="r.number" /><span [textContent]="r.title"></span
+          ></span>
+          <button
+            type="button"
+            class="chip__remove"
+            [attr.aria-label]="'Togli il filtro della richiesta {title}' | t: { title: r.title }"
+            (click)="removeRequest()"
+          >
+            <svg lucideX class="chip__icon" aria-hidden="true"></svg>
+          </button>
+        </li>
+      }
     </ul>
+  }
+  @if (requestIds().length > 0 && !requestChip()) {
+    <app-request-picker [options]="requestOptions()" (chosen)="chooseRequest($event)" />
+  }
+  @if (activeCount() > 0) {
     <button type="button" class="reset-all" (click)="clear()">{{ 'Azzera tutto' | t }}</button>
   }
 </div>

@@ -1,0 +1,33 @@
+<button
+  #button
+  type="button"
+  class="picker__button"
+  aria-controls="task-filters-requests"
+  [attr.aria-expanded]="open()"
+  (click)="open.set(!open())"
+>
+  <svg lucidePlus class="picker__icon" aria-hidden="true"></svg>
+  {{ 'Richiesta' | t }}
+</button>
+@if (open()) {
+  <div class="picker__list" id="task-filters-requests">
+    <p class="picker__head">{{ 'Mostra solo i task di una richiesta' | t }}</p>
+    <ul class="picker__items">
+      @for (r of options(); track r.id) {
+        <li>
+          <button type="button" class="picker__item" (click)="choose(r.id)">
+            <app-source-ref [source]="r.number" /><span
+              class="picker__title"
+              [textContent]="r.title"
+            ></span>
+            <span class="picker__project"
+              ><span class="visually-hidden">, </span>{{ r.projectName }}</span
+            >
+          </button>
+        </li>
+      } @empty {
+        <li class="picker__empty">{{ 'Nessuna richiesta tra questi task.' | t }}</li>
+      }
+    </ul>
+  </div>
+}

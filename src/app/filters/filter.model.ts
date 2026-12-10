@@ -225,7 +225,7 @@ export function withField<K extends keyof TaskFilters>(
 }
 
 /** The people written on the tasks, once each (first spelling wins), by name. */
-export function sourcePeople(tasks: readonly FilterableTask[]): string[] {
+export function sourcePeople(tasks: readonly Pick<FilterableTask, 'source'>[]): string[] {
   const byKey = new Map<string, string>();
   for (const task of tasks) {
     const key = samePerson(task.source.person);

@@ -2,6 +2,7 @@ import type { CalendarItem } from '../data/calendar.service';
 import {
   addMonths,
   byDay,
+  calendarMatches,
   dayLong,
   monday,
   monthWeeks,
@@ -21,6 +22,8 @@ const item = (i: Partial<CalendarItem>): CalendarItem => ({
   projectName: 'Reply · Fleet',
   projectShort: 'Fleet',
   color: null,
+  projectScope: 'work',
+  task: null,
   ...i,
 });
 
@@ -76,5 +79,42 @@ describe('calendar model (issue #71)', () => {
       { id: 'p1', short: 'Fleet', color: null, count: 2 },
       { id: 'p2', short: 'Nutrirea', color: null, count: 1 },
     ]);
+  });
+});
+
+describe('calendarMatches (issue #134)', () => {
+  const now = new Date(2026, 11, 2, 9, 0);
+  const task = item({
+    projectId: 'p1',
+    task: {
+      status: 'todo',
+      effectiveDueDate: '2026-12-04',
+      source: { channel: 'teams', person: 'Marco', date: null, note: null },
+      isBlocked: false,
+      isWaiting: false,
+      hasQuestionToAsk: false,
+      hasOpenQuestions: false,
+      changedByProjectAt: null,
+      requestId: 'r1',
+      requestNumber: 13,
+      requestPosition: 3,
+    },
+  });
+  const checkpoint = item({ kind: 'checkpoint', taskId: null, projectId: 'p1' });
+
+  it('judges a task by its task, the request filter included', () => {
+    expect(calendarMatches(task, {}, null, now)).toBe(true);
+    expect(calendarMatches(task, { people: ['marco'] }, null, now)).toBe(true);
+    expect(calendarMatches(task, { people: ['Laura'] }, null, now)).toBe(false);
+    expect(calendarMatches(task, {}, 'r1', now)).toBe(true);
+    expect(calendarMatches(task, {}, 'r2', now)).toBe(false);
+    expect(calendarMatches(task, { scope: 'personal' }, null, now)).toBe(false);
+  });
+
+  it('shows a checkpoint with the project filters only', () => {
+    expect(calendarMatches(checkpoint, { projects: ['p1'], scope: 'work' }, null, now)).toBe(true);
+    expect(calendarMatches(checkpoint, { projects: ['p2'] }, null, now)).toBe(false);
+    expect(calendarMatches(checkpoint, { signals: ['blocked'] }, null, now)).toBe(false);
+    expect(calendarMatches(checkpoint, {}, 'r1', now)).toBe(false);
   });
 });

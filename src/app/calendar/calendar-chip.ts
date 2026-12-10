@@ -4,6 +4,7 @@ import { LucideFlag, LucideHourglass } from '@lucide/angular';
 
 import { projectColor } from '../all-projects/all-projects.model';
 import type { CalendarItem } from '../data/calendar.service';
+import { SourceRef } from '../shared/source-ref';
 import { TaskDetailNav } from '../task-detail/task-detail-nav';
 import { TranslatePipe } from '../i18n/i18n';
 
@@ -14,7 +15,7 @@ import { TranslatePipe } from '../i18n/i18n';
  */
 @Component({
   selector: 'app-calendar-chip',
-  imports: [TranslatePipe, NgTemplateOutlet, LucideFlag, LucideHourglass],
+  imports: [TranslatePipe, NgTemplateOutlet, LucideFlag, LucideHourglass, SourceRef],
   template: `
     @let i = item();
     @if (i.taskId; as taskId) {
@@ -44,7 +45,12 @@ import { TranslatePipe } from '../i18n/i18n';
       } @else if (i.kind === 'waiting') {
         <svg lucideHourglass class="icon" aria-hidden="true"></svg>
       }
-      <span class="text">{{ i.title }}</span>
+      <span class="text">
+        @if (wide() && i.kind === 'task' && i.task?.requestNumber) {
+          <app-source-ref [source]="i.task!.requestNumber" [position]="i.task!.requestPosition" />
+        }
+        {{ i.title }}</span
+      >
       @if (late()) {
         <span class="visually-hidden"> {{ '(in ritardo)' | t }}</span>
       }

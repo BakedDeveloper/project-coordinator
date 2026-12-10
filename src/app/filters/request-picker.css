@@ -1,0 +1,110 @@
+/* Every button here: no browser look, at least 40px tall for touch. */
+button {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* «+ Richiesta» and its list, drawn over the page so nothing moves (issue 134). */
+:host {
+  position: relative;
+  display: inline-block;
+}
+
+.picker__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-style: dashed;
+  font-weight: 600;
+}
+
+.picker__button[aria-expanded='true'] {
+  border-style: solid;
+  border-color: var(--color-accent);
+}
+
+.picker__list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: min(24rem, 60dvh);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  box-shadow: 0 0.375rem 1.125rem var(--color-shadow);
+}
+
+.picker__head {
+  margin: 0;
+  padding: 0.625rem 0.875rem 0.375rem;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.picker__items {
+  margin: 0;
+  padding: 0 0 0.375rem;
+  list-style: none;
+}
+
+.picker__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 0.25rem;
+  border: none;
+  border-radius: 0;
+  text-align: left;
+}
+
+.picker__item:hover,
+.picker__item:focus-visible {
+  background: var(--color-surface-muted);
+}
+
+.picker__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker__project {
+  flex-shrink: 0;
+  max-width: 8rem;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker__empty {
+  padding: 0.5rem 0.875rem;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.picker__icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}

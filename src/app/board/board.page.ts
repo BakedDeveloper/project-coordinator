@@ -1,9 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 
 import { toIsoDate } from '../all-projects/all-projects.model';
 import { BoardService, type BoardTask, type PausedProject } from '../data/board.service';
 import { matchesFilters, sourcePeople } from '../filters/filter.model';
 import { FiltersStore } from '../filters/filters.store';
+import { injectRequestFilter, matchesRequest } from '../filters/request-filter';
 import { TaskFiltersBar, type FilterProject } from '../filters/task-filters';
 import { CLOCK } from '../shared/clock';
 import { BoardColumns } from './board-columns';
@@ -29,6 +30,10 @@ export class BoardPage {
   private readonly board = inject(BoardService);
   private readonly clock = inject(CLOCK);
   private readonly filtersStore = inject(FiltersStore);
+  private readonly requestFilter = injectRequestFilter();
+
+  /** Inside Lavoro (issue #134): the page title is Lavoro's. */
+  readonly embedded = input(false);
 
   protected readonly state = signal<LoadState>('loading');
   protected readonly today = signal(toIsoDate(this.clock()));
@@ -42,9 +47,10 @@ export class BoardPage {
   private readonly allColumns = computed(() => buildColumns(this.tasks(), ALL, this.since()));
   protected readonly columns = computed(() => {
     const filters = this.filtersStore.filters();
+    const request = this.requestFilter();
     const now = this.now();
     return buildColumns(
-      this.tasks().filter((t) => matchesFilters(t, filters, now)),
+      this.tasks().filter((t) => matchesRequest(t, request) && matchesFilters(t, filters, now)),
       ALL,
       this.since(),
     );
@@ -78,9 +84,17 @@ export class BoardPage {
     return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'it'));
   });
   protected readonly people = computed(() => sourcePeople(this.tasks()));
+  /** The requests of the tasks on the board, for «+ Richiesta». */
+  protected readonly requestIds = computed(() => [
+    ...new Set(this.tasks().flatMap((t) => (t.requestId ? [t.requestId] : []))),
+  ]);
 
   /** The suspended projects within the project and scope filters, for the top of Sospeso. */
   protected readonly pausedProjects = computed(() => {
+    // A suspended project is not part of a request: with the request filter it does not show.
+    if (this.requestFilter() !== null) {
+      return [];
+    }
     const { projects, scope } = this.filtersStore.filters();
     return this.paused().filter(
       (p) => (!scope || p.scope === scope) && (!projects || projects.includes(p.id)),

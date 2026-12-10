@@ -122,9 +122,17 @@
 }
 
 .group {
+  flex-wrap: wrap;
   align-items: center;
   margin-top: 1rem;
   font-size: 0.9375rem;
+}
+
+/* The counters of the request (issue 134), on the right of its title. */
+.group__counters {
+  margin-left: auto;
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 
 .badge {

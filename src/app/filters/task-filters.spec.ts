@@ -1,10 +1,17 @@
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+
+import { RequestsService } from '../data/requests.service';
 
 import { FiltersStore } from './filters.store';
 import { TaskFiltersBar } from './task-filters';
 
 async function setup(showProjects = true) {
-  await TestBed.configureTestingModule({ imports: [TaskFiltersBar] }).compileComponents();
+  await TestBed.configureTestingModule({
+    imports: [TaskFiltersBar],
+    providers: [provideRouter([])],
+  }).compileComponents();
   const fixture = TestBed.createComponent(TaskFiltersBar);
   fixture.componentRef.setInput('showProjects', showProjects);
   fixture.componentRef.setInput('people', ['Alfredo', 'Marta']);
@@ -117,5 +124,93 @@ describe('TaskFiltersBar', () => {
     await fixture.whenStable();
 
     expect(store.filters()).toEqual({ due: 'week' });
+  });
+});
+
+describe('TaskFiltersBar, the request filter (issue #134)', () => {
+  const R1 = '00000000-0000-4000-8000-000000000001';
+  const summary = (id: string, number: number, title: string, projectId = 'p1') => ({
+    id,
+    projectId,
+    title,
+    channel: null,
+    person: null,
+    date: null,
+    number,
+    lastPosition: null,
+    counts: {
+      total: 1,
+      done: 0,
+      onHold: 0,
+      blocked: 0,
+      needsAnswer: 0,
+      ready: 1,
+      doneWithQuestions: 0,
+      donePercent: 0,
+    },
+  });
+
+  async function setupRequests(params: Record<string, string> = {}) {
+    const summaries = vi.fn(
+      async () =>
+        new Map([
+          [R1, summary(R1, 13, 'Lista di Marco')],
+          ['r2', summary('r2', 4, 'Chiamata')],
+        ]),
+    );
+    await TestBed.configureTestingModule({
+      imports: [TaskFiltersBar],
+      providers: [provideRouter([]), { provide: RequestsService, useValue: { summaries } }],
+    }).compileComponents();
+    await TestBed.inject(Router).navigate([], { queryParams: params });
+    const fixture = TestBed.createComponent(TaskFiltersBar);
+    fixture.componentRef.setInput('projects', [
+      { id: 'p1', name: 'Alfa', color: null, scope: 'work' },
+    ]);
+    fixture.componentRef.setInput('requestIds', [R1, 'r2']);
+    const element = fixture.nativeElement as HTMLElement;
+    const settle = async () => {
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      await fixture.whenStable();
+    };
+    await settle();
+    return { element, settle, summaries };
+  }
+
+  it('lists the requests of the tasks and filters by the one chosen, in the address', async () => {
+    const { element, settle } = await setupRequests();
+    const add = element.querySelector<HTMLButtonElement>('.picker__button')!;
+    expect(add.textContent?.trim()).toBe('Richiesta');
+
+    add.click();
+    await settle();
+    const items = [...element.querySelectorAll<HTMLButtonElement>('.picker__item')];
+    expect(items.map((b) => b.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      'R13Richiesta 13: Lista di Marco, Alfa',
+      'R4Richiesta 4: Chiamata, Alfa',
+    ]);
+
+    items[0].click();
+    await settle();
+    expect(TestBed.inject(Location).path()).toContain(`filtro-richiesta=${R1}`);
+    expect(element.querySelector('.chip--request .chip__label')?.textContent).toContain(
+      'Lista di Marco',
+    );
+    expect(element.querySelector('.trigger__count')?.textContent).toBe('· 1');
+    expect(element.querySelector('.picker__button')).toBeNull();
+  });
+
+  it('removes the request filter from its chip', async () => {
+    const { element, settle } = await setupRequests({ 'filtro-richiesta': R1 });
+    const remove = element.querySelector<HTMLButtonElement>('.chip--request .chip__remove')!;
+    expect(remove.getAttribute('aria-label')).toBe(
+      'Togli il filtro della richiesta Lista di Marco',
+    );
+
+    remove.click();
+    await settle();
+    expect(TestBed.inject(Location).path()).not.toContain('filtro-richiesta');
+    expect(element.querySelector('.chip--request')).toBeNull();
   });
 });

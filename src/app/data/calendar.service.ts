@@ -1,6 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 
+import type { BoardTaskStatus } from './board.service';
+import type { ProjectScope } from './priorities.service';
+import { readSource, type RequestSource } from './request-source';
 import { SUPABASE } from './supabase.client';
+import { readSignals } from './task-signals';
 import { t } from '../i18n/i18n';
 
 /** What a day of the calendar holds (issue #71). */
@@ -22,7 +26,33 @@ export interface CalendarItem {
   projectShort: string;
   /** `projects.color`; null when the project has none. */
   color: string | null;
+  /** Null for a project whose scope is not known. */
+  projectScope: ProjectScope | null;
+  /**
+   * The task behind a task or a question to ask, for the shared filters and the R13.3 badge
+   * (issue #134); null for a checkpoint.
+   */
+  task: CalendarTask | null;
 }
+
+/** What the filters and the badge read of the task of an item. */
+export interface CalendarTask {
+  status: BoardTaskStatus;
+  effectiveDueDate: string | null;
+  source: RequestSource;
+  isBlocked: boolean;
+  isWaiting: boolean;
+  hasQuestionToAsk: boolean;
+  hasOpenQuestions: boolean;
+  changedByProjectAt: string | null;
+  requestId: string | null;
+  requestNumber: number | null;
+  requestPosition: number | null;
+}
+
+// Literal string: supabase-js derives the row type from it.
+const TASK_COLUMNS =
+  'id, title, status, project_id, effective_due_date, is_blocked, is_waiting, has_question_to_ask, source_channel, source_person, source_date, source_note, close_open_questions, last_changed_by, updated_at, request_id, request_position, request_number, project_focus_today';
 
 /** Raised when the calendar cannot be read. It carries no database data. */
 export class CalendarError extends Error {
@@ -57,13 +87,16 @@ export class CalendarService {
 
     const [projects, tasks, checkpoints, waiting] = await Promise.all([
       safe(
-        this.supabase.from('projects').select('id, name, short_name, color').eq('status', 'active'),
+        this.supabase
+          .from('projects')
+          .select('id, name, short_name, color, scope')
+          .eq('status', 'active'),
       ),
       safe(
         range(
           this.supabase
             .from('v_tasks')
-            .select('id, title, project_id, effective_due_date')
+            .select(TASK_COLUMNS)
             .in('status', OPEN)
             .eq('project_status', 'active'),
           'effective_due_date',
@@ -110,7 +143,7 @@ export class CalendarService {
         : await safe(
             this.supabase
               .from('v_tasks')
-              .select('id, title, project_id')
+              .select(TASK_COLUMNS)
               .in('id', askIds)
               .in('status', OPEN)
               .eq('project_status', 'active'),
@@ -128,6 +161,7 @@ export class CalendarService {
       title: string,
       date: string,
       projectId: string | null,
+      task: CalendarTask | null,
     ): CalendarItem[] => {
       const project = projectId ? byProject.get(projectId) : undefined;
       if (!project) {
@@ -144,17 +178,28 @@ export class CalendarService {
           projectName: project.name,
           projectShort: project.short_name?.trim() || project.name,
           color: project.color,
+          projectScope:
+            project.scope === 'work' || project.scope === 'personal' ? project.scope : null,
+          task,
         },
       ];
     };
 
     return [
       ...checkpoints.data.flatMap((c) =>
-        item('checkpoint', c.id, null, c.name, c.due_date, c.project_id),
+        item('checkpoint', c.id, null, c.name, c.due_date, c.project_id, null),
       ),
       ...tasks.data.flatMap((t) =>
         t.id && t.effective_due_date
-          ? item('task', t.id, t.id, t.title ?? '', t.effective_due_date, t.project_id)
+          ? item(
+              'task',
+              t.id,
+              t.id,
+              t.title ?? '',
+              t.effective_due_date,
+              t.project_id,
+              calendarTask(t),
+            )
           : [],
       ),
       ...waiting.data.flatMap((w) => {
@@ -166,8 +211,35 @@ export class CalendarService {
         const title = person
           ? t('Chiedere a {person}: {text}', { person, text: w.description })
           : w.description;
-        return item('waiting', w.id, task.id, title, w.ask_by, task.project_id);
+        return item('waiting', w.id, task.id, title, w.ask_by, task.project_id, calendarTask(task));
       }),
     ];
   }
+}
+
+type TaskRow = Parameters<typeof readSource>[0] &
+  Parameters<typeof readSignals>[0] & {
+    status: string | null;
+    effective_due_date: string | null;
+    is_blocked: boolean | null;
+    is_waiting: boolean | null;
+    has_question_to_ask: boolean | null;
+    request_number: number | null;
+  };
+
+function calendarTask(row: TaskRow): CalendarTask {
+  const signals = readSignals(row);
+  return {
+    status: (row.status ?? 'todo') as BoardTaskStatus,
+    effectiveDueDate: row.effective_due_date,
+    source: readSource(row),
+    isBlocked: row.is_blocked ?? false,
+    isWaiting: row.is_waiting ?? false,
+    hasQuestionToAsk: row.has_question_to_ask ?? false,
+    hasOpenQuestions: signals.hasOpenQuestions,
+    changedByProjectAt: signals.changedByProjectAt,
+    requestId: signals.requestId,
+    requestNumber: row.request_number,
+    requestPosition: signals.requestPosition,
+  };
 }

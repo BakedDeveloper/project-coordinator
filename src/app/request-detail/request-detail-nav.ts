@@ -4,6 +4,8 @@ import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 
+import { REQUEST_FILTER_PARAM } from '../filters/request-filter';
+
 /**
  * The address of the request popup (issue #110): `?richiesta=<id>` on the current page opens
  * it over the page, from anywhere in the app, like `?task=` for a task (#106). A task opened
@@ -53,6 +55,20 @@ export class RequestDetailNav {
         replaceUrl: true,
       });
     }
+  }
+
+  /**
+   * Only the tasks of the request in Lavoro (issue #134): the request filter, with the popups
+   * closed. Inside Lavoro the mode stays; elsewhere Lavoro opens on its board.
+   */
+  showInWork(requestId: string): void {
+    this.pushed = false;
+    this.trigger = null;
+    const inWork = this.router.url.startsWith('/lavoro');
+    const queryParams = { [REQUEST_FILTER_PARAM]: requestId, richiesta: null, task: null };
+    void (inWork
+      ? this.router.navigate([], { queryParams, queryParamsHandling: 'merge' })
+      : this.router.navigate(['/lavoro'], { queryParams }));
   }
 
   /** The popup closed: the focus goes back where Simone was. */

@@ -20,8 +20,6 @@ import {
   LucidePanelLeftOpen,
   LucideSquareKanban,
   LucideTrash2,
-  LucideCalendarDays,
-  LucideListTree,
 } from '@lucide/angular';
 
 import { LOGIN_PATH } from '../auth/auth.guards';
@@ -37,12 +35,22 @@ import { TranslatePipe } from '../i18n/i18n';
 import { LanguageService } from '../i18n/language.service';
 
 /** The sections of the side menu, in order. */
+/**
+ * The sections of the side menu, in order. Lavoro holds Board, Elenco and Calendario (issue
+ * #134); their old addresses still work until the new menu (step 8 of #127).
+ */
 const SECTIONS = [
-  { path: '/', label: 'Board', icon: LucideSquareKanban },
-  { path: '/task', label: 'Task', icon: LucideListTree },
+  { path: '/lavoro', label: 'Lavoro', icon: LucideSquareKanban },
   { path: '/priorita', label: 'Priorità', icon: LucideListOrdered },
-  { path: '/calendario', label: 'Calendario', icon: LucideCalendarDays },
 ] as const;
+
+/** A section is current at its address, whatever the mode or the filters in it. */
+const CURRENT = {
+  paths: 'exact',
+  queryParams: 'ignored',
+  matrixParams: 'ignored',
+  fragment: 'ignored',
+} as const;
 
 /** Wide screens have the side menu; narrower ones open it as a drawer. */
 const WIDE = '(min-width: 48rem)';
@@ -87,6 +95,7 @@ export class Shell implements OnInit {
   private readonly menuButton = viewChild.required<ElementRef<HTMLButtonElement>>('menuButton');
 
   protected readonly sections = SECTIONS;
+  protected readonly current = CURRENT;
   protected readonly signingOut = signal(false);
   protected readonly drawerOpen = signal(false);
   private readonly wide = signal(matches(WIDE));

@@ -17,6 +17,8 @@ const item = (i: Partial<CalendarItem>): CalendarItem => ({
   projectName: 'Reply · Fleet',
   projectShort: 'Fleet',
   color: '#2f5f93',
+  projectScope: 'work',
+  task: null,
   ...i,
 });
 
