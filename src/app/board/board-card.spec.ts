@@ -320,10 +320,14 @@ describe('BoardCard reference of the source (issue #110)', () => {
     );
   });
 
-  it('under the title of its request keeps the whole badge but no request line', async () => {
+  it('under the title of its request keeps only «.8» and no request line (issue #130)', async () => {
     const element = await card(true);
 
-    expect(element.querySelector('.ref__number')!.textContent).toBe('3.8');
+    expect(element.querySelector('.ref__number')!.textContent).toBe('.8');
+    expect(element.querySelector('.ref__r')).toBeNull();
+    expect(element.querySelector('.ref + .visually-hidden')!.textContent).toContain(
+      'Richiesta 3, task 8',
+    );
     expect(element.querySelector('.card__request')).toBeNull();
     expect(element.textContent).not.toContain('Lista attività');
   });

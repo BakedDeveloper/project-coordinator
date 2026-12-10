@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import type { ProjectUpdate } from '../data/project-updates.service';
 import { ProjectUpdatesNav } from '../project-updates/project-updates-nav';
 import type { TaskGroup } from './board.model';
+import { boardTask } from '../../testing/board-task.fixture';
 import { GroupHeader } from './group-header';
 
 const GROUP: TaskGroup = {
@@ -69,5 +70,28 @@ describe('GroupHeader, last update of the project (issue #115)', () => {
     TestBed.resetTestingModule();
     const none = await render(null);
     expect(none.querySelector('button.updated')).toBeNull();
+  });
+});
+
+describe('GroupHeader of a project in focus (issue #130)', () => {
+  it('has the sun next to the project, since the cards under it no longer show the project', async () => {
+    await TestBed.configureTestingModule({
+      imports: [GroupHeader],
+      providers: [provideRouter([])],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(GroupHeader);
+    fixture.componentRef.setInput('group', {
+      ...GROUP,
+      tasks: [boardTask({ projectFocus: true })],
+    });
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('.group__focus')).not.toBeNull();
+    expect(element.textContent).toContain('A fuoco oggi.');
+
+    fixture.componentRef.setInput('group', { ...GROUP, tasks: [boardTask({})] });
+    await fixture.whenStable();
+    expect(element.querySelector('.group__focus')).toBeNull();
   });
 });

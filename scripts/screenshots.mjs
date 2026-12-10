@@ -31,6 +31,8 @@ const SHOTS = [
   ['board-wide', '/', 1900, 950],
   ['board-laptop', '/', 1280, 800],
   ['board-phone', '/', 390, 844],
+  // The ring of a request under the pointer: its counters in words (issue #130).
+  ['board-hover', '/', 1900, 950, null, 'app-request-ring'],
   ['detail', `/?task=${id('a1')}`, 1600, 950],
   ['detail-phone', `/?task=${id('a1')}`, 390, 844],
   ['request', `/?richiesta=${id('r13')}`, 1600, 950],
@@ -149,14 +151,6 @@ async function shoot(browser, theme, [name, address, width, height, click, hover
     await page.click(click);
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
-  if (hover) {
-    // Twice: the first hover may ask for the tasks, the second shows them once they arrive.
-    await page.hover(hover);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    await page.mouse.move(0, 0);
-    await page.hover(hover);
-    await new Promise((resolve) => setTimeout(resolve, 300));
-  }
   if (name.startsWith('board')) {
     // Open every group, level after level, to see the cards.
     for (let i = 0; i < 4; i++) {
@@ -165,6 +159,14 @@ async function shoot(browser, theme, [name, address, width, height, click, hover
       );
       await new Promise((resolve) => setTimeout(resolve, 300));
     }
+  }
+  if (hover) {
+    // Twice: the first hover may ask for the tasks, the second shows them once they arrive.
+    await page.hover(hover);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await page.mouse.move(0, 0);
+    await page.hover(hover);
+    await new Promise((resolve) => setTimeout(resolve, 300));
   }
   const dir = join(OUT, LANG, theme);
   mkdirSync(dir, { recursive: true });
