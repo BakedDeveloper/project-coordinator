@@ -1,5 +1,7 @@
 @if (people().length === 0) {
-  <p class="empty">{{ 'Niente di aperto: nessuna domanda da fare e nessuna risposta attesa.' | t }}</p>
+  <p class="empty">
+    {{ 'Niente di aperto: nessuna domanda da fare e nessuna risposta attesa.' | t }}
+  </p>
 }
 @for (person of people(); track person.personId) {
   <section class="person" [attr.aria-labelledby]="'open-' + person.personId">
@@ -22,7 +24,11 @@
                     (change)="toggle(open, $any($event.target).checked)"
                   />
                   <span class="item__text">
-                    <app-source-ref [position]="open.position" [last]="lastPosition()" />
+                    <app-source-ref
+                      [source]="requestNumber()"
+                      [position]="open.position"
+                      [last]="lastPosition()"
+                    />
                     @if (open.item.kind === 'material') {
                       <span class="kind">{{ 'Materiale' | t }}:</span>
                     }
@@ -39,9 +45,7 @@
                 <p class="draft__text" lang="it">{{ draft.text }}</p>
                 <div class="actions">
                   <button type="button" class="button button--primary" (click)="copy(person)">
-                    {{
-                      (copiedFor() === person.personId ? 'Copiato' : 'Copia come messaggio') | t
-                    }}
+                    {{ (copiedFor() === person.personId ? 'Copiato' : 'Copia come messaggio') | t }}
                   </button>
                   <button
                     type="button"
@@ -54,8 +58,7 @@
                 </div>
                 <p class="hint">
                   {{
-                    'Dopo averlo mandato, «Segna come chieste» lo aggiunge alla conversazione.'
-                      | t
+                    'Dopo averlo mandato, «Segna come chieste» lo aggiunge alla conversazione.' | t
                   }}
                 </p>
               </div>
@@ -79,7 +82,11 @@
             @for (open of person.waiting; track open.item.id) {
               <li class="item">
                 <span class="item__text">
-                  <app-source-ref [position]="open.position" [last]="lastPosition()" />
+                  <app-source-ref
+                    [source]="requestNumber()"
+                    [position]="open.position"
+                    [last]="lastPosition()"
+                  />
                   @if (open.item.kind === 'material') {
                     <span class="kind">{{ 'Materiale' | t }}:</span>
                   }

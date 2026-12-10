@@ -6,15 +6,9 @@ import {
   type SectionSummary,
   type SectionTask,
 } from '../data/sections.service';
-import { ProgressBar } from '../shared/progress-bar';
-import {
-  GROUP_LABELS,
-  GROUP_ORDER,
-  groupCount,
-  groupCountLabel,
-  remainingLabel,
-  taskNote,
-} from './requests.model';
+import { GroupIcon } from '../shared/group-icon';
+import { StatusCounters, type StatusTask, type StatusTaskGroup } from '../shared/status-counters';
+import { GROUP_LABELS, GROUP_ORDER, sortTasks, taskNote } from './requests.model';
 import { TaskDetailNav, afterDetailChanges } from '../task-detail/task-detail-nav';
 import { TranslatePipe, TranslatePluralPipe, plural, t } from '../i18n/i18n';
 
@@ -31,7 +25,7 @@ const PENDING_SHOWN = 3;
  */
 @Component({
   selector: 'app-sections-map',
-  imports: [TranslatePluralPipe, TranslatePipe, ProgressBar],
+  imports: [TranslatePluralPipe, TranslatePipe, StatusCounters, GroupIcon],
   templateUrl: './sections-map.html',
   styleUrl: './sections-map.css',
 })
@@ -45,22 +39,11 @@ export class SectionsMap {
   protected readonly state = signal<LoadState>('loading');
   protected readonly progress = signal<ProjectProgress | null>(null);
   private readonly tasks = signal<SectionTask[]>([]);
+  protected readonly allTasks = this.tasks.asReadonly();
   /** The open tile: a feature id, '' for "no section", null for none. */
   protected readonly openKey = signal<string | null>(null);
 
   protected readonly groupLabels = GROUP_LABELS;
-
-  /** The legend of the project bar: "16 fatti", "10 si possono fare"… */
-  protected readonly legend = computed(() => {
-    const progress = this.progress();
-    if (!progress) {
-      return [];
-    }
-    return GROUP_ORDER.filter((g) => groupCount(progress.project, g) > 0).map((group) => ({
-      group,
-      text: groupCountLabel(group, groupCount(progress.project, group)),
-    }));
-  });
 
   protected readonly openSection = computed(() => {
     const key = this.openKey();
@@ -143,8 +126,32 @@ export class SectionsMap {
     return section.counts.donePercent === null ? '–' : `${section.counts.donePercent}%`;
   }
 
-  protected remaining(section: SectionSummary): string {
-    return remainingLabel(section.counts);
+  /**
+   * The tasks grouped by request for the row of icons of the counters: R13, R14…, by number,
+   * then «altri» for the tasks without a request; in each, the request's order.
+   */
+  protected groupsOf(tasks: readonly SectionTask[]): StatusTaskGroup[] {
+    const byRequest = new Map<string | null, SectionTask[]>();
+    for (const task of tasks) {
+      byRequest.set(task.requestId, [...(byRequest.get(task.requestId) ?? []), task]);
+    }
+    const last = Number.MAX_SAFE_INTEGER;
+    return [...byRequest.values()]
+      .sort(
+        (a, b) =>
+          (a[0].requestId === null ? last : (a[0].requestNumber ?? last - 1)) -
+          (b[0].requestId === null ? last : (b[0].requestNumber ?? last - 1)),
+      )
+      .map((list) => ({
+        key: list[0].requestId ?? '',
+        label:
+          list[0].requestId === null
+            ? t('altri')
+            : list[0].requestNumber === null
+              ? (list[0].requestTitle ?? '')
+              : `R${list[0].requestNumber}`,
+        tasks: sortTasks(list) as StatusTask[],
+      }));
   }
 
   /** Up to three tasks waiting for an answer or blocked, for the tile. */
@@ -172,7 +179,7 @@ export class SectionsMap {
       : t('{title} · n.{n}', { title: task.requestTitle ?? '', n: task.position });
   }
 
-  private tasksOf(section: SectionSummary): SectionTask[] {
+  protected tasksOf(section: SectionSummary): SectionTask[] {
     return this.tasks().filter((t) => t.featureId === section.featureId);
   }
 }

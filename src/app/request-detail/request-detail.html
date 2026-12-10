@@ -110,7 +110,7 @@
             <div class="summary">
               <section class="summary__progress">
                 <h3 class="label">{{ 'Avanzamento' | t }}</h3>
-                <app-progress-bar [counts]="l.summary.counts" />
+                <app-status-counters [counts]="l.summary.counts" [tasks]="tasks()" />
               </section>
               @if (sections() || l.detail.note) {
                 <dl class="props">
@@ -132,12 +132,17 @@
             @if (tasks().length > 0) {
               <ul class="tasks">
                 @for (task of tasks(); track task.id) {
-                  <li class="task">
-                    <app-source-ref [position]="task.position" [last]="l.summary.lastPosition" />
+                  <li class="task" [class.task--done]="task.group === 'done'">
+                    <app-group-icon class="task__icon" [group]="task.group" />
+                    <app-source-ref
+                      [source]="task.position === null ? null : l.summary.number"
+                      [position]="task.position"
+                      [last]="l.summary.lastPosition"
+                    />
                     <button type="button" class="task__title" (click)="openTask(task, $event)">
                       {{ task.title }}
                     </button>
-                    <span class="pill" [class]="'pill pill--' + task.group">{{
+                    <span class="state" [class]="'state state--' + task.group">{{
                       groupLabels[task.group]
                     }}</span>
                   </li>
@@ -164,6 +169,7 @@
                   <app-request-open
                     [people]="people()"
                     [requestDate]="l.summary.date"
+                    [requestNumber]="l.summary.number"
                     [lastPosition]="l.summary.lastPosition"
                     [saving]="saving()"
                     (asked)="markAsked($event)"
@@ -171,6 +177,7 @@
                 } @else {
                   <app-request-conversation
                     [entries]="entries()"
+                    [requestNumber]="l.summary.number"
                     [lastPosition]="l.summary.lastPosition"
                     [defaultChannel]="l.summary.channel"
                     [saving]="saving()"

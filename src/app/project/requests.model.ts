@@ -43,34 +43,14 @@ export function doneLabel(counts: GroupCounts): string {
   return plural(counts.total, '{done} di 1 fatto', '{done} di {n} fatti', { done: counts.done });
 }
 
-/** What is left, briefly: "1 aspetta risposta · 1 bloccato", or "tutto fatto". */
-export function pendingLabel(counts: GroupCounts): string | null {
-  if (counts.total === 0) {
-    return null;
-  }
-  const parts: string[] = [];
-  if (counts.needsAnswer > 0) {
-    parts.push(plural(counts.needsAnswer, '1 aspetta risposta', '{n} aspettano risposta'));
-  }
-  if (counts.blocked > 0) {
-    parts.push(plural(counts.blocked, '1 bloccato', '{n} bloccati'));
-  }
-  if (counts.onHold > 0) {
-    parts.push(plural(counts.onHold, '1 sospeso', '{n} sospesi'));
-  }
-  if (counts.doneWithQuestions > 0) {
-    parts.push(
-      plural(
-        counts.doneWithQuestions,
-        '1 fatto con domande aperte',
-        '{n} fatti con domande aperte',
-      ),
-    );
-  }
-  if (parts.length === 0) {
-    return counts.done === counts.total ? t('tutto fatto') : null;
-  }
-  return parts.join(' · ');
+/**
+ * What the counters do not say (issue #128): "1 fatto con domande aperte"; null when there are
+ * none. The groups themselves are in the counters next to it.
+ */
+export function questionsLabel(counts: GroupCounts): string | null {
+  return counts.doneWithQuestions > 0
+    ? plural(counts.doneWithQuestions, '1 fatto con domande aperte', '{n} fatti con domande aperte')
+    : null;
 }
 
 /** The bar read aloud: "3 fatti, 1 si può fare, 1 manca una risposta, 1 bloccato". */

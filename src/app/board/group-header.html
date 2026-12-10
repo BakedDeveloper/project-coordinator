@@ -23,10 +23,12 @@
         <span class="group__meta-text">{{ requestMeta() }}</span>
         <span class="group__here">{{ here() }}</span>
       </span>
-      <span class="group__progress">
-        <app-progress-bar class="group__bar" [counts]="r.counts" />
-        <span class="group__done">{{ requestDone() }}</span>
-      </span>
+      <app-status-counters
+        class="group__progress"
+        [counts]="r.counts"
+        [tasks]="requestTasks()"
+        (wanted)="loadTasks()"
+      />
     </span>
   } @else if (group().project; as project) {
     <app-project-badge

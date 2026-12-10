@@ -126,6 +126,7 @@
                 <span class="task__main">
                   <span class="task__title">
                     <app-source-ref
+                      [source]="task.position === null ? null : (openColumn()?.number ?? null)"
                       [position]="task.position"
                       [last]="openColumn()?.lastPosition ?? null" />
                     <button

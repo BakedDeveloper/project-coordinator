@@ -158,7 +158,7 @@ describe('RequestDetailPopup (issue #110)', () => {
     expect(requests.detail).toHaveBeenCalledWith('r1');
     expect(conversations.load).toHaveBeenCalledWith('r1', ['b', 'a', 'c']);
     expect(element.querySelector('dialog')!.hasAttribute('open')).toBe(true);
-    expect(text(element.querySelector('h2'))).toBe('3 Fonte 3: Lista attività di Alfredo');
+    expect(text(element.querySelector('h2'))).toBe('R3Richiesta 3: Lista attività di Alfredo');
     expect(text(element.querySelector('.subtitle'))).toBe(
       'Richiesta · Alfredo · Teams · 30 novembre 2026',
     );
@@ -177,8 +177,8 @@ describe('RequestDetailPopup (issue #110)', () => {
     await fixture.whenStable();
 
     expect([...element.querySelectorAll('.task')].map((li) => text(li))).toEqual([
-      '1/10task 1 di 10: Refusi «Techica» Si può fare',
-      '2/10task 2 di 10: Pulsante «Conferma» Si può fare',
+      'R3.1Richiesta 3, task 1 di 10: Refusi «Techica» Si può fare',
+      'R3.2Richiesta 3, task 2 di 10: Pulsante «Conferma» Si può fare',
       'Offerta dei microacquisti Si può fare',
     ]);
     const props = [...element.querySelectorAll('.props dt')].map((dt) => [

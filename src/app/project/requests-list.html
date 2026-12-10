@@ -22,14 +22,6 @@
           {{ rows().length | tp: '1 richiesta' : '{n} richieste' }} ·
           {{ taskCount() | tp: '1 task' : '{n} task' }}
         </p>
-        <ul class="legend" [attr.aria-label]="'Legenda della barra' | t">
-          @for (key of legend; track key.group) {
-            <li class="legend__item">
-              <span class="dot" [class]="'dot group--' + key.group" aria-hidden="true"></span
-              >{{ key.label | t }}
-            </li>
-          }
-        </ul>
       </div>
 
       <ul class="requests">
@@ -53,15 +45,15 @@
                   >
                   <span class="request__meta">{{ meta(request) }}</span>
                 </span>
-                <app-progress-bar class="request__bar" [counts]="request.counts" />
+                <app-status-counters
+                  class="request__bar"
+                  [counts]="request.counts"
+                  [tasks]="tasksByRequest()?.get(request.id) ?? null"
+                  (wanted)="askTasks()"
+                />
                 <span class="request__numbers">
-                  <span class="request__done">{{ done(request) }}</span>
                   @if (pending(request); as p) {
-                    <span
-                      class="request__pending"
-                      [class.request__pending--done]="allDone(request)"
-                      >{{ p }}</span
-                    >
+                    <span class="request__pending">{{ p }}</span>
                   }
                 </span>
               </button>
@@ -122,18 +114,16 @@
                       } @else {
                         <ul class="tasks">
                           @for (task of open.tasks; track task.id) {
-                            <li class="task">
+                            <li class="task" [class.task--done]="task.group === 'done'">
                               <span class="task__group" [class]="'task__group ink--' + task.group"
-                                ><span
-                                  class="dot"
-                                  [class]="'dot group--' + task.group"
-                                  aria-hidden="true"
-                                ></span
-                                >{{ groupLabels[task.group] }}</span
+                                ><app-group-icon [group]="task.group" />{{
+                                  groupLabels[task.group]
+                                }}</span
                               >
                               <span class="task__main">
                                 <span class="task__title">
                                   <app-source-ref
+                                    [source]="task.position === null ? null : request.number"
                                     [position]="task.position"
                                     [last]="request.lastPosition"
                                   />

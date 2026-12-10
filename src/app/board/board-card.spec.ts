@@ -242,7 +242,7 @@ describe('BoardCard with a request (issue #88)', () => {
       date: '2026-11-12',
       lastPosition: 7,
       projectId: 'p1',
-      number: null,
+      number: 3,
       counts: {
         total: 7,
         done: 3,
@@ -263,10 +263,9 @@ describe('BoardCard with a request (issue #88)', () => {
     // How many are done stays in the detail: on the card it was redundant.
     expect(text).not.toContain('fatti');
     const title = card.querySelector('.card__title')!;
-    // The task part of the reference (issue #110); the source part comes with its number.
-    expect(title.querySelector('.ref__task')!.textContent).toBe('4/7');
-    expect(title.querySelector('.ref__source')).toBeNull();
-    expect(title.textContent).toBe('4/7task 4 di 7: Export anche in Excel');
+    // The badge of the task always carries its request number (issue #128).
+    expect(title.querySelector('.ref__number')!.textContent).toBe('3.4');
+    expect(title.textContent).toBe('R3.4Richiesta 3, task 4 di 7: Export anche in Excel');
   });
 });
 
@@ -314,19 +313,17 @@ describe('BoardCard reference of the source (issue #110)', () => {
     const element = await card(false);
     const title = element.querySelector('.card__title')!;
 
-    expect(title.querySelector('.ref__source')!.textContent!.trim()).toBe('3');
-    expect(title.querySelector('.ref__task')!.textContent).toBe('8/10');
-    expect(title.textContent).toContain('Fonte 3, task 8 di 10: Correggere i refusi');
+    expect(title.querySelector('.ref__number')!.textContent).toBe('3.8');
+    expect(title.textContent).toContain('Richiesta 3, task 8 di 10: Correggere i refusi');
     expect(element.querySelector('.card__request')!.textContent).toBe(
       'Richiesta: Lista attività di Alfredo',
     );
   });
 
-  it('under the title of its request keeps only the task part and no request line', async () => {
+  it('under the title of its request keeps the whole badge but no request line', async () => {
     const element = await card(true);
 
-    expect(element.querySelector('.ref__source')).toBeNull();
-    expect(element.querySelector('.ref__task')!.textContent).toBe('8/10');
+    expect(element.querySelector('.ref__number')!.textContent).toBe('3.8');
     expect(element.querySelector('.card__request')).toBeNull();
     expect(element.textContent).not.toContain('Lista attività');
   });

@@ -12,28 +12,28 @@ async function render(inputs: Record<string, unknown>) {
   return fixture.nativeElement as HTMLElement;
 }
 
-describe('SourceRef (issue #110)', () => {
-  it('joins the source and the task part, and reads them out', async () => {
-    const element = await render({ source: 3, position: 8, last: 10 });
+describe('SourceRef (issue #128)', () => {
+  it('shows R13.3 for a task and reads it out', async () => {
+    const element = await render({ source: 13, position: 3, last: 10 });
 
-    expect(element.querySelector('.ref__source')!.textContent!.trim()).toBe('3');
-    expect(element.querySelector('.ref__task')!.textContent).toBe('8/10');
+    expect(element.querySelector('.ref__r')!.textContent).toBe('R');
+    expect(element.querySelector('.ref__number')!.textContent).toBe('13.3');
     expect(element.querySelector('.ref')!.getAttribute('aria-hidden')).toBe('true');
-    expect(element.querySelector('.visually-hidden')!.textContent).toBe('Fonte 3, task 8 di 10: ');
+    expect(element.querySelector('.visually-hidden')!.textContent).toBe(
+      'Richiesta 13, task 3 di 10: ',
+    );
   });
 
-  it('shows only the part it is given, and nothing without both', async () => {
-    const source = await render({ source: 3 });
-    expect(source.querySelector('.ref__task')).toBeNull();
-    expect(source.querySelector('.visually-hidden')!.textContent).toBe('Fonte 3: ');
+  it('shows R13 for the request alone', async () => {
+    const element = await render({ source: 13 });
 
-    TestBed.resetTestingModule();
-    const task = await render({ position: 8 });
-    expect(task.querySelector('.ref__source')).toBeNull();
-    expect(task.querySelector('.ref__task')!.textContent).toBe('8');
+    expect(element.querySelector('.ref__number')!.textContent).toBe('13');
+    expect(element.querySelector('.visually-hidden')!.textContent).toBe('Richiesta 13: ');
+  });
 
-    TestBed.resetTestingModule();
-    const none = await render({ last: 10 });
-    expect(none.querySelector('.ref')).toBeNull();
+  it('shows nothing without a request number', async () => {
+    const element = await render({ position: 3, last: 10 });
+
+    expect(element.querySelector('.ref')).toBeNull();
   });
 });

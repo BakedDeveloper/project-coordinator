@@ -49,6 +49,8 @@ function localInput(date: Date): string {
 })
 export class RequestConversation {
   readonly entries = input.required<ConversationEntry[]>();
+  /** The number of the request, for the R13.3 badges. */
+  readonly requestNumber = input<number | null>(null);
   readonly lastPosition = input<number | null>(null);
   /** The channel of the request: the default for a new communication. */
   readonly defaultChannel = input<SourceChannel | null>(null);

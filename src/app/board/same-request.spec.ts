@@ -17,7 +17,7 @@ const SUMMARY: RequestSummary = {
   date: '2026-11-12',
   lastPosition: null,
   projectId: 'p1',
-  number: null,
+  number: 3,
   counts: {
     total: 3,
     done: 1,
@@ -111,7 +111,9 @@ describe('SameRequest (issue #88, idea 4)', () => {
     expect(service.detail).toHaveBeenCalledWith('r1');
     const section = element.querySelector('section')!;
     expect(text(section.querySelector('h3'))).toBe('Stessa richiesta');
-    expect(text(section)).toContain('1 di 3 fatti');
+    expect(text(section.querySelector('app-status-counters .visually-hidden'))).toBe(
+      '3 task: 1 fatto, 1 si può fare, 1 aspetta una risposta',
+    );
     const rows = [...section.querySelectorAll('li')].map((li) => text(li));
     expect(rows).toEqual([
       'Export dei viaggi in CSV: fatto il 20 nov · domanda aperta',
@@ -141,9 +143,9 @@ describe('SameRequest (issue #88, idea 4)', () => {
 
     const rows = [...element.querySelectorAll('section li')].map((li) => text(li));
     expect(rows).toEqual([
-      '1task 1: Limite di righe: manca una risposta',
-      '2task 2: Export anche in Excel: questo · si può fare',
-      '3task 3: Export dei viaggi in CSV: fatto il 20 nov · domanda aperta',
+      'R3.1Richiesta 3, task 1: Limite di righe: manca una risposta',
+      'R3.2Richiesta 3, task 2: Export anche in Excel: questo · si può fare',
+      'R3.3Richiesta 3, task 3: Export dei viaggi in CSV: fatto il 20 nov · domanda aperta',
     ]);
   });
 

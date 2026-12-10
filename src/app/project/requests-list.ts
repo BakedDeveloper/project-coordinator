@@ -17,18 +17,12 @@ import {
   type RequestSummary,
   type RequestTask,
 } from '../data/requests.service';
-import { ProgressBar } from '../shared/progress-bar';
+import { SectionsService } from '../data/sections.service';
+import { GroupIcon } from '../shared/group-icon';
+import { StatusCounters, type StatusTask } from '../shared/status-counters';
 import { SourceRef } from '../shared/source-ref';
 import { CHANNEL_LABELS } from '../shared/source-labels';
-import {
-  GROUP_LABELS,
-  GROUP_ORDER,
-  doneLabel,
-  pendingLabel,
-  replyText,
-  sortTasks,
-  taskNote,
-} from './requests.model';
+import { GROUP_LABELS, questionsLabel, replyText, sortTasks, taskNote } from './requests.model';
 import { TaskDetailNav, afterDetailChanges } from '../task-detail/task-detail-nav';
 import { TranslatePipe, TranslatePluralPipe, t } from '../i18n/i18n';
 
@@ -51,7 +45,14 @@ const LONG_SOURCE = 280;
  */
 @Component({
   selector: 'app-requests-list',
-  imports: [TranslatePluralPipe, TranslatePipe, SourceRef, ProgressBar, LucideChevronRight],
+  imports: [
+    TranslatePluralPipe,
+    TranslatePipe,
+    SourceRef,
+    StatusCounters,
+    GroupIcon,
+    LucideChevronRight,
+  ],
   templateUrl: './requests-list.html',
   styleUrl: './requests-list.css',
 })
@@ -59,6 +60,7 @@ export class RequestsList {
   /** A task title opens its detail (issue #106). */
   protected readonly detail = inject(TaskDetailNav);
   private readonly requests = inject(RequestsService);
+  private readonly sections = inject(SectionsService);
   private readonly injector = inject(Injector);
 
   readonly projectId = input.required<string>();
@@ -74,7 +76,12 @@ export class RequestsList {
   /** "Copiato" or the error, after "Prepara la risposta", by request. */
   protected readonly copied = signal<{ id: string; text: string } | null>(null);
 
-  protected readonly legend = GROUP_ORDER.map((group) => ({ group, label: GROUP_LABELS[group] }));
+  /**
+   * The tasks of every request of the project, by request, for the row of icons of the counters;
+   * read once, the first time the pointer is over a row.
+   */
+  protected readonly tasksByRequest = signal<ReadonlyMap<string, StatusTask[]> | null>(null);
+  private tasksLoading = false;
   protected readonly groupLabels = GROUP_LABELS;
 
   /** Something left to do first; then as the database gave them, newest first. */
@@ -138,16 +145,29 @@ export class RequestsList {
       .join(' · ');
   }
 
-  protected done(request: RequestSummary): string {
-    return doneLabel(request.counts);
+  protected async askTasks(): Promise<void> {
+    if (this.tasksLoading || this.tasksByRequest() !== null) {
+      return;
+    }
+    this.tasksLoading = true;
+    try {
+      const byRequest = new Map<string, StatusTask[]>();
+      for (const task of await this.sections.tasks(this.projectId())) {
+        if (task.requestId !== null) {
+          byRequest.set(task.requestId, [...(byRequest.get(task.requestId) ?? []), task]);
+        }
+      }
+      this.tasksByRequest.set(
+        new Map([...byRequest].map(([id, tasks]) => [id, sortTasks(tasks as RequestTask[])])),
+      );
+    } catch {
+      // The counters stay as they are: no details in the console (CLAUDE.md, Sicurezza).
+    }
+    this.tasksLoading = false;
   }
 
   protected pending(request: RequestSummary): string | null {
-    return pendingLabel(request.counts);
-  }
-
-  protected allDone(request: RequestSummary): boolean {
-    return request.counts.total > 0 && request.counts.done === request.counts.total;
+    return questionsLabel(request.counts);
   }
 
   protected note(task: RequestTask): string | null {

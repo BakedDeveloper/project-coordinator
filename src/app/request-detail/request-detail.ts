@@ -24,7 +24,8 @@ import {
   type RequestTask,
 } from '../data/requests.service';
 import { doneLabel, GROUP_LABELS } from '../project/requests.model';
-import { ProgressBar } from '../shared/progress-bar';
+import { GroupIcon } from '../shared/group-icon';
+import { StatusCounters } from '../shared/status-counters';
 import { ProjectBadge } from '../shared/project-badge';
 import { CHANNEL_LABELS } from '../shared/source-labels';
 import { SourceRef } from '../shared/source-ref';
@@ -61,7 +62,8 @@ const longDate = () =>
   imports: [
     TranslatePipe,
     LucideX,
-    ProgressBar,
+    GroupIcon,
+    StatusCounters,
     ProjectBadge,
     SourceRef,
     RequestOpen,

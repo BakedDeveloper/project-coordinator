@@ -147,10 +147,17 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 ### Riferimento fonte → task
 
 - Issue #110, scelto il 02/12/2026 (canvas, pagina «Numero della fonte», tavola «Riferimento fonte → task»). Ogni richiesta (fonte specifica) ha un **numero nel suo progetto** (`requests.number`): lo dà il database quando nasce e non cambia più. Le richieste che c'erano sono state numerate per data.
-- **Un solo segno, uguale ovunque**: `[💬3 | 8/10]`. La parte della fonte è piena, azzurra, con la nuvoletta; la parte del task (il suo numero nella richiesta, sul più alto) è bordata. Due misure: 12 px su card e righe, 14 px nei titoli. Un lettore di schermo legge «Fonte 3, task 8 di 10».
-- **Si scrive solo ciò che il contesto non dice già**: sul titolo di una fonte solo `[💬3]`; sotto il titolo della sua fonte un task ha solo `[8/10]`; altrove il riferimento intero.
-- **Card**: il riferimento prima del titolo e sotto il titolo della richiesta intero (va a capo). Nella board raggruppata per fonte specifica la card ha solo `[8/10]` e non ripete la richiesta. La data in fondo non va mai a capo.
+- **Il biglietto R** (issue #128, scelto il 09/12/2026, canvas «Riorganizzazione», tavole D2 e D3): una «R» piena, poi il numero su fondo chiaro con lo stesso bordo. **R13** è la richiesta 13, **R13.3** il suo terzo task. Prende il posto di `[💬3 | 8/10]`. Due misure: 12 px su card e righe, 14 px nei titoli. Un lettore di schermo legge «Richiesta 13, task 3 di 10».
+- **Il task porta sempre il numero della sua richiesta**, anche sotto il titolo della richiesta: lo stesso biglietto si legge e si cerca uguale ovunque. Sotto la sua richiesta un task senza numero non ha il biglietto (sarebbe solo «R13», già nell'intestazione).
+- **Card**: il biglietto prima del titolo e sotto il titolo della richiesta intero (va a capo). Nella board raggruppata per fonte specifica la card non ripete la richiesta. La data in fondo non va mai a capo.
 - Dove compare: intestazioni dei gruppi per fonte, card, pagina Task (albero ed elenco), schede Richieste e Incroci, dettaglio del task e «Stessa richiesta», popup della richiesta.
+
+### Lo stato: contatori al posto della barra
+
+- Issue #128, scelto il 09/12/2026 (tavola D3). Dove prima c'era la barra a colori: il **totale** («10 task»), poi un contatore per ogni gruppo che ha almeno un task, con la sua icona: ✓ fatti, ○ si possono fare, ? aspettano una risposta, lucchetto bloccati, pausa sospesi. I gruppi sono quelli del database (`v_task_groups`): l'app non li ricalcola. Tutto fatto: un anello verde pieno con la spunta e «tutto fatto».
+- **Al passaggio del mouse** (o quando il pulsante che li contiene ha il focus da tastiera) i contatori diventano **un'icona per task**, nell'ordine della richiesta, con «.1», «.2»… sotto. La fila sta **esattamente nello stesso spazio** dei contatori: è disegnata sopra di loro e le icone si stringono, niente si sposta. Per un progetto o una sezione le icone sono divise per richiesta («R13», «R14», «altri»). I task si leggono la prima volta che il puntatore ci passa sopra, dove non sono già caricati.
+- **Negli elenchi dei task di una richiesta** (popup, «Stessa richiesta», scheda Richieste): l'icona del gruppo a sinistra, il gruppo in parole a destra, i fatti barrati e in grigio, sempre nell'ordine della richiesta.
+- Dove compare: intestazioni dei gruppi per fonte, «Stessa richiesta», scheda Richieste, mappa delle sezioni (progetto e riquadri), popup della richiesta.
 
 ### Popup della richiesta
 
@@ -171,7 +178,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 
 - Issue #115, bozza **B** del 02/12/2026 (tela, pagina «Aggiornamenti dei progetti»). Un **aggiornamento** è l'insieme delle modifiche di un account di Claude (lavoro o personale) a un progetto senza pause di più di 30 minuti. Lo calcola il database (`v_project_updates` su `v_project_activity`, dal registro `activity_log`). Le modifiche fatte da Simone nell'app non contano.
 - **Sulla board**, nell'intestazione di ogni progetto (con il raggruppamento per progetto) c'è la pillola «↻ 2 ore fa», evidenziata se l'aggiornamento è delle ultime 24 ore. Nella pagina del progetto, accanto al titolo, «↻ Aggiornato 2 ore fa da Claude lavoro».
-- Un clic apre il popup **«Aggiornamenti del progetto»** (`?aggiornamenti=<progetto>`): a sinistra gli ultimi aggiornamenti (quando, chi, quante modifiche); a destra cosa ha fatto quello scelto. Prima le richieste nuove con il riferimento `[💬15]`, poi una riga per task con `[💬13 | 9/10]`: «Nuovo», oppure il cambio di stato con le etichette degli stati e i campi cambiati, le attese e i blocchi. In fondo il resto del progetto (sezioni, checkpoint, persone). I titoli aprono il dettaglio del task o il popup della richiesta.
+- Un clic apre il popup **«Aggiornamenti del progetto»** (`?aggiornamenti=<progetto>`): a sinistra gli ultimi aggiornamenti (quando, chi, quante modifiche); a destra cosa ha fatto quello scelto. Prima le richieste nuove con il biglietto **R15**, poi una riga per task con **R13.9**: «Nuovo», oppure il cambio di stato con le etichette degli stati e i campi cambiati, le attese e i blocchi. In fondo il resto del progetto (sezioni, checkpoint, persone). I titoli aprono il dettaglio del task o il popup della richiesta.
 
 ### Lingua
 
@@ -240,8 +247,8 @@ La pagina di ogni mattina: tutti i task aperti di tutti i progetti, divisi per s
 
 ## Sezioni di un progetto
 
-- Idea 1 della issue #88 (bozza «Mappa delle sezioni», canvas pagina «Richieste»). In alto quanto è fatto di tutto il progetto: la percentuale, la barra e i task di ogni gruppo («16 fatti · 10 si possono fare…»), da `v_project_progress`.
-- Sotto, un riquadro per sezione (`features`, in ordine di posizione), più largo quanto più task ha: il colore della sezione, il nome, «10 task · 2 richieste», la percentuale fatta, la barra, cosa resta («2 si possono fare · 1 aspetta una risposta») e fino a tre task che aspettano una risposta o sono bloccati. I task senza sezione hanno un riquadro tratteggiato, in fondo. I conteggi vengono da `v_section_progress`.
+- Idea 1 della issue #88 (bozza «Mappa delle sezioni», canvas pagina «Richieste»). In alto quanto è fatto di tutto il progetto: la percentuale e i contatori (issue #128), da `v_project_progress`.
+- Sotto, un riquadro per sezione (`features`, in ordine di posizione), più largo quanto più task ha: il colore della sezione, il nome, «10 task · 2 richieste», la percentuale fatta, i contatori e fino a tre task che aspettano una risposta o sono bloccati. I task senza sezione hanno un riquadro tratteggiato, in fondo. I conteggi vengono da `v_section_progress`.
 - Un clic su un riquadro (un bottone vero, `aria-expanded`) elenca sotto tutti i task della sezione, anche quelli chiusi: gruppo, titolo, una riga di nota e la richiesta con il numero del task. «Chiudi» o un altro clic sul riquadro lo chiudono.
 - Al telefono i riquadri vanno uno sotto l'altro.
 
@@ -255,21 +262,21 @@ La pagina di ogni mattina: tutti i task aperti di tutti i progetti, divisi per s
 
 ## Richieste di un progetto
 
-- Scelta il 01/12/2026, idea 2 della issue #88. Una riga per richiesta (una mail, una riunione, una chiamata: tabella `requests`, issue #87): titolo; canale, persona e data; una barra con i gruppi; «3 di 7 fatti» e cosa resta («1 aspetta risposta · 1 bloccato», oppure «tutto fatto»).
+- Scelta il 01/12/2026, idea 2 della issue #88. Una riga per richiesta (una mail, una riunione, una chiamata: tabella `requests`, issue #87): titolo; canale, persona e data; i contatori dei gruppi (issue #128) e, se ci sono, i task fatti con domande aperte.
 - Prima le richieste con qualcosa da fare, poi le altre; dentro, dalla più recente.
-- I gruppi e i conteggi li calcola il database (`v_request_progress`, `v_task_groups`): l'app li mostra e basta. Colori della barra e della legenda: Fatto (verde), Si può fare (blu), Manca una risposta (ambra), Bloccato (rosso), Sospeso (verde acqua).
+- I gruppi e i conteggi li calcola il database (`v_request_progress`, `v_task_groups`): l'app li mostra e basta. Colori delle icone: Fatto (verde), Si può fare (blu), Manca una risposta (ambra), Bloccato (rosso), Sospeso (verde acqua).
 - Aperta, la richiesta mostra il testo della fonte parola per parola (le prime righe, «Mostra tutto» per il resto), la nota o il link, e tutti i suoi task, anche quelli chiusi: gruppo, titolo, una riga (la nota di chiusura o la domanda aperta, la prossima azione, chi si aspetta), la data di chiusura e la sezione.
 - **«Prepara la risposta per …»** copia un riassunto da incollare nella risposta: fatto, in lavorazione, domande aperte.
-- La riga si apre con un bottone vero (`aria-expanded`); la barra si legge come una frase («3 fatti, 1 si può fare…»). Al telefono la barra e i conteggi vanno sotto il titolo.
+- La riga si apre con un bottone vero (`aria-expanded`); i contatori si leggono come una frase («10 task: 3 fatti, 1 si può fare…»). Al telefono vanno sotto il titolo.
 - L'indirizzo `?vista=richieste&richiesta=<id>` apre subito quella richiesta: ci porta «Apri la richiesta» dal dettaglio di un task.
 
 ### Stessa richiesta: card e dettaglio (idea 4 della issue #88)
 
 - I task della stessa fonte sono **numerati** (scelto il 01/12/2026, bozza «Numeri B», canvas pagina «Numeri», anche al telefono): un riquadro «4/7» prima del titolo, il quarto dei sette task della richiesta. Il numero è `tasks.request_position`, scritto dagli account nell'ordine del testo della fonte; il «di 7» è il numero più alto della richiesta (`v_request_progress.last_position`), contando anche i task annullati o nel cestino.
-- Sulla card di un task con una richiesta, al posto della fonte del task: il riferimento `[💬3 | 8/10]` prima del titolo e, sotto, il titolo intero della richiesta (issue #110). Quanti sono fatti non c'è (sarebbe ridondante): sta nel dettaglio e nella scheda Richieste. Ogni card è alta quanto il suo contenuto.
+- Sulla card di un task con una richiesta, al posto della fonte del task: il biglietto **R3.8** prima del titolo e, sotto, il titolo intero della richiesta (issue #110). Quanti sono fatti non c'è (sarebbe ridondante): sta nel dettaglio e nella scheda Richieste. Ogni card è alta quanto il suo contenuto.
 - In «Stessa richiesta» e nella scheda Richieste i task sono in ordine di numero, con il numero davanti al titolo.
-- **Raggruppando per «Fonte specifica»** (scelto il 01/12/2026, bozza «Fonti A», canvas pagina «Fonti»): i task con una richiesta stanno nel gruppo della richiesta. L'intestazione ha il titolo della richiesta; sotto canale · persona · data e «N task qui»; poi la barra e «1 di 3 fatti» di tutta la richiesta, anche dei task in altre colonne (dal database). I task senza richiesta restano raggruppati per canale, data e persona, senza barra; «Senza fonte» resta in fondo. Le richieste dei task già presenti le creano gli account (riga `requests` di `agent_instructions`).
-- Nel dettaglio, sotto il titolo: la frase della fonte da cui nasce il task, parola per parola («Da «Mail di Alfredo…» · Email · Alfredo · 12 nov»); poi il riquadro **«Stessa richiesta»**: titolo, barra, «3 di 7 fatti» e tutti i task della richiesta, anche quelli chiusi (con la data e «domanda aperta»), questo evidenziato. Un task che è sulla board apre il suo dettaglio nello stesso popup; «Apri la richiesta» porta alla scheda Richieste del progetto.
+- **Raggruppando per «Fonte specifica»** (scelto il 01/12/2026, bozza «Fonti A», canvas pagina «Fonti»): i task con una richiesta stanno nel gruppo della richiesta. L'intestazione ha il titolo della richiesta; sotto canale · persona · data e «N task qui»; poi i contatori di tutta la richiesta, anche dei task in altre colonne (dal database). I task senza richiesta restano raggruppati per canale, data e persona, senza barra; «Senza fonte» resta in fondo. Le richieste dei task già presenti le creano gli account (riga `requests` di `agent_instructions`).
+- Nel dettaglio, sotto il titolo: la frase della fonte da cui nasce il task, parola per parola («Da «Mail di Alfredo…» · Email · Alfredo · 12 nov»); poi il riquadro **«Stessa richiesta»**: titolo, contatori e tutti i task della richiesta, anche quelli chiusi (con la data e «domanda aperta»), questo evidenziato. Un task che è sulla board apre il suo dettaglio nello stesso popup; «Apri la richiesta» porta alla scheda Richieste del progetto.
 
 ## Mappa di un progetto con piano (E, oggi solo Nutrirea)
 

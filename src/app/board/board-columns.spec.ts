@@ -967,7 +967,7 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     date: '2026-11-12',
     lastPosition: 2,
     projectId: 'p1',
-    number: null,
+    number: 3,
     counts: {
       total: 2,
       done: 1,
@@ -1031,12 +1031,11 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     expect(headers[0]).toContain('Mail di Alfredo');
     expect(headers[0]).toContain('Email · Alfredo · 12 nov');
     expect(headers[0]).toContain('1 task qui');
-    expect(headers[0]).toContain('1 di 2 fatti');
     expect(
-      element
-        .querySelector('[data-column="todo"] app-group-header [role="img"]')!
-        .getAttribute('aria-label'),
-    ).toBe('1 fatto, 1 si può fare');
+      element.querySelector(
+        '[data-column="todo"] app-group-header app-status-counters .visually-hidden',
+      )!.textContent,
+    ).toBe('2 task: 1 fatto, 1 si può fare');
     expect(headers[1]).toBe('Senza fonte 1 task');
 
     // Under its request the card does not repeat it (issue #110); the button next to the

@@ -31,6 +31,8 @@ export interface SectionTask extends RequestTask {
   featureId: string | null;
   requestId: string | null;
   requestTitle: string | null;
+  /** The number of the request in its project: the 13 of R13. */
+  requestNumber: number | null;
 }
 
 /** Raised when the sections cannot be read. It carries no database data. */
@@ -132,7 +134,7 @@ export class SectionsService {
         ),
       this.supabase
         .from('requests')
-        .select('id, title')
+        .select('id, title, number')
         .eq('project_id', projectId)
         .then(
           (r) => r,
@@ -151,6 +153,7 @@ export class SectionsService {
     }
     const byId = new Map(groups.data.map((g) => [g.id, g]));
     const titles = new Map(requests.data.map((r) => [r.id, r.title]));
+    const numbers = new Map(requests.data.map((r) => [r.id, r.number]));
     return tasks.data.flatMap((t) => {
       const g = t.id ? byId.get(t.id) : undefined;
       const group = g?.progress_group as ProgressGroup | undefined;
@@ -174,6 +177,7 @@ export class SectionsService {
           featureId: t.feature_id,
           requestId: t.request_id,
           requestTitle: t.request_id ? (titles.get(t.request_id) ?? null) : null,
+          requestNumber: t.request_id ? (numbers.get(t.request_id) ?? null) : null,
         },
       ];
     });

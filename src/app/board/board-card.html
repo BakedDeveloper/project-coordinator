@@ -46,7 +46,7 @@
   }
   <span class="card__title">
     <app-source-ref
-      [source]="underRequest() ? null : sourceNumber()"
+      [source]="sourceNumber()"
       [position]="task().requestPosition"
       [last]="request()?.lastPosition ?? null"
     />
