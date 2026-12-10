@@ -24,8 +24,8 @@ const LANG = process.env.SCREENSHOT_LANG === 'it' ? 'it' : 'en';
 const PROJECT_REF = 'cmyocabucpfzsvqyvspc';
 
 /**
- * name, address, width, height, a button to click and an element to keep the pointer on;
- * boards open every group first.
+ * name, address, width, height, a button to click, an element to keep the pointer on, and an
+ * element to drag (stopped halfway, over the next column); boards open every group first.
  */
 const SHOTS = [
   ['board-wide', '/', 1900, 950],
@@ -64,6 +64,15 @@ const SHOTS = [
   ['work-calendar-phone', `/lavoro?modo=calendario`, 390, 844],
   ['work-picker', '/lavoro', 1600, 950, '.picker__button'],
   ['work-actions', '/lavoro', 1600, 950, 'app-request-actions button.actions'],
+  // A request heading on the move, and its tasks moved from the ⋮ menu (issue #136).
+  ['work-board-drag', '/lavoro', 1600, 950, null, null, '[data-column="todo"] .group-drag:has(app-request-actions)'],
+  [
+    'work-board-moved',
+    '/lavoro',
+    1600,
+    950,
+    ['app-request-actions button.actions', '.menu__item::-p-text(In corso)'],
+  ],
   ['settings', '/personalizzazione', 1280, 900],
   ['settings-phone', '/personalizzazione', 390, 844],
 ].filter(([name]) => ONLY.length === 0 || ONLY.includes(name));
@@ -90,7 +99,7 @@ function filter(list, params) {
   return out;
 }
 
-async function shoot(browser, theme, [name, address, width, height, click, hover]) {
+async function shoot(browser, theme, [name, address, width, height, click, hover, drag]) {
   const page = await browser.newPage();
   await page.setViewport({ width, height });
   await page.setRequestInterception(true);
@@ -110,10 +119,12 @@ async function shoot(browser, theme, [name, address, width, height, click, hover
     };
     const table = url.pathname.match(/^\/rest\/v1\/([\w]+)$/)?.[1];
     if (request.method() !== 'GET' || !table) {
+      // A change of one row (a card moved) answers with that row, as if it were saved.
+      const id = url.searchParams.get('id')?.match(/^eq\.(.+)$/)?.[1];
       void request.respond({
         status: request.method() === 'OPTIONS' ? 204 : 200,
         headers,
-        body: '[]',
+        body: request.method() === 'PATCH' && id ? JSON.stringify([{ id }]) : '[]',
       });
       return;
     }
@@ -165,8 +176,9 @@ async function shoot(browser, theme, [name, address, width, height, click, hover
       await new Promise((resolve) => setTimeout(resolve, 300));
     }
   }
-  if (click) {
-    await page.click(click);
+  // One selector, or several clicked in turn (a menu, then one of its items).
+  for (const selector of click ? [click].flat() : []) {
+    await page.click(selector);
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
   if (hover) {
@@ -175,6 +187,18 @@ async function shoot(browser, theme, [name, address, width, height, click, hover
     await new Promise((resolve) => setTimeout(resolve, 600));
     await page.mouse.move(0, 0);
     await page.hover(hover);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  if (drag) {
+    const box = await (await page.$(drag)).boundingBox();
+    const x = box.x + box.width / 2;
+    const y = box.y + 20;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) {
+      await page.mouse.move(x + 28 * i, y + 8 * i);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    }
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
   const dir = join(OUT, LANG, theme);

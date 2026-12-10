@@ -28,6 +28,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { BoardCard } from './board-card';
 import { ColumnsMenu } from './columns-menu';
 import { GroupHeader } from './group-header';
+import { RequestDragPreview } from './request-drag-preview';
 import { GroupingMenu } from './grouping-menu';
 import { HistoryButtons } from './history-buttons';
 import { ProjectOrder } from './project-order';
@@ -85,7 +86,8 @@ import {
   type Selection,
 } from './selection.model';
 import { StatusLabel } from '../shared/status-label';
-import { TranslatePipe, t, TranslatePluralPipe } from '../i18n/i18n';
+import { TranslatePipe, plural, t, TranslatePluralPipe } from '../i18n/i18n';
+import type { MoveTarget } from '../shared/request-actions';
 
 /** Why a column with tasks shows none: "Solo chiusi oggi", or the filters of issue #69. */
 type EmptyReason = 'today' | 'filters';
@@ -111,6 +113,7 @@ type EmptyReason = 'today' | 'filters';
     TranslatePluralPipe,
     TranslatePipe,
     HiddenDrop,
+    RequestDragPreview,
     StatusLabel,
     BoardCard,
     CdkDropListGroup,
@@ -243,6 +246,8 @@ export class BoardColumns {
   private readonly rawSelection = signal<Selection>(EMPTY_SELECTION);
   /** What the last action on the selection left out, said in the bar. */
   protected readonly selectionNotice = signal<string | null>(null);
+  /** What a move of a request's tasks did (issue #136): how many moved, how many stayed. */
+  protected readonly moveNotice = signal<string | null>(null);
   /** The hours of the selection are being read, before the trash confirmation. */
   protected readonly selectionBusy = signal(false);
   /** The card being dragged, while it carries the other selected cards along. */
@@ -537,6 +542,36 @@ export class BoardColumns {
     return this.pending().has(task.id);
   }
 
+  /** The tasks of a request in a column, dragged by its heading (issue #136). */
+  protected requestDrag(group: TaskGroup): RequestDrag {
+    return { kind: 'request', requestId: group.requestId ?? '', tasks: group.tasks };
+  }
+
+  /** A request heading drags when at least one of its tasks here can move. */
+  protected canDragRequest(group: TaskGroup): boolean {
+    return (
+      group.requestId !== null &&
+      group.tasks.some((t) => !this.isPending(t) && moveTargets(t).length > 0)
+    );
+  }
+
+  /** The columns at least one of the request's tasks here can go to, for its ⋮ menu. */
+  protected requestTargets(group: TaskGroup): MoveTarget[] {
+    if (group.requestId === null) {
+      return [];
+    }
+    return MOVE_COLUMNS.filter((key) =>
+      group.tasks.some((task) => moveTargets(task).includes(key)),
+    ).map((key) => ({ key, label: t(this.columnLabel(key)) }));
+  }
+
+  /** The request's tasks of a column to another one, from its ⋮ menu or by dragging it. */
+  protected moveRequest(group: TaskGroup, to: string): void {
+    if (MOVE_COLUMNS.includes(to as TargetColumn)) {
+      void this.moveMany(group.tasks, to as TargetColumn, 'board');
+    }
+  }
+
   /** A card drags to another column, or within a column that has a priority (also GitHub ones). */
   protected canDrag(task: BoardTask): boolean {
     return (
@@ -554,17 +589,30 @@ export class BoardColumns {
    * A card may enter its own column (to go back) or one of its targets. Carrying the selection,
    * a column one of the selected tasks can go to.
    */
-  protected readonly canEnter = (drag: Drag<BoardTask>, drop: DropList<ColumnKey>): boolean =>
+  protected readonly canEnter = (drag: Drag<DragData>, drop: DropList<ColumnKey>): boolean =>
     this.carried(drag.data).some((task) => moveTargets(task).some((key) => key === drop.data));
 
-  /** The tasks a drag moves: the selected ones when the card is one of them, else the card. */
-  private carried(task: BoardTask): BoardTask[] {
-    return this.selecting() && this.isSelected(task) ? this.selectedTasks() : [task];
+  /**
+   * The tasks a drag moves: a request heading carries its tasks of the column; a card the
+   * selected ones when it is one of them, else itself.
+   */
+  private carried(data: DragData): readonly BoardTask[] {
+    if (isRequestDrag(data)) {
+      return data.tasks;
+    }
+    return this.selecting() && this.isSelected(data) ? this.selectedTasks() : [data];
   }
 
-  protected dropped(event: CdkDragDrop<ColumnKey, ColumnKey, BoardTask>): void {
+  protected dropped(event: CdkDragDrop<ColumnKey, ColumnKey, DragData>): void {
     const to = event.container.data;
-    const carried = this.carried(event.item.data);
+    const data = event.item.data;
+    if (isRequestDrag(data)) {
+      if (event.previousContainer !== event.container && to !== 'blocked') {
+        void this.moveMany(data.tasks, to, 'board');
+      }
+      return;
+    }
+    const carried = this.carried(data);
     if (event.previousContainer === event.container) {
       const column = this.shown().find((c) => c.key === to);
       if (!column || !this.canReorder(column)) {
@@ -586,7 +634,7 @@ export class BoardColumns {
     if (carried.length > 1) {
       void this.moveMany(carried, to);
     } else {
-      void this.move(event.item.data, to);
+      void this.move(data, to);
     }
   }
 
@@ -797,11 +845,22 @@ export class BoardColumns {
    * Moves several tasks to one column. Those that cannot go (GitHub, blocked) stay, and the bar
    * says how many and why. The cards move at once; the failed writes go back.
    */
-  private async moveMany(tasks: readonly BoardTask[], to: TargetColumn): Promise<void> {
+  private async moveMany(
+    tasks: readonly BoardTask[],
+    to: TargetColumn,
+    notice: 'selection' | 'board' = 'selection',
+  ): Promise<void> {
     const plan = planMove(tasks, to);
-    this.selectionNotice.set(skippedMessage(plan));
+    const skipped = skippedMessage(plan);
     this.error.set(null);
     const move = plan.move.filter((t) => !this.pending().has(t.id));
+    const column = t(this.columnLabel(to));
+    if (notice === 'selection') {
+      this.selectionNotice.set(skipped);
+    } else {
+      // Until the writes end, only what stays; then how many moved, once they are saved.
+      this.moveNotice.set(movedMessage(0, column, skipped));
+    }
     if (move.length === 0) {
       return;
     }
@@ -830,6 +889,9 @@ export class BoardColumns {
           ? `Non sono riuscito a spostare «${failed[0].title}». Riprova.`
           : t('Non sono riuscito a spostare {n} task. Riprova.', { n: failed.length }),
       );
+    }
+    if (notice === 'board') {
+      this.moveNotice.set(movedMessage(move.length - failed.length, column, skipped));
     }
     if (failed.length < move.length) {
       this.moved.emit();
@@ -922,7 +984,7 @@ export class BoardColumns {
     return task.requestId === null ? null : (this.requestSummaries().get(task.requestId) ?? null);
   }
 
-  private columnLabel(key: ColumnKey): string {
+  protected columnLabel(key: ColumnKey): string {
     return BOARD_COLUMNS.find((c) => c.key === key)?.label ?? key;
   }
 
@@ -967,4 +1029,36 @@ export class BoardColumns {
       this.error.set(t('Non sono riuscito a spostare «{title}». Riprova.', { title: task.title }));
     }
   }
+}
+
+/** A request heading being dragged: its tasks of the column (issue #136). */
+interface RequestDrag {
+  kind: 'request';
+  requestId: string;
+  tasks: readonly BoardTask[];
+}
+
+type DragData = BoardTask | RequestDrag;
+
+function isRequestDrag(data: DragData): data is RequestDrag {
+  return 'kind' in data && data.kind === 'request';
+}
+
+/** The columns a request's tasks can be sent to: not Bloccato, which only the database sets. */
+const MOVE_COLUMNS: readonly TargetColumn[] = [
+  'todo',
+  'in_progress',
+  'on_hold',
+  'done',
+  'cancelled',
+];
+
+/** «3 task spostati in In corso. 1 task di GitHub resta dov’è: …» */
+export function movedMessage(moved: number, column: string, skipped: string | null): string | null {
+  const done =
+    moved > 0
+      ? plural(moved, '1 task spostato in {column}.', '{n} task spostati in {column}.', { column })
+      : null;
+  const text = [done, skipped].filter((part): part is string => part !== null).join(' ');
+  return text === '' ? null : text;
 }

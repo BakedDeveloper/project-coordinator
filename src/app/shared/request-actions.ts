@@ -1,8 +1,19 @@
-import { Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
-import { LucideEllipsisVertical, LucideExternalLink, LucideListFilter } from '@lucide/angular';
+import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  LucideArrowRight,
+  LucideEllipsisVertical,
+  LucideExternalLink,
+  LucideListFilter,
+} from '@lucide/angular';
 
 import { RequestDetailNav } from '../request-detail/request-detail-nav';
-import { TranslatePipe } from '../i18n/i18n';
+import { TranslatePipe, TranslatePluralPipe } from '../i18n/i18n';
+
+/** A column the tasks of the request can move to (issue #136). */
+export interface MoveTarget {
+  key: string;
+  label: string;
+}
 
 let nextId = 0;
 
@@ -10,10 +21,20 @@ let nextId = 0;
  * What a request heading offers (issue #134, canvas board «Lavoro»): open the request in its
  * popup, or show only its tasks in Lavoro (the request filter). A small button with a list of
  * the two, drawn over the page so nothing moves; Esc or a click elsewhere closes it.
+ *
+ * On the board it also moves the request's tasks of that column to another one (issue #136):
+ * «Sposta i 4 task qui in:» and a button per column, for the keyboard and the phone.
  */
 @Component({
   selector: 'app-request-actions',
-  imports: [TranslatePipe, LucideEllipsisVertical, LucideExternalLink, LucideListFilter],
+  imports: [
+    TranslatePipe,
+    TranslatePluralPipe,
+    LucideArrowRight,
+    LucideEllipsisVertical,
+    LucideExternalLink,
+    LucideListFilter,
+  ],
   host: {
     '(document:keydown.escape)': 'close(true)',
     '(focusout)': 'focusOut($event)',
@@ -47,6 +68,24 @@ let nextId = 0;
             {{ 'Mostra i suoi task nel Lavoro' | t }}
           </button>
         </li>
+        @if (moveTargets().length > 0) {
+          <li class="menu__label" [id]="menuId + '-move'">
+            {{ moveCount() | tp: 'Sposta il task qui in:' : 'Sposta i {n} task qui in:' }}
+          </li>
+          @for (target of moveTargets(); track target.key) {
+            <li>
+              <button
+                type="button"
+                class="menu__item"
+                [attr.aria-describedby]="menuId + '-move'"
+                (click)="move(target.key)"
+              >
+                <svg lucideArrowRight class="icon" aria-hidden="true"></svg>
+                {{ target.label }}
+              </button>
+            </li>
+          }
+        }
       </ul>
     }
   `,
@@ -110,6 +149,13 @@ let nextId = 0;
       text-align: left;
       cursor: pointer;
     }
+    .menu__label {
+      margin-top: 0.25rem;
+      padding: 0.5rem 0.875rem 0.25rem;
+      border-top: 1px solid var(--color-divider);
+      color: var(--color-text-secondary);
+      font-size: 0.8125rem;
+    }
     .menu__item:hover,
     .menu__item:focus-visible {
       background: var(--color-surface-muted);
@@ -130,6 +176,11 @@ export class RequestActions {
   readonly requestId = input.required<string>();
   readonly number = input<number | null>(null);
   readonly title = input('');
+  /** The columns the tasks can move to; empty: no move here. */
+  readonly moveTargets = input<readonly MoveTarget[]>([]);
+  /** How many tasks would move: the 4 of «Sposta i 4 task qui in:». */
+  readonly moveCount = input(0);
+  readonly moveTo = output<string>();
 
   protected readonly open = signal(false);
   protected readonly menuId = `request-actions-${nextId++}`;
@@ -143,6 +194,12 @@ export class RequestActions {
   protected showInWork(): void {
     this.open.set(false);
     this.nav.showInWork(this.requestId());
+  }
+
+  protected move(key: string): void {
+    this.open.set(false);
+    this.button().nativeElement.focus();
+    this.moveTo.emit(key);
   }
 
   protected close(focusButton = false): void {

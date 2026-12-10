@@ -53,7 +53,15 @@
   }
 </button>
 @if (request(); as r) {
-  <app-request-actions class="open" [requestId]="r.id" [number]="r.number" [title]="r.title" />
+  <app-request-actions
+    class="open"
+    [requestId]="r.id"
+    [number]="r.number"
+    [title]="r.title"
+    [moveTargets]="moveTargets()"
+    [moveCount]="group().tasks.length"
+    (moveTo)="movedTo.emit($event)"
+  />
 }
 @if (updated(); as u) {
   <button
