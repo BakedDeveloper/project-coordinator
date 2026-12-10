@@ -132,11 +132,11 @@ const CIRCLE = 2 * Math.PI * 7;
       visibility: hidden;
     }
     :host(:hover) .pop,
-    :host-context(:focus-visible) .pop {
+    :host-context(button:focus-visible) .pop {
       visibility: visible;
     }
     :host(:hover) .ring,
-    :host-context(:focus-visible) .ring {
+    :host-context(button:focus-visible) .ring {
       border-color: var(--color-accent);
     }
     .pop__head {

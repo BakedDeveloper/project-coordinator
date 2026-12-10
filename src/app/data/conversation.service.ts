@@ -128,6 +128,30 @@ export class ConversationService {
     };
   }
 
+  /**
+   * The questions and materials still awaited for these tasks (no answer received yet): what is
+   * open with each person, for the references to a request (issue #132).
+   */
+  async openItems(taskIds: readonly string[]): Promise<WaitingItem[]> {
+    if (taskIds.length === 0) {
+      return [];
+    }
+    const items = await this.supabase
+      .from('waiting_items')
+      .select(ITEM_COLUMNS)
+      .in('task_id', [...new Set(taskIds)])
+      .is('received_at', null)
+      .order('created_at')
+      .then(
+        (r) => r,
+        () => null,
+      );
+    if (items === null || items.error) {
+      throw new ConversationError();
+    }
+    return (items.data as ItemRow[]).flatMap(toItem);
+  }
+
   /** Saves a communication and returns its id. */
   async addMessage(message: NewMessage): Promise<string> {
     const result = await this.supabase

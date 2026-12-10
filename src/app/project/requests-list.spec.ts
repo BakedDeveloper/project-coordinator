@@ -1,12 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import {
-  RequestsService,
-  type GroupCounts,
-  type RequestDetail,
-  type RequestSummary,
-} from '../data/requests.service';
+import { ConversationService, type WaitingItem } from '../data/conversation.service';
+import { RequestsService, type GroupCounts, type RequestSummary } from '../data/requests.service';
+import { SectionsService, type SectionTask } from '../data/sections.service';
+import { RequestDetailNav } from '../request-detail/request-detail-nav';
 import { RequestsList } from './requests-list';
 
 const counts = (c: Partial<GroupCounts>): GroupCounts => ({
@@ -45,73 +43,75 @@ const OPEN: RequestSummary = {
   counts: counts({ total: 3, done: 1, ready: 1, needsAnswer: 1, donePercent: 33 }),
 };
 
-const LONG = 'Ciao Simone, '.repeat(40);
+const task = (id: string, requestId: string | null, position: number | null): SectionTask => ({
+  id,
+  position,
+  title: `Task ${id}`,
+  group: 'ready',
+  hasOpenQuestions: false,
+  sectionName: null,
+  nextAction: null,
+  waitingOn: null,
+  closeSolution: null,
+  closeOpenQuestions: null,
+  sourceQuote: null,
+  completedAt: null,
+  featureId: null,
+  requestId,
+  requestTitle: null,
+  requestNumber: null,
+});
 
-const DETAIL: RequestDetail = {
-  id: 'r1',
-  note: null,
-  sourceText: LONG,
-  tasks: [
-    {
-      id: 'a',
-      position: null,
-      title: 'Limite di righe',
-      group: 'needs_answer',
-      hasOpenQuestions: false,
-      sectionName: 'Report',
-      nextAction: null,
-      waitingOn: 'Alfredo',
-      closeSolution: null,
-      closeOpenQuestions: null,
-      sourceQuote: null,
-      completedAt: null,
-    },
-    {
-      id: 'b',
-      position: null,
-      title: 'Export CSV',
-      group: 'done',
-      hasOpenQuestions: false,
-      sectionName: 'Export',
-      nextAction: null,
-      waitingOn: null,
-      closeSolution: 'Rilasciato in produzione.',
-      closeOpenQuestions: null,
-      sourceQuote: null,
-      completedAt: '2026-11-20T10:00:00Z',
-    },
-  ],
-};
+const TASKS: SectionTask[] = [
+  task('b', 'r1', 2),
+  task('a', 'r1', 1),
+  task('c', 'r1', 3),
+  task('d', 'r2', 1),
+  task('e', null, null),
+];
+
+const item = (taskId: string, personName: string): WaitingItem => ({
+  id: `${taskId}-${personName}`,
+  taskId,
+  personId: personName,
+  personName,
+  description: 'Una domanda',
+  kind: 'question',
+  askedAt: null,
+  receivedAt: null,
+  askedInMessageId: null,
+  answeredInMessageId: null,
+  answer: null,
+});
 
 async function setup(
   list: RequestSummary[] | Error = [ALL_DONE, OPEN],
-  openId: string | null = null,
+  open: WaitingItem[] = [item('a', 'Alfredo'), item('c', 'Alfredo')],
 ) {
   const service = {
     listForProject: vi.fn(() =>
       list instanceof Error ? Promise.reject(list) : Promise.resolve(list),
     ),
-    detail: vi.fn(() => Promise.resolve(DETAIL)),
   };
+  const sections = { tasks: vi.fn(() => Promise.resolve(TASKS)) };
+  const conversation = { openItems: vi.fn(() => Promise.resolve(open)) };
   await TestBed.configureTestingModule({
     imports: [RequestsList],
-    providers: [provideRouter([]), { provide: RequestsService, useValue: service }],
+    providers: [
+      provideRouter([]),
+      { provide: RequestsService, useValue: service },
+      { provide: SectionsService, useValue: sections },
+      { provide: ConversationService, useValue: conversation },
+    ],
   }).compileComponents();
   const fixture = TestBed.createComponent(RequestsList);
   fixture.componentRef.setInput('projectId', 'p1');
-  fixture.componentRef.setInput('openId', openId);
-  await fixture.whenStable();
-  return { fixture, element: fixture.nativeElement as HTMLElement, service };
-}
-
-function buttonNamed(root: HTMLElement, text: string): HTMLButtonElement {
-  const found = [...root.querySelectorAll('button')].find((b) =>
-    b.textContent?.replace(/\s+/g, ' ').includes(text),
-  );
-  if (!found) {
-    throw new Error(`No button "${text}"`);
+  for (let i = 0; i < 3; i++) {
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
   }
-  return found;
+  await fixture.whenStable();
+  return { fixture, element: fixture.nativeElement as HTMLElement, service, conversation };
 }
 
 describe('RequestsList (issue #88)', () => {
@@ -130,66 +130,35 @@ describe('RequestsList (issue #88)', () => {
     expect(first.querySelector('app-status-counters .visually-hidden')!.textContent).toBe(
       '3 task: 1 fatto, 1 si può fare, 1 aspetta una risposta',
     );
-    expect(first.querySelectorAll('app-status-counters app-group-icon')).toHaveLength(3);
+    expect(first.querySelectorAll('app-status-counters .counter app-group-icon')).toHaveLength(3);
     expect(element.querySelectorAll('.request')[1].textContent).toContain('tutto fatto');
   });
 
-  it('opens a request: the source text, its first lines, and every task, closed ones too', async () => {
-    const { fixture, element, service } = await setup();
-    const toggle = element.querySelector<HTMLButtonElement>('.request__toggle')!;
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  it('says what is open with people, from the questions not answered yet (issue #132)', async () => {
+    const { element, conversation } = await setup();
 
-    toggle.click();
-    await fixture.whenStable();
-
-    expect(service.detail).toHaveBeenCalledWith('r1');
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    const body = element.querySelector<HTMLElement>('#request-r1')!;
-    const quote = body.querySelector('blockquote')!;
-    expect(quote.textContent).toBe(LONG);
-    expect(quote.classList).toContain('source__text--clamped');
-
-    buttonNamed(body, 'Mostra tutto').click();
-    await fixture.whenStable();
-    expect(quote.classList).not.toContain('source__text--clamped');
-
-    // Done first, then the others in the order of the groups.
-    const tasks = [...body.querySelectorAll('.task')].map((t) =>
-      t.textContent!.replace(/\s+/g, ' '),
-    );
-    expect(tasks[0]).toContain('Fatto');
-    expect(tasks[0]).toContain('Export CSV');
-    expect(tasks[0]).toContain('Rilasciato in produzione.');
-    expect(tasks[0]).toContain('fatto il 20 nov');
-    expect(tasks[1]).toContain('Manca una risposta');
-    expect(tasks[1]).toContain('Aspetta Alfredo');
-    expect(tasks[1]).toContain('Report');
-
-    toggle.click();
-    await fixture.whenStable();
-    expect(element.querySelector('#request-r1')).toBeNull();
+    expect(conversation.openItems).toHaveBeenCalledWith(['b', 'a', 'c', 'd']);
+    const rows = element.querySelectorAll('.request');
+    expect(rows[0].querySelector('.request__open-with')!.textContent).toBe(', 2 aperte con Alfredo');
+    expect(rows[1].querySelector('.request__open-with')).toBeNull();
+    // The row of icons of the counters, in the request's order.
+    expect(
+      [...rows[0].querySelectorAll('app-status-counters .cell__number')].map((n) => n.textContent),
+    ).toEqual(['.1', '.2', '.3']);
   });
 
-  it('opens at once the request asked by the address, from a task detail', async () => {
-    const { fixture, element, service } = await setup([ALL_DONE, OPEN], 'r1');
-    await fixture.whenStable();
+  it('does not open here: the whole row opens the request popup (issue #132)', async () => {
+    const { element } = await setup();
+    const open = vi.spyOn(TestBed.inject(RequestDetailNav), 'open').mockImplementation(() => undefined);
 
-    expect(service.detail).toHaveBeenCalledWith('r1');
-    expect(element.querySelector('#request-r1')).not.toBeNull();
-  });
+    const row = element.querySelector<HTMLButtonElement>('.request__open')!;
+    expect(row.hasAttribute('aria-expanded')).toBe(false);
+    expect(row.textContent).toContain('Apri la richiesta');
+    row.click();
 
-  it('copies a summary for the reply', async () => {
-    const writeText = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    const { fixture, element } = await setup();
-    element.querySelector<HTMLButtonElement>('.request__toggle')!.click();
-    await fixture.whenStable();
-
-    buttonNamed(element, 'Prepara la risposta per Alfredo').click();
-    await fixture.whenStable();
-
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Fatto:\n- Export CSV'));
-    expect(element.querySelector('.actions__status')!.textContent).toContain('Riassunto copiato');
+    expect(open).toHaveBeenCalledWith('r1', row);
+    expect(element.querySelector('blockquote')).toBeNull();
+    expect(element.textContent).not.toContain('Prepara la risposta');
   });
 
   it('says when there is no request yet, and when the list cannot be read', async () => {

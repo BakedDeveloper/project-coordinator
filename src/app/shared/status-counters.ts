@@ -162,11 +162,11 @@ export interface StatusTaskGroup {
       visibility: hidden;
     }
     .stack--hover:hover .row,
-    :host-context(:focus-visible) .stack--hover .row {
+    :host-context(button:focus-visible) .stack--hover .row {
       visibility: visible;
     }
     .stack--hover:hover .base,
-    :host-context(:focus-visible) .stack--hover .base {
+    :host-context(button:focus-visible) .stack--hover .base {
       visibility: hidden;
     }
     .cell {

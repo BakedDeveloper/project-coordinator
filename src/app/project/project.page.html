@@ -110,7 +110,7 @@
       } @else if (tab() === 'sezioni') {
         <app-sections-map [projectId]="p.id" />
       } @else if (tab() === 'richieste') {
-        <app-requests-list [projectId]="p.id" [openId]="openRequest()" />
+        <app-requests-list [projectId]="p.id" />
       } @else {
         @if (hasPlan()) {
           <p class="notice">

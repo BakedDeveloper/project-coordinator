@@ -6,7 +6,7 @@ import {
   questionsLabel,
   positionLabel,
   remainingLabel,
-  replyText,
+  openWithLabel,
   sortTasks,
   taskNote,
 } from './requests.model';
@@ -97,26 +97,19 @@ describe('requests model (issue #88)', () => {
     expect(groupCountLabel('ready', 1)).toBe('1 si può fare');
   });
 
-  it('prepares the reply: done, in progress, open questions', () => {
-    const text = replyText('Mail di Alfredo', [
-      task({ title: 'CSV', group: 'done', closeOpenQuestions: 'Fuso orario?' }),
-      task({ title: 'Excel', group: 'ready' }),
-      task({ title: 'Limite', group: 'needs_answer' }),
-    ]);
-    expect(text).toBe(
-      [
-        'Mail di Alfredo',
-        '',
-        'Fatto:',
-        '- CSV',
-        '',
-        'In lavorazione:',
-        '- Excel',
-        '',
-        'Domande aperte:',
-        '- Limite',
-        '- CSV: Fuso orario?',
-      ].join('\n'),
+  it('says what is open with people (issue #132)', () => {
+    const item = (personName: string) => ({ personName });
+    expect(openWithLabel([])).toBeNull();
+    expect(openWithLabel([item('Marco')])).toBe('1 aperta con Marco');
+    expect(openWithLabel([item('Marco'), item('Marco'), item('Marco'), item('Marco')])).toBe(
+      '4 aperte con Marco',
     );
+    expect(openWithLabel([item('Marco'), item('Laura'), item('Marco')])).toBe(
+      '3 aperte con Marco e Laura',
+    );
+    expect(openWithLabel([item('A'), item('B'), item('C'), item('A'), item('B')])).toBe(
+      '5 aperte con 3 persone',
+    );
+    expect(openWithLabel([item(''), item('')])).toBe('2 aperte');
   });
 });

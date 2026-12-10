@@ -26,17 +26,14 @@
 
       <ul class="requests">
         @for (request of rows(); track request.id) {
-          @let open = opened().get(request.id);
           <li class="request">
             <h2 class="request__heading">
               <button
                 type="button"
-                class="request__toggle"
-                [attr.aria-expanded]="open !== undefined"
-                [attr.aria-controls]="'request-' + request.id"
-                (click)="toggle(request)"
+                class="request__open"
+                [class.request__open--current]="request.id === nav.requestId()"
+                (click)="open(request.id, $event)"
               >
-                <svg lucideChevronRight class="request__chevron" aria-hidden="true"></svg>
                 <span class="request__name">
                   <span class="request__title"
                     ><app-source-ref [source]="request.number" [large]="true" />{{
@@ -48,133 +45,22 @@
                 <app-status-counters
                   class="request__bar"
                   [counts]="request.counts"
-                  [tasks]="tasksByRequest()?.get(request.id) ?? null"
-                  (wanted)="askTasks()"
+                  [tasks]="tasksByRequest().get(request.id) ?? null"
                 />
                 <span class="request__numbers">
+                  @if (openWith().get(request.id); as o) {
+                    <span class="request__open-with"
+                      ><span class="visually-hidden">, </span>{{ o }}</span
+                    >
+                  }
                   @if (pending(request); as p) {
                     <span class="request__pending">{{ p }}</span>
                   }
                 </span>
+                <svg lucideArrowRight class="request__arrow" aria-hidden="true"></svg>
+                <span class="visually-hidden">{{ 'Apri la richiesta' | t }}</span>
               </button>
             </h2>
-
-            @if (open) {
-              <div class="request__body" [id]="'request-' + request.id">
-                @switch (open.state) {
-                  @case ('loading') {
-                    <p class="message" role="status">{{ 'Carico la richiesta…' | t }}</p>
-                  }
-                  @case ('error') {
-                    <div class="message message--error" role="alert">
-                      <p>{{ 'Non riesco a caricare la richiesta.' | t }}</p>
-                      <button type="button" class="button" (click)="loadDetail(request.id)">
-                        {{ 'Riprova' | t }}
-                      </button>
-                    </div>
-                  }
-                  @case ('ready') {
-                    @if (open.state === 'ready') {
-                      @if (open.detail.sourceText; as text) {
-                        <figure class="source">
-                          <blockquote
-                            class="source__text"
-                            [class.source__text--clamped]="
-                              isLong(text) && !fullSource().has(request.id)
-                            "
-                            [id]="'source-' + request.id"
-                            [textContent]="text"
-                          ></blockquote>
-                          <figcaption class="source__caption">
-                            {{ 'Testo della fonte' | t }} · {{ meta(request) }}
-                            @if (isLong(text) && !fullSource().has(request.id)) {
-                              ·
-                              <button
-                                type="button"
-                                class="link"
-                                [attr.aria-controls]="'source-' + request.id"
-                                (click)="showAll(request.id)"
-                              >
-                                {{ 'Mostra tutto' | t }}
-                              </button>
-                            }
-                          </figcaption>
-                        </figure>
-                      } @else {
-                        <p class="source__missing">
-                          {{ 'Il testo della fonte non è stato salvato.' | t }}
-                        </p>
-                      }
-                      @if (open.detail.note; as note) {
-                        <p class="source__note">{{ note }}</p>
-                      }
-
-                      @if (open.tasks.length === 0) {
-                        <p class="message">{{ 'Nessun task in questa richiesta.' | t }}</p>
-                      } @else {
-                        <ul class="tasks">
-                          @for (task of open.tasks; track task.id) {
-                            <li class="task" [class.task--done]="task.group === 'done'">
-                              <span class="task__group" [class]="'task__group ink--' + task.group"
-                                ><app-group-icon [group]="task.group" />{{
-                                  groupLabels[task.group]
-                                }}</span
-                              >
-                              <span class="task__main">
-                                <span class="task__title">
-                                  <app-source-ref
-                                    [source]="task.position === null ? null : request.number"
-                                    [position]="task.position"
-                                    [last]="request.lastPosition"
-                                  />
-                                  <button
-                                    #opener
-                                    type="button"
-                                    class="open"
-                                    [textContent]="task.title"
-                                    (click)="detail.open(task.id, opener)"
-                                  ></button>
-                                </span>
-                                @if (note(task); as n) {
-                                  <span
-                                    class="task__note"
-                                    [class.task__note--question]="
-                                      task.hasOpenQuestions || task.group === 'needs_answer'
-                                    "
-                                    >{{ n }}</span
-                                  >
-                                }
-                                @if (completed(task); as c) {
-                                  <span class="task__note">{{ c }}</span>
-                                }
-                              </span>
-                              @if (task.sectionName) {
-                                <span class="task__section">{{ task.sectionName }}</span>
-                              }
-                            </li>
-                          }
-                        </ul>
-                      }
-
-                      <div class="actions">
-                        <button
-                          type="button"
-                          class="button"
-                          (click)="copyReply(request, open.tasks)"
-                        >
-                          {{ replyButton(request) }}
-                        </button>
-                        <p class="actions__status" role="status">
-                          @if (copied()?.id === request.id) {
-                            {{ copied()!.text }}
-                          }
-                        </p>
-                      </div>
-                    }
-                  }
-                }
-              </div>
-            }
           </li>
         }
       </ul>
