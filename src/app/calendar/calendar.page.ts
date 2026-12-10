@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LucideChevronLeft, LucideChevronRight, LucideChevronDown } from '@lucide/angular';
@@ -6,6 +6,10 @@ import { LucideChevronLeft, LucideChevronRight, LucideChevronDown } from '@lucid
 import { projectColor } from '../all-projects/all-projects.model';
 import { isTyping } from '../board/history.model';
 import { CalendarService, type CalendarItem } from '../data/calendar.service';
+import { sourcePeople } from '../filters/filter.model';
+import { FiltersStore } from '../filters/filters.store';
+import { injectRequestFilter } from '../filters/request-filter';
+import { TaskFiltersBar, type FilterProject } from '../filters/task-filters';
 import { CLOCK } from '../shared/clock';
 import { afterDetailChanges } from '../task-detail/task-detail-nav';
 import { CalendarChip } from './calendar-chip';
@@ -14,6 +18,7 @@ import {
   addDays,
   addMonths,
   byDay,
+  calendarMatches,
   dayLong,
   dayShort,
   iso,
@@ -38,6 +43,8 @@ const SHOWN_PER_DAY = 3;
  * by day on a phone. Each item names its project; a click opens the task detail (#106). The
  * view and the day are in the address (`?vista=settimana&giorno=2026-12-02`). ← and → move,
  * T goes back to today.
+ *
+ * The shared filters and the request filter of Lavoro apply (issue #134), as on the board.
  */
 @Component({
   selector: 'app-calendar-page',
@@ -48,6 +55,7 @@ const SHOWN_PER_DAY = 3;
     LucideChevronLeft,
     LucideChevronRight,
     LucideChevronDown,
+    TaskFiltersBar,
   ],
   templateUrl: './calendar.page.html',
   styleUrl: './calendar.page.css',
@@ -57,9 +65,14 @@ export class CalendarPage {
   private readonly calendar = inject(CalendarService);
   private readonly clock = inject(CLOCK);
   private readonly router = inject(Router);
+  private readonly filtersStore = inject(FiltersStore);
+  private readonly requestFilter = injectRequestFilter();
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, {
     requireSync: true,
   });
+
+  /** Inside Lavoro (issue #134): the page title is Lavoro's. */
+  readonly embedded = input(false);
 
   protected readonly today = signal(iso(this.clock()));
   protected readonly view = computed<CalendarView>(() =>
@@ -71,9 +84,13 @@ export class CalendarPage {
   });
 
   protected readonly state = signal<LoadState>('loading');
-  private readonly items = signal<CalendarItem[]>([]);
-  /** Everything due before today and still open: "N in ritardo". */
-  protected readonly late = signal<CalendarItem[]>([]);
+  private readonly allItems = signal<CalendarItem[]>([]);
+  private readonly allLate = signal<CalendarItem[]>([]);
+  /** The time the filters compare with: the last load. */
+  private readonly now = signal(this.clock());
+  private readonly items = computed(() => this.allItems().filter((i) => this.passes(i)));
+  /** Everything due before today and still open, within the filters: "N in ritardo". */
+  protected readonly late = computed(() => this.allLate().filter((i) => this.passes(i)));
   protected readonly projectsOpen = signal(false);
 
   protected readonly weekdays = weekdayNames;
@@ -81,6 +98,30 @@ export class CalendarPage {
   protected readonly title = computed(() => viewTitle(this.view(), this.day()));
   private readonly days = computed(() => byDay(this.items()));
   protected readonly projects = computed(() => projectsInView(this.items()));
+
+  /** The projects with something in view or late, for the filters. */
+  protected readonly filterProjects = computed<FilterProject[]>(() => {
+    const byId = new Map<string, FilterProject>();
+    for (const i of [...this.allItems(), ...this.allLate()]) {
+      byId.set(i.projectId, {
+        id: i.projectId,
+        name: i.projectName,
+        color: i.color,
+        scope: i.projectScope ?? 'work',
+      });
+    }
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'it'));
+  });
+  private readonly allTasks = computed(() =>
+    [...this.allItems(), ...this.allLate()].flatMap((i) => (i.task ? [i.task] : [])),
+  );
+  protected readonly people = computed(() => sourcePeople(this.allTasks()));
+  protected readonly requestIds = computed(() => [
+    ...new Set(this.allTasks().flatMap((t) => (t.requestId ? [t.requestId] : []))),
+  ]);
+  protected readonly matchCount = computed(
+    () => this.items().filter((i) => i.task !== null).length,
+  );
 
   protected readonly weeks = computed(() =>
     monthWeeks(this.day()).map((week) => week.map((d) => this.cell(d))),
@@ -96,6 +137,7 @@ export class CalendarPage {
   );
 
   constructor() {
+    void this.filtersStore.load();
     effect(() => {
       const range = viewRange(this.view(), this.day());
       untracked(() => void this.load(range.from, range.to));
@@ -116,8 +158,9 @@ export class CalendarPage {
         this.calendar.load(from, to),
         this.calendar.load(null, addDays(this.today(), -1)),
       ]);
-      this.items.set(items);
-      this.late.set(late);
+      this.allItems.set(items);
+      this.allLate.set(late);
+      this.now.set(this.clock());
       this.state.set('ready');
     } catch {
       // No details: they could contain project data (CLAUDE.md, Sicurezza).
@@ -128,6 +171,10 @@ export class CalendarPage {
   protected retry(): void {
     const range = viewRange(this.view(), this.day());
     void this.load(range.from, range.to);
+  }
+
+  private passes(item: CalendarItem): boolean {
+    return calendarMatches(item, this.filtersStore.filters(), this.requestFilter(), this.now());
   }
 
   private cell(date: string) {

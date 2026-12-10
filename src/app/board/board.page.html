@@ -1,11 +1,14 @@
-<div class="page-header">
-  <h1 class="page-header__title">{{ 'Tutti i progetti' | t }}</h1>
-</div>
+@if (!embedded()) {
+  <div class="page-header">
+    <h1 class="page-header__title">{{ 'Tutti i progetti' | t }}</h1>
+  </div>
+}
 <app-task-filters
   class="filters-slot"
   [projects]="filterProjects()"
   [people]="people()"
   [matchCount]="matchCount()"
+  [requestIds]="requestIds()"
 />
 
 @switch (state()) {

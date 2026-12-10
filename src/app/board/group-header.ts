@@ -1,10 +1,5 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import {
-  LucideChevronDown,
-  LucideChevronRight,
-  LucideExternalLink,
-  LucideSun,
-} from '@lucide/angular';
+import { LucideChevronDown, LucideChevronRight, LucideSun } from '@lucide/angular';
 
 import { projectColor } from '../all-projects/all-projects.model';
 import { ChannelIcon } from '../shared/channel-icon';
@@ -16,7 +11,7 @@ import { ProjectUpdatesNav } from '../project-updates/project-updates-nav';
 import { agoText, isRecent } from '../project-updates/project-updates.model';
 import { changedBy } from '../task-detail/task-detail.model';
 import { sortTasks } from '../project/requests.model';
-import { RequestDetailNav } from '../request-detail/request-detail-nav';
+import { RequestActions } from '../shared/request-actions';
 import { CHANNEL_LABELS } from '../shared/source-labels';
 import { SourceRef } from '../shared/source-ref';
 import type { TaskGroup } from './board.model';
@@ -35,11 +30,11 @@ import { TranslatePipe, plural } from '../i18n/i18n';
     TranslatePipe,
     ProjectBadge,
     ChannelIcon,
+    RequestActions,
     RequestRing,
     SourceRef,
     LucideChevronDown,
     LucideChevronRight,
-    LucideExternalLink,
     LucideSun,
   ],
   templateUrl: './group-header.html',
@@ -50,7 +45,6 @@ import { TranslatePipe, plural } from '../i18n/i18n';
   },
 })
 export class GroupHeader {
-  private readonly requestNav = inject(RequestDetailNav);
   private readonly updatesNav = inject(ProjectUpdatesNav);
   private readonly requests = inject(RequestsService);
 
@@ -97,9 +91,6 @@ export class GroupHeader {
   }
 
   /** The request popup (issue #110), from the button next to the heading. */
-  protected openRequest(id: string, event: Event): void {
-    this.requestNav.open(id, event.currentTarget as HTMLElement);
-  }
   protected readonly count = computed(() =>
     plural(this.group().tasks.length, '1 task', '{n} task'),
   );

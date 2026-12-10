@@ -182,6 +182,8 @@
   .shell,
   .shell--collapsed {
     grid-template-columns: minmax(0, 1fr);
+    /* A short page: the free space stays below it, not between the top bar and the page. */
+    align-content: start;
   }
 
   .topbar {

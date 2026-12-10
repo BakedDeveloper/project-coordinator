@@ -70,10 +70,8 @@ describe('Shell', () => {
         a.getAttribute('href'),
       ]),
     ).toEqual([
-      ['Board', '/'],
-      ['Task', '/task'],
+      ['Lavoro', '/lavoro'],
       ['Priorità', '/priorita'],
-      ['Calendario', '/calendario'],
       ['Cestino', '/cestino'],
       ['Personalizza', '/personalizzazione'],
     ]);

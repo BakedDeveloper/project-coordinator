@@ -1,4 +1,7 @@
 import type { CalendarItem, CalendarKind } from '../data/calendar.service';
+import type { TaskFilters } from '../data/task-filters';
+import { matchesFilters, withoutProjectFilters } from '../filters/filter.model';
+import { matchesRequest } from '../filters/request-filter';
 import { lang } from '../i18n/i18n';
 
 export type CalendarView = 'mese' | 'settimana';
@@ -183,4 +186,40 @@ export function projectsInView(
     projects.set(item.projectId, p);
   }
   return [...projects.values()].sort((a, b) => a.short.localeCompare(b.short, 'it'));
+}
+
+/**
+ * Whether an item passes the shared filters and the request filter of Lavoro (issue #134). A
+ * task or a question to ask is judged by its task, as on the board. A checkpoint has no source,
+ * signals or request: it passes the project and scope filters, and shows only when no other
+ * filter is on.
+ */
+export function calendarMatches(
+  item: CalendarItem,
+  filters: TaskFilters,
+  requestId: string | null,
+  now: Date,
+): boolean {
+  if (filters.projects && !filters.projects.includes(item.projectId)) {
+    return false;
+  }
+  if (filters.scope && item.projectScope !== filters.scope) {
+    return false;
+  }
+  if (item.task === null) {
+    return requestId === null && Object.keys(withoutProjectFilters(filters)).length === 0;
+  }
+  return (
+    matchesRequest(item.task, requestId) &&
+    matchesFilters(
+      {
+        ...item.task,
+        projectId: item.projectId,
+        // The scope filter was checked above.
+        projectScope: item.projectScope ?? 'work',
+      },
+      withoutProjectFilters(filters),
+      now,
+    )
+  );
 }

@@ -1,8 +1,4 @@
-<ul
-  class="tree"
-  role="tree"
-  [attr.aria-label]="mode() === 'sezioni' ? 'Progetti e sezioni' : 'Progetti e richieste'"
->
+<ul class="tree" role="tree" [attr.aria-label]="treeLabel()">
   @for (node of nodes(); track node.project.id) {
     @let open = expanded().has(node.project.id);
     <li
@@ -42,7 +38,7 @@
               (click)="pick(group.key, $event)"
               (keydown)="keydown($event)"
             >
-              <span class="row row--group" [class.row--none]="group.id === null">
+              <span class="row row--group" [class.row--none]="group.key.endsWith('/-')">
                 @if (mode() === 'sezioni') {
                   <i class="dot" [style.background]="group.color" aria-hidden="true"></i>
                 }

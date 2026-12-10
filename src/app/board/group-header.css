@@ -114,31 +114,11 @@
   padding-right: 2rem;
 }
 
+/* The actions of the request (issue 134): open it, or show only its tasks in Lavoro. */
 .open {
   position: absolute;
   top: 0.25rem;
   right: 0.25rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 0;
-  border-radius: 0.375rem;
-  background: transparent;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-}
-
-.open:hover,
-.open:focus-visible {
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.open__icon {
-  width: 1rem;
-  height: 1rem;
 }
 
 /* The last update of a project (issue 115): a pill on the right of the project heading. */

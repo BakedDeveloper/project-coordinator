@@ -33,7 +33,7 @@
             class="nav__link"
             [routerLink]="item.path"
             routerLinkActive="nav__link--current"
-            [routerLinkActiveOptions]="{ exact: true }"
+            [routerLinkActiveOptions]="current"
             ariaCurrentWhenActive="page"
           >
             <svg [lucideIcon]="item.icon" class="icon" aria-hidden="true"></svg>

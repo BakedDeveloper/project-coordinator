@@ -1,7 +1,16 @@
 <div class="head">
-  <h1 class="head__title">{{ 'Task' | t }}</h1>
+  @if (!embedded()) {
+    <h1 class="head__title">{{ 'Task' | t }}</h1>
+  }
   <span class="switch" role="group" [attr.aria-label]="'Dividi per' | t">
     <span class="switch__label" aria-hidden="true">{{ 'Dividi per' | t }}</span>
+    <button
+      type="button"
+      [attr.aria-pressed]="mode() === 'richieste'"
+      (click)="go({ dividi: 'richieste' })"
+    >
+      {{ 'Richieste' | t }}
+    </button>
     <button
       type="button"
       [attr.aria-pressed]="mode() === 'sezioni'"
@@ -11,10 +20,10 @@
     </button>
     <button
       type="button"
-      [attr.aria-pressed]="mode() === 'richieste'"
-      (click)="go({ dividi: 'richieste' })"
+      [attr.aria-pressed]="mode() === 'persone'"
+      (click)="go({ dividi: 'persone' })"
     >
-      {{ 'Richieste' | t }}
+      {{ 'Persone' | t }}
     </button>
   </span>
   <button
@@ -31,6 +40,7 @@
   [projects]="filterProjects()"
   [people]="people()"
   [matchCount]="matchCount()"
+  [requestIds]="requestIds()"
 />
 
 @switch (state()) {
@@ -81,6 +91,9 @@
                     <button type="button" class="link" (click)="openRequest(request, $event)">
                       {{ 'Apri la richiesta' | t }}
                     </button>
+                    <button type="button" class="link" (click)="showInWork(request)">
+                      {{ 'Mostra i suoi task nel Lavoro' | t }}
+                    </button>
                   }
                 </p>
               }
@@ -104,10 +117,28 @@
                   } @else {
                     <span [textContent]="group.name"></span>
                   }
-                  <span class="count"
-                    ><span class="visually-hidden">, </span
-                    >{{ group.tasks.length | tp: '1 task' : '{n} task' }}</span
-                  >
+                  @let summary =
+                    mode() === 'richieste' && group.id ? summaries().get(group.id) : null;
+                  @if (summary) {
+                    <app-status-counters
+                      class="group__counters"
+                      [counts]="summary.counts"
+                      [tasks]="requestTasks().get(summary.id) ?? null"
+                      (wanted)="readTasks(s.node.project.id)"
+                    />
+                  } @else {
+                    <span class="count"
+                      ><span class="visually-hidden">, </span
+                      >{{ group.tasks.length | tp: '1 task' : '{n} task' }}</span
+                    >
+                  }
+                  @if (mode() === 'richieste' && group.id; as id) {
+                    <app-request-actions
+                      [requestId]="id"
+                      [number]="group.number"
+                      [title]="group.name"
+                    />
+                  }
                 </h3>
               }
               <ul class="tasks">
@@ -119,6 +150,7 @@
                         [source]="task.requestNumber"
                         [position]="task.requestPosition"
                         [last]="lastOf(task)"
+                        [short]="mode() === 'richieste' && group.id !== null"
                       />
                       <span [textContent]="task.title"></span>
                     </button>

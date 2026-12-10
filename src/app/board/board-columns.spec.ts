@@ -1075,10 +1075,15 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     const open = vi
       .spyOn(TestBed.inject(RequestDetailNav), 'open')
       .mockImplementation(() => undefined);
-    element
-      .querySelector<HTMLButtonElement>('[data-column="todo"] app-group-header .open')!
+    const actions = element.querySelector<HTMLButtonElement>(
+      '[data-column="todo"] app-group-header app-request-actions button.actions',
+    )!;
+    actions.click();
+    await fixture.whenStable();
+    Array.from(element.querySelectorAll<HTMLButtonElement>('app-request-actions .menu__item'))
+      .find((b) => b.textContent?.trim() === 'Apri la richiesta')!
       .click();
-    expect(open).toHaveBeenCalledWith('r1', expect.any(HTMLButtonElement));
+    expect(open).toHaveBeenCalledWith('r1', actions);
   });
 
   it('opens the detail of a card through the address, and loads again after a change there', async () => {

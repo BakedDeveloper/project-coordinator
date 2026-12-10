@@ -65,6 +65,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - Su telefono il pannello sale dal basso e solo la prima sezione è aperta.
 - La scelta si salva in `user_preferences.task_filters` e vale per Board, Task e Calendario. Sulla board di un progetto non ci sono Progetti e Ambito, e "Azzera" non li tocca.
 - Anche i progetti sospesi in cima a Sospeso seguono Progetti e Ambito.
+- **Filtro per richiesta** (issue #134): «+ Richiesta» accanto ai filtri elenca le richieste dei task in vista (biglietto R13, titolo, progetto); quella scelta diventa la chip «R13 <titolo> ×». Vale in Board, Elenco e Calendario. Non si salva con gli altri filtri: sta nell'indirizzo (`?filtro-richiesta=<id>`), così un link mostra gli stessi task. Lo aggiungono anche «Mostra i suoi task nel Lavoro» nel menu ⋮ accanto all'intestazione di una richiesta (Board, Elenco) e nel popup della richiesta. Con questo filtro i progetti sospesi non compaiono in Sospeso.
 
 ### Spostare i task
 
@@ -206,7 +207,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - Scelto il 28/11/2026 dalle bozze (issue #66): a sinistra un **menu con etichette** (Board, Priorità), poi i **progetti** con il loro colore e un selettore Tutti / Lavoro / Personale; i progetti in pausa e chiusi stanno chiusi sotto. In fondo Cestino (con il numero dei task), Personalizza ed Esci.
 - "Riduci il menu" lo trasforma in una **barra di icone** con una piccola etichetta; nella barra restano solo i riquadri dei progetti attivi.
 - Sul telefono il menu si apre dal pulsante in alto, sopra la pagina; Esc o un clic fuori lo chiudono.
-- Le sezioni, in ordine: Board, Task (#72), Priorità, Calendario (#71). Oggi si aggiungerà con la #31.
+- Le sezioni, in ordine: Lavoro (#134: Board, Elenco e Calendario in una pagina), Priorità. Oggi si aggiungerà con la #31. Gli indirizzi `/`, `/task` e `/calendario` funzionano ancora, fino al menu nuovo (passo 8 della #127).
 - Con molti progetti l'elenco non si stringe: scorre tutto il menu, e Cestino, Personalizza ed Esci restano sotto, mai coperti.
 
 ### Personalizzazione
@@ -225,6 +226,12 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - **Colori dal database**: `projects.color` (scuro, testo bianco sopra) e `features.color` (chiaro, testo `#3a1f45` sopra). Le feature di Nutrirea ce l'hanno già; le prime tre sono quelle del pavimento della v2: Pazienti `#f4bdd1`, Fondamenta `#c6abe3`, Accesso e sicurezza `#a5c9ed`.
 - **Palette** (issue #66): tema chiaro grigio-ardesia (fondo `#f4f5f7`, testo `#1b1f24`, accento blu `#2f5bd3`) e tema scuro **Grafite** (fondo `#1b1c1f`, schede `#26272b`, testo `#ececee`). **Colori di stato** del chiaro: fatto `#2a6f1f`, in corso `#a86f00` (testo `#855800`), da fare `#2f5bd3`, bloccato `#b42328`. Carattere Plus Jakarta Sans. Il contrasto di ogni coppia è verificato da `pnpm lint`.
 - Testi in italiano. Date brevi all'italiana ("24 nov").
+
+## Lavoro
+
+- Issue #134, tavola «Lavoro» del canvas. Voce **Lavoro** nel menu, `/lavoro`.
+- Tre modi della stessa pagina: **Board · Elenco · Calendario**. Il modo sta nell'indirizzo (`?modo=elenco`, `?modo=calendario`; senza, la Board). Cambiando modo restano i filtri, il filtro per richiesta e il resto dell'indirizzo.
+- Board, Elenco e Calendario sono le pagine qui sotto (Board condivisa, Task, Calendario), con il titolo «Lavoro» al posto del loro.
 
 ## Board condivisa (pagina iniziale)
 
@@ -295,12 +302,13 @@ Prende il posto della Cronologia nei progetti con un piano (`projects.weekly_hou
 
 - Issue #72, bozza **B** del 02/12/2026 (canvas, pagina «Task ad albero»). Voce **Task** nel menu, `/task`.
 - **A sinistra un albero** (`role="tree"`): i progetti attivi nell'ordine dei progetti (#70), con quanti task hanno, e sotto ciascuno i suoi rami. In fondo a ogni progetto «Senza sezione» o «Senza richiesta». Progetti e rami senza task non compaiono. I titoli vanno a capo, non si tagliano.
-- **«Dividi per: Sezioni | Richieste»** (scelta di Simone del 02/12/2026): i rami sono le sezioni (`features`, nella loro posizione, col loro colore) oppure le richieste (`requests`, la più recente prima).
+- **«Dividi per: Richieste | Sezioni | Persone»** (scelta di Simone del 02/12/2026, Persone e Richieste come predefinito dalla #134): i rami sono le richieste (`requests`, la più recente prima), le sezioni (`features`, nella loro posizione, col loro colore) oppure le persone della fonte (per nome, poi «Senza persona»).
+- Divise per richiesta, ogni richiesta ha i suoi contatori (passandoci sopra, un'icona per task) e il menu ⋮ (apri la richiesta, mostra i suoi task nel Lavoro); sotto, i task sono «.3».
 - **A destra i task del ramo scelto**: titolo, stato, fonte, scadenza («Scaduto il 26 nov» in rosso se è aperto e passato). Scegliendo un progetto, tutti i suoi task divisi per ramo. Per una richiesta, sotto il titolo chi l'ha chiesta, come e quando, e i task col loro numero nella richiesta, in quell'ordine.
 - Tastiera: ↑ ↓ cambiano riga, → apre il progetto o entra nei rami, ← risale o chiude, Home e Fine, Invio sceglie il ramo. Un clic sulla freccia apre o chiude il progetto senza sceglierlo.
 - Un clic sul titolo apre il dettaglio del task (`?task=`, issue #106); dopo una modifica la pagina si ricarica.
 - Valgono i filtri condivisi (issue #69). Di base solo i task aperti (Da fare, In corso, Sospeso); **«Anche fatti e annullati»** aggiunge gli altri. I task nel cestino non ci sono mai.
-- Divisione, ramo e chiusi stanno nell'indirizzo: `?dividi=richieste&ramo=<progetto>/<richiesta>&chiusi=1`.
+- Divisione, ramo e chiusi stanno nell'indirizzo: `?dividi=sezioni&ramo=<progetto>/<sezione>&chiusi=1`.
 - Al telefono l'albero viene prima e l'elenco sotto.
 
 ## Calendario
@@ -315,6 +323,7 @@ Prende il posto della Cronologia nei progetti con un piano (`projects.weekly_hou
 - Frecce e «Oggi» cambiano periodo; da tastiera ← → e T. Vista e giorno stanno nell'indirizzo (`?vista=settimana&giorno=2026-12-02`).
 - Un clic su un task o su una domanda apre il dettaglio del task (`?task=`, issue #106); i checkpoint sono solo testo. Dopo una modifica fatta nel dettaglio il calendario si ricarica.
 - Al telefono un elenco per giorno: prima «In ritardo», poi «Oggi» e i giorni successivi del periodo che hanno qualcosa.
+- Valgono i filtri condivisi e il filtro per richiesta (issue #134): task e domande seguono il loro task, come sulla board; i checkpoint seguono solo Progetti e Ambito e spariscono con ogni altro filtro. Nella settimana e nell'elenco del telefono i task hanno il biglietto R13.3.
 
 ## Oggi
 

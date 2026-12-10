@@ -4,7 +4,13 @@ import { LucideChevronRight } from '@lucide/angular';
 import { projectColor } from '../all-projects/all-projects.model';
 import { SourceRef } from '../shared/source-ref';
 import { treeKey, visibleRows, type TreeMode, type TreeNode } from './tasks-tree.model';
-import { TranslatePluralPipe } from '../i18n/i18n';
+import { TranslatePluralPipe, labels } from '../i18n/i18n';
+
+const TREE_LABELS: Readonly<Record<TreeMode, string>> = labels({
+  sezioni: 'Progetti e sezioni',
+  richieste: 'Progetti e richieste',
+  persone: 'Progetti e persone',
+});
 
 /**
  * The left side of the Tasks section (issue #72, sketch B): the projects and, under each one,
@@ -22,6 +28,7 @@ export class TasksTree {
 
   readonly nodes = input.required<TreeNode[]>();
   readonly mode = input.required<TreeMode>();
+  protected readonly treeLabel = computed(() => TREE_LABELS[this.mode()]);
   /** The chosen branch: a project id or a group key. */
   readonly selected = input.required<string>();
   readonly choose = output<string>();

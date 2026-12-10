@@ -21,6 +21,12 @@ export const routes: Routes = [
         loadComponent: () => import('./board/board.page').then((m) => m.BoardPage),
       },
       {
+        // Board, Elenco and Calendario in one page (issue #134): `?modo=elenco`.
+        path: 'lavoro',
+        title: 'Lavoro · Coordinatore',
+        loadComponent: () => import('./work/work.page').then((m) => m.WorkPage),
+      },
+      {
         // The priority list (former view F) until the Oggi view replaces it (#31).
         path: 'priorita',
         title: 'Priorità · Coordinatore',

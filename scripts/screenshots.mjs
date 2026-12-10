@@ -24,8 +24,8 @@ const LANG = process.env.SCREENSHOT_LANG === 'it' ? 'it' : 'en';
 const PROJECT_REF = 'cmyocabucpfzsvqyvspc';
 
 /**
- * name, address, width, height, a button to click first and an element to keep the pointer on;
- * boards open every group.
+ * name, address, width, height, a button to click and an element to keep the pointer on;
+ * boards open every group first.
  */
 const SHOTS = [
   ['board-wide', '/', 1900, 950],
@@ -55,6 +55,15 @@ const SHOTS = [
   ['updates', `/progetti/${id('p1')}?aggiornamenti=${id('p1')}`, 1600, 950],
   ['updates-phone', `/?aggiornamenti=${id('p1')}`, 390, 844],
   ['calendar', '/calendario', 1600, 950],
+  // Lavoro (issue #134): the three modes, with the request filter, and the «+ Richiesta» list.
+  ['work-board', `/lavoro?filtro-richiesta=${id('r13')}`, 1600, 950],
+  ['work-board-phone', `/lavoro?filtro-richiesta=${id('r13')}`, 390, 844],
+  ['work-list', `/lavoro?modo=elenco&ramo=${id('p1')}`, 1600, 950],
+  ['work-list-phone', `/lavoro?modo=elenco&ramo=${id('p1')}`, 390, 844],
+  ['work-calendar', `/lavoro?modo=calendario&filtro-richiesta=${id('r13')}`, 1600, 950],
+  ['work-calendar-phone', `/lavoro?modo=calendario`, 390, 844],
+  ['work-picker', '/lavoro', 1600, 950, '.picker__button'],
+  ['work-actions', '/lavoro', 1600, 950, 'app-request-actions button.actions'],
   ['settings', '/personalizzazione', 1280, 900],
   ['settings-phone', '/personalizzazione', 390, 844],
 ].filter(([name]) => ONLY.length === 0 || ONLY.includes(name));
@@ -147,11 +156,7 @@ async function shoot(browser, theme, [name, address, width, height, click, hover
   );
   await page.goto(BASE + address, { waitUntil: 'networkidle0', timeout: 60_000 });
   await new Promise((resolve) => setTimeout(resolve, 800));
-  if (click) {
-    await page.click(click);
-    await new Promise((resolve) => setTimeout(resolve, 300));
-  }
-  if (name.startsWith('board')) {
+  if (name.startsWith('board') || name.startsWith('work-board') || name === 'work-actions') {
     // Open every group, level after level, to see the cards.
     for (let i = 0; i < 4; i++) {
       await page.$$eval('app-group-header button.group[aria-expanded="false"]', (buttons) =>
@@ -159,6 +164,10 @@ async function shoot(browser, theme, [name, address, width, height, click, hover
       );
       await new Promise((resolve) => setTimeout(resolve, 300));
     }
+  }
+  if (click) {
+    await page.click(click);
+    await new Promise((resolve) => setTimeout(resolve, 300));
   }
   if (hover) {
     // Twice: the first hover may ask for the tasks, the second shows them once they arrive.

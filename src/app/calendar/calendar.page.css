@@ -258,3 +258,9 @@
     display: none;
   }
 }
+
+/* The shared filters (issue 134), between the period and the legend. */
+.filters-slot {
+  display: block;
+  margin-top: 0.75rem;
+}

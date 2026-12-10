@@ -53,15 +53,7 @@
   }
 </button>
 @if (request(); as r) {
-  <button type="button" class="open" (click)="openRequest(r.id, $event)">
-    <svg lucideExternalLink class="open__icon" aria-hidden="true"></svg>
-    <span class="visually-hidden"
-      >{{
-        (r.number !== null ? 'Apri la richiesta {n}' : 'Apri la richiesta')
-          | t: { n: r.number ?? '' }
-      }}: {{ r.title }}</span
-    >
-  </button>
+  <app-request-actions class="open" [requestId]="r.id" [number]="r.number" [title]="r.title" />
 }
 @if (updated(); as u) {
   <button

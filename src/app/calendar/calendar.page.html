@@ -1,5 +1,7 @@
 <div class="head">
-  <h1 class="head__title">{{ 'Calendario' | t }}</h1>
+  @if (!embedded()) {
+    <h1 class="head__title">{{ 'Calendario' | t }}</h1>
+  }
   <span class="nav" role="group" [attr.aria-label]="'Periodo' | t">
     <button
       type="button"
@@ -39,6 +41,14 @@
     </button>
   </span>
 </div>
+
+<app-task-filters
+  class="filters-slot"
+  [projects]="filterProjects()"
+  [people]="people()"
+  [matchCount]="matchCount()"
+  [requestIds]="requestIds()"
+/>
 
 <div class="legend">
   <span class="projects">

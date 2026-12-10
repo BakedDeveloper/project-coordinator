@@ -48,6 +48,8 @@ button {
 }
 
 .chips {
+  min-width: 0;
+  max-width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -87,6 +89,15 @@ button {
 .panel__close-icon {
   width: 1.125rem;
   height: 1.125rem;
+}
+
+.chip--request {
+  min-width: 0;
+}
+
+.chip--request .chip__label {
+  min-width: 0;
+  max-width: 24rem;
 }
 
 .reset-all {
