@@ -1,12 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { ConversationService, type WaitingItem } from '../data/conversation.service';
 import {
   RequestsService,
   type RequestDetail,
   type RequestSummary,
   type RequestTask,
 } from '../data/requests.service';
+import { RequestDetailNav } from '../request-detail/request-detail-nav';
 import { SameRequest } from './same-request';
 
 const SUMMARY: RequestSummary = {
@@ -63,9 +65,24 @@ const DETAIL: RequestDetail = {
   ],
 };
 
+const item = (personName: string): WaitingItem => ({
+  id: personName,
+  taskId: 'limit',
+  personId: personName,
+  personName,
+  description: 'Quante righe?',
+  kind: 'question',
+  askedAt: null,
+  receivedAt: null,
+  askedInMessageId: null,
+  answeredInMessageId: null,
+  answer: null,
+});
+
 async function setup(
-  inputs: { requestId?: string | null; quote?: string | null; openable?: string[] } = {},
+  inputs: { requestId?: string | null; quote?: string | null } = {},
   fail = false,
+  open: WaitingItem[] | 'fail' = [item('Alfredo'), item('Alfredo')],
 ) {
   const service = {
     summaries: vi.fn(() =>
@@ -73,23 +90,31 @@ async function setup(
     ),
     detail: vi.fn(() => Promise.resolve(DETAIL)),
   };
+  const conversation = {
+    openItems: vi.fn(() =>
+      open === 'fail' ? Promise.reject(new Error('secret')) : Promise.resolve(open),
+    ),
+  };
   await TestBed.configureTestingModule({
     imports: [SameRequest],
-    providers: [provideRouter([]), { provide: RequestsService, useValue: service }],
+    providers: [
+      provideRouter([]),
+      { provide: RequestsService, useValue: service },
+      { provide: ConversationService, useValue: conversation },
+    ],
   }).compileComponents();
   const fixture = TestBed.createComponent(SameRequest);
   fixture.componentRef.setInput('requestId', 'requestId' in inputs ? inputs.requestId : 'r1');
   fixture.componentRef.setInput('taskId', 'excel');
   fixture.componentRef.setInput('projectId', 'p1');
   fixture.componentRef.setInput('quote', inputs.quote ?? null);
-  fixture.componentRef.setInput('openable', new Set(inputs.openable ?? []));
-  const opened = vi.fn();
-  fixture.componentInstance.openTask.subscribe(opened);
   await fixture.whenStable();
-  // The two reads settle after the first render.
-  await new Promise((resolve) => setTimeout(resolve));
-  await fixture.whenStable();
-  return { fixture, element: fixture.nativeElement as HTMLElement, service, opened };
+  // The reads settle after the first render.
+  for (let i = 0; i < 3; i++) {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  }
+  return { fixture, element: fixture.nativeElement as HTMLElement, service, conversation };
 }
 
 const text = (e: Element | null) => e?.textContent?.replace(/\s+/g, ' ').trim();
@@ -104,59 +129,64 @@ describe('SameRequest (issue #88, idea 4)', () => {
     );
   });
 
-  it('lists every task of the request, closed ones too, this one marked', async () => {
-    const { element, service } = await setup();
+  it('is one row that refers to the request, not a copy of its tasks (issue #132)', async () => {
+    const { element, service, conversation } = await setup();
 
     expect(service.summaries).toHaveBeenCalledWith(['r1']);
     expect(service.detail).toHaveBeenCalledWith('r1');
+    expect(conversation.openItems).toHaveBeenCalledWith(['csv', 'excel', 'limit']);
     const section = element.querySelector('section')!;
     expect(text(section.querySelector('h3'))).toBe('Stessa richiesta');
+    expect(section.querySelector('li')).toBeNull();
+    expect(text(section.querySelector('.same__title'))).toBe(
+      'R3Richiesta 3: Mail di Alfredo sull’export',
+    );
+    expect(text(section.querySelector('.same__meta'))).toBe(
+      'Email · Alfredo · 12 nov, 2 aperte con Alfredo',
+    );
     expect(text(section.querySelector('app-status-counters .visually-hidden'))).toBe(
       '3 task: 1 fatto, 1 si può fare, 1 aspetta una risposta',
     );
-    const rows = [...section.querySelectorAll('li')].map((li) => text(li));
-    expect(rows).toEqual([
-      'Export dei viaggi in CSV: fatto il 20 nov · domanda aperta',
-      'Export anche in Excel: questo · si può fare',
-      'Limite di righe: manca una risposta',
-    ]);
-    expect(section.querySelector('.same__task--this')!.textContent).toContain('Excel');
-    expect(text(section.querySelector('.same__link'))).toBe('Apri la richiesta');
+    // The counters have the row of the request's tasks for the hover.
+    expect(section.querySelectorAll('app-status-counters .cell').length).toBe(3);
+    expect(text(section.querySelector('.same__go'))).toBe('Apri la richiesta');
   });
 
-  it('puts the tasks in the order of their numbers, numbered', async () => {
-    const numbered = {
-      ...DETAIL,
-      tasks: [
-        { ...DETAIL.tasks[2], position: 3 },
-        { ...DETAIL.tasks[0], position: 1 },
-        { ...DETAIL.tasks[1], position: 2 },
-      ],
-    };
+  it('shows the number of this task in the request, R3.2', async () => {
     TestBed.overrideProvider(RequestsService, {
       useValue: {
-        summaries: () => Promise.resolve(new Map([['r1', SUMMARY]])),
-        detail: () => Promise.resolve(numbered),
+        summaries: () => Promise.resolve(new Map([['r1', { ...SUMMARY, lastPosition: 3 }]])),
+        detail: () =>
+          Promise.resolve({
+            ...DETAIL,
+            tasks: DETAIL.tasks.map((t, i) => ({ ...t, position: [3, 2, 1][i] })),
+          }),
       },
     });
     const { element } = await setup();
 
-    const rows = [...element.querySelectorAll('section li')].map((li) => text(li));
-    expect(rows).toEqual([
-      'R3.1Richiesta 3, task 1: Limite di righe: manca una risposta',
-      'R3.2Richiesta 3, task 2: Export anche in Excel: questo · si può fare',
-      'R3.3Richiesta 3, task 3: Export dei viaggi in CSV: fatto il 20 nov · domanda aperta',
-    ]);
+    expect(text(element.querySelector('.same__title'))).toBe(
+      'R3.2Richiesta 3, task 2 di 3: Mail di Alfredo sull’export',
+    );
   });
 
-  it('opens the detail of a task that is on the board; the others are plain text', async () => {
-    const { element, opened } = await setup({ openable: ['csv', 'excel'] });
+  it('opens the request popup from the whole row', async () => {
+    const { element } = await setup();
+    const open = vi.spyOn(TestBed.inject(RequestDetailNav), 'open').mockImplementation(() => undefined);
 
-    const buttons = [...element.querySelectorAll<HTMLButtonElement>('.same__open')];
-    expect(buttons.map((b) => text(b))).toEqual(['Export dei viaggi in CSV']);
-    buttons[0].click();
+    element.querySelector<HTMLButtonElement>('button.same__row')!.click();
+    expect(open).toHaveBeenCalledWith('r1', expect.any(HTMLButtonElement));
+  });
 
-    expect(opened).toHaveBeenCalledWith('csv');
+  it('without open questions, or when they cannot be read, has no «aperte»', async () => {
+    const none = await setup({}, false, []);
+    expect(none.element.querySelector('.same__open-with')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const failed = await setup({}, false, 'fail');
+    expect(failed.element.querySelector('.same__row')).not.toBeNull();
+    expect(failed.element.querySelector('.same__open-with')).toBeNull();
+    expect(failed.element.textContent).not.toContain('secret');
   });
 
   it('without a request shows only the sentence; a failed read says so', async () => {

@@ -26,7 +26,7 @@ function setup(results: Record<string, Result | 'reject'>) {
         ).then(ok, ko);
       },
     };
-    for (const method of ['select', 'eq', 'in', 'order', 'single', 'insert', 'update']) {
+    for (const method of ['select', 'eq', 'in', 'is', 'order', 'single', 'insert', 'update']) {
       builder[method] = (...args: unknown[]) => {
         if (method === 'insert' || method === 'update') {
           key = `${table}.${method}`;
@@ -123,6 +123,27 @@ describe('ConversationService', () => {
     const { service, calls } = setup({ request_messages: ok([]) });
     await expect(service.load('r1', [])).resolves.toEqual({ messages: [], items: [] });
     expect(calls['waiting_items']).toBeUndefined();
+  });
+
+  it('reads the questions still open for some tasks (issue #132)', async () => {
+    const { service, calls } = setup({ waiting_items: ok([ITEM_ROW]) });
+    const items = await service.openItems(['t1', 't1', 't2']);
+
+    expect(items.map((i) => [i.id, i.personName])).toEqual([['w1', 'Marco']]);
+    expect(calls['waiting_items']).toContainEqual(['in', ['task_id', ['t1', 't2']]]);
+    expect(calls['waiting_items']).toContainEqual(['is', ['received_at', null]]);
+  });
+
+  it('reads no open questions without tasks, and fails without details', async () => {
+    const empty = setup({});
+    await expect(empty.service.openItems([])).resolves.toEqual([]);
+    expect(empty.calls['waiting_items']).toBeUndefined();
+
+    TestBed.resetTestingModule();
+    const failing = setup({ waiting_items: { data: null, error: { message: 'secret' } } });
+    const error = await failing.service.openItems(['t1']).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ConversationError);
+    expect(String(error)).not.toContain('secret');
   });
 
   it('fails without database details on an error or a network failure', async () => {

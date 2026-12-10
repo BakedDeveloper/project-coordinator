@@ -53,6 +53,29 @@ export function questionsLabel(counts: GroupCounts): string | null {
     : null;
 }
 
+/**
+ * What is still open with people for a request (issue #132): «4 aperte con Marco», «3 aperte
+ * con Marco e Laura», «5 aperte con 3 persone»; null when nothing is awaited. Questions and
+ * materials not answered yet, from `waiting_items`.
+ */
+export function openWithLabel(items: readonly { personName: string }[]): string | null {
+  if (items.length === 0) {
+    return null;
+  }
+  const people = [...new Set(items.map((item) => item.personName).filter((name) => name))];
+  const n = items.length;
+  if (people.length === 0) {
+    return plural(n, '1 aperta', '{n} aperte');
+  }
+  if (people.length > 2) {
+    return plural(n, '1 aperta con {k} persone', '{n} aperte con {k} persone', {
+      k: people.length,
+    });
+  }
+  const who = people.length === 1 ? people[0] : t('{a} e {b}', { a: people[0], b: people[1] });
+  return plural(n, '1 aperta con {who}', '{n} aperte con {who}', { who });
+}
+
 /** The bar read aloud: "3 fatti, 1 si può fare, 1 manca una risposta, 1 bloccato". */
 export function barLabel(counts: GroupCounts): string {
   if (counts.total === 0) {
@@ -122,33 +145,6 @@ export function sortTasks(tasks: readonly RequestTask[]): RequestTask[] {
 /** "4/7": the number of a task within its request; null when either is missing. */
 export function positionLabel(position: number | null, last: number | null): string | null {
   return position === null || last === null ? null : `${position}/${last}`;
-}
-
-/**
- * "Prepara la risposta": a summary to paste in the reply — what is done, what is in progress,
- * what is still to be answered.
- */
-export function replyText(title: string, tasks: readonly RequestTask[]): string {
-  const done = tasks.filter((t) => t.group === 'done');
-  const working = tasks.filter((t) => ['ready', 'blocked', 'on_hold'].includes(t.group));
-  const questions = [
-    ...tasks.filter((t) => t.group === 'needs_answer').map((t) => t.title),
-    ...done.flatMap((t) => openQuestions(t).map((q) => `${t.title}: ${q}`)),
-  ];
-  const section = (heading: string, lines: string[]) =>
-    lines.length === 0 ? [] : ['', heading, ...lines.map((line) => `- ${line}`)];
-  return [
-    title,
-    ...section(
-      'Fatto:',
-      done.map((t) => t.title),
-    ),
-    ...section(
-      'In lavorazione:',
-      working.map((t) => t.title),
-    ),
-    ...section('Domande aperte:', questions),
-  ].join('\n');
 }
 
 /**
