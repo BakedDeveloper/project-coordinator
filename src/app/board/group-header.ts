@@ -11,7 +11,7 @@ import { ProjectUpdatesNav } from '../project-updates/project-updates-nav';
 import { agoText, isRecent } from '../project-updates/project-updates.model';
 import { changedBy } from '../task-detail/task-detail.model';
 import { sortTasks } from '../project/requests.model';
-import { RequestActions } from '../shared/request-actions';
+import { RequestActions, type MoveTarget } from '../shared/request-actions';
 import { CHANNEL_LABELS } from '../shared/source-labels';
 import { SourceRef } from '../shared/source-ref';
 import type { TaskGroup } from './board.model';
@@ -56,6 +56,9 @@ export class GroupHeader {
    * person and date, and a ring with the progress of the whole request, from the database.
    */
   readonly request = input<RequestSummary | null>(null);
+  /** Where the request's tasks of this column can move (issue #136); empty: nowhere. */
+  readonly moveTargets = input<readonly MoveTarget[]>([]);
+  readonly movedTo = output<string>();
   /**
    * The last update of the project by the Claude accounts (issue #115, sketch B): «↻ 2 ore fa»
    * next to a project heading, highlighted in the last 24 hours; a click opens the updates.

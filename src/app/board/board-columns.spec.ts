@@ -1166,3 +1166,186 @@ describe('BoardColumns, the hidden columns while dragging (issue #120)', () => {
     expect(element.querySelector('app-hidden-drop')).toBeNull();
   });
 });
+
+describe('BoardColumns, moving the tasks of a request at once (issue #136)', () => {
+  afterEach(() => document.body.querySelectorAll('app-board-columns').forEach((e) => e.remove()));
+
+  const SUMMARY: RequestSummary = {
+    id: 'r1',
+    title: 'Lista di Marco',
+    channel: 'teams',
+    person: 'Marco',
+    date: '2026-11-12',
+    lastPosition: 4,
+    projectId: 'p1',
+    number: 13,
+    counts: {
+      total: 4,
+      done: 0,
+      onHold: 0,
+      blocked: 0,
+      needsAnswer: 0,
+      ready: 4,
+      doneWithQuestions: 0,
+      donePercent: 0,
+    },
+  };
+
+  async function renderRequest(setStatus = vi.fn(() => Promise.resolve())) {
+    TestBed.overrideProvider(RequestsService, {
+      useValue: {
+        summaries: () => Promise.resolve(new Map([['r1', SUMMARY]])),
+        detail: () => new Promise(() => undefined),
+      },
+    });
+    const result = await render(
+      [
+        boardTask({ id: 'a', title: 'A', priorityRank: 1, requestId: 'r1', requestPosition: 1 }),
+        boardTask({ id: 'b', title: 'B', priorityRank: 2, requestId: 'r1', requestPosition: 2 }),
+        boardTask({
+          id: 'g',
+          title: 'G',
+          priorityRank: 3,
+          requestId: 'r1',
+          requestPosition: 3,
+          fromGithub: true,
+        }),
+        boardTask({
+          id: 'p',
+          title: 'P',
+          status: 'in_progress',
+          priorityRank: 4,
+          requestId: 'r1',
+          requestPosition: 4,
+        }),
+        boardTask({ id: 'c', title: 'C', priorityRank: 5 }),
+      ],
+      setStatus,
+      {
+        loadBoardColumns: vi.fn(() => Promise.resolve(null)),
+        saveBoardColumns: vi.fn(() => Promise.resolve()),
+        loadColumnGrouping: () => Promise.resolve({ todo: ['source'] }),
+      },
+    );
+    await new Promise((resolve) => setTimeout(resolve));
+    await result.fixture.whenStable();
+    return result;
+  }
+
+  const notice = (element: HTMLElement) =>
+    element.querySelector('[role="status"].move-error')?.textContent?.replace(/\s+/g, ' ').trim();
+
+  it('moves the request’s tasks of the column from its ⋮ menu, as one step', async () => {
+    const { fixture, element, setStatus, moved } = await renderRequest();
+    const record = vi.spyOn(TestBed.inject(HistoryService), 'record').mockResolvedValue();
+
+    element
+      .querySelector<HTMLButtonElement>('[data-column="todo"] app-request-actions button.actions')!
+      .click();
+    await fixture.whenStable();
+    expect(element.querySelector('.menu__label')?.textContent?.trim()).toBe(
+      'Sposta i 3 task qui in:',
+    );
+    const targets = [...element.querySelectorAll<HTMLButtonElement>('.menu__item')].map((b) =>
+      b.textContent?.trim(),
+    );
+    expect(targets).toEqual([
+      'Apri la richiesta',
+      'Mostra i suoi task nel Lavoro',
+      'In corso',
+      'Sospeso',
+      'Fatto',
+      'Annullato',
+    ]);
+
+    [...element.querySelectorAll<HTMLButtonElement>('.menu__item')]
+      .find((b) => b.textContent?.trim() === 'In corso')!
+      .click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    // Only the tasks of the request in Da fare; the GitHub one and P (already in corso) stay.
+    expect(setStatus.mock.calls).toEqual([
+      ['a', 'in_progress'],
+      ['b', 'in_progress'],
+    ]);
+    expect(moved).toHaveBeenCalled();
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith({
+      kind: 'status',
+      items: [
+        { id: 'a', title: 'A', before: 'todo', after: 'in_progress' },
+        { id: 'b', title: 'B', before: 'todo', after: 'in_progress' },
+      ],
+    });
+    expect(notice(element)).toBe(
+      '2 task spostati in In corso. 1 task di GitHub resta dov’è: il suo stato lo decide GitHub. Chiudi',
+    );
+  });
+
+  it('counts only the tasks saved when a write fails', async () => {
+    const setStatus = vi.fn(() => Promise.resolve());
+    setStatus.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('offline'));
+    const { fixture, element } = await renderRequest(setStatus);
+
+    element
+      .querySelector<HTMLButtonElement>('[data-column="todo"] app-request-actions button.actions')!
+      .click();
+    await fixture.whenStable();
+    [...element.querySelectorAll<HTMLButtonElement>('.menu__item')]
+      .find((b) => b.textContent?.trim() === 'Fatto')!
+      .click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    expect(notice(element)).toBe(
+      '1 task spostato in Fatto. 1 task di GitHub resta dov’è: il suo stato lo decide GitHub. Chiudi',
+    );
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('Riprova');
+  });
+
+  it('moves them by dropping the request heading on another column', async () => {
+    const { fixture, setStatus } = await renderRequest();
+    const board = fixture.componentInstance as unknown as { dropped(event: unknown): void };
+    const tasks = buildColumns(
+      [
+        boardTask({ id: 'a', title: 'A', requestId: 'r1' }),
+        boardTask({ id: 'b', title: 'B', requestId: 'r1' }),
+      ],
+      { scope: 'all', projectId: null },
+      doneSince(NOW),
+    )[0].tasks;
+
+    board.dropped({
+      container: { data: 'done' },
+      previousContainer: { data: 'todo' },
+      previousIndex: 0,
+      currentIndex: 0,
+      item: { data: { kind: 'request', requestId: 'r1', tasks } },
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(setStatus.mock.calls).toEqual([
+      ['a', 'done'],
+      ['b', 'done'],
+    ]);
+
+    // Back in its own column, or onto Bloccato, nothing moves.
+    setStatus.mockClear();
+    board.dropped({
+      container: { data: 'blocked' },
+      previousContainer: { data: 'todo' },
+      previousIndex: 0,
+      currentIndex: 0,
+      item: { data: { kind: 'request', requestId: 'r1', tasks } },
+    });
+    expect(setStatus).not.toHaveBeenCalled();
+  });
+
+  it('makes the request heading draggable, and not the other headings', async () => {
+    const { element } = await renderRequest();
+    const drags = [...element.querySelectorAll('[data-column="todo"] .group-drag')];
+    expect(drags).toHaveLength(2);
+    expect(drags[0].classList.contains('cdk-drag-disabled')).toBe(false);
+    expect(drags[1].classList.contains('cdk-drag-disabled')).toBe(true);
+  });
+});

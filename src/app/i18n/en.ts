@@ -693,4 +693,9 @@ export const EN: Readonly<Record<string, string>> = {
   Persone: 'People',
   Modo: 'Mode',
   Elenco: 'List',
+  // Moving the tasks of a request at once (issue #136)
+  'Sposta il task qui in:': 'Move the task here to:',
+  'Sposta i {n} task qui in:': 'Move the {n} tasks here to:',
+  '1 task spostato in {column}.': '1 task moved to {column}.',
+  '{n} task spostati in {column}.': '{n} tasks moved to {column}.',
 };

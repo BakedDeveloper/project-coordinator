@@ -76,6 +76,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - Se il salvataggio non riesce, la card torna al suo posto e un messaggio lo dice.
 - I task **di origine GitHub** (`origin = 'github'`, oggi Nutrirea) non si spostano: stato e titolo li decide GitHub. La card mostra un lucchetto e lo spiega.
 - Dopo uno spostamento l'ordine torna a essere quello di `priority_rank`, riletto dal database.
+- **Tutti i task di una richiesta insieme** (issue #136): l'intestazione di una richiesta in una colonna (R13, «4 task qui») si trascina in un'altra colonna, e porta con sé i suoi task di quella colonna; gli altri task della richiesta restano dove sono. Da tastiera e su telefono lo stesso dal menu ⋮ dell'intestazione: «Sposta i 4 task qui in:» e una voce per colonna. Valgono le regole di sempre (GitHub e bloccati restano, e il messaggio dice quanti e perché), il messaggio conta solo i task salvati, ed è una sola mossa per Annulla e Ripeti.
 
 ### Selezionare più task
 

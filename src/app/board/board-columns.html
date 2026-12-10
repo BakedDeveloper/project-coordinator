@@ -31,6 +31,24 @@
   </div>
 }
 
+@if (moveNotice(); as message) {
+  <!-- Neutral, not an error: inline, so the column styles stay within their budget. -->
+  <div
+    class="move-error"
+    role="status"
+    style="
+      border-color: var(--color-border);
+      color: var(--color-text);
+      background: var(--color-surface);
+    "
+  >
+    <p class="move-error__text">{{ message }}</p>
+    <button type="button" class="move-error__close" (click)="moveNotice.set(null)">
+      {{ 'Chiudi' | t }}
+    </button>
+  </div>
+}
+
 <div class="board" cdkDropListGroup [style.--columns]="displayed().length">
   @for (column of displayed(); track column.key) {
     <section
@@ -152,13 +170,30 @@
         </ng-template>
         <ng-template #groups let-list let-under="under" let-inProject="inProject">
           @for (group of list; track group.key) {
-            <app-group-header
-              [group]="group"
-              [request]="group.requestId ? requestById(group.requestId) : null"
-              [update]="group.project ? updateOf(group.project.id) : null"
-              [expanded]="isExpanded(column.key, group.key)"
-              (toggled)="toggleExpanded(column.key, group.key)"
-            />
+            <!-- A request heading drags its tasks of the column to another one (issue #136). -->
+            <div
+              class="group-drag"
+              cdkDrag
+              [cdkDragData]="requestDrag(group)"
+              [cdkDragDisabled]="!canDragRequest(group)"
+              [style.cursor]="canDragRequest(group) ? 'grab' : null"
+              [cdkDragStartDelay]="{ touch: 600, mouse: 0 }"
+              cdkDragPreviewContainer="parent"
+            >
+              @let request = group.requestId ? requestById(group.requestId) : null;
+              <app-group-header
+                [group]="group"
+                [request]="request"
+                [update]="group.project ? updateOf(group.project.id) : null"
+                [expanded]="isExpanded(column.key, group.key)"
+                [moveTargets]="requestTargets(group)"
+                (toggled)="toggleExpanded(column.key, group.key)"
+                (movedTo)="moveRequest(group, $event)"
+              />
+              <ng-template cdkDragPreview>
+                <app-request-drag-preview [request]="request" [count]="group.tasks.length" />
+              </ng-template>
+            </div>
             @if (isExpanded(column.key, group.key)) {
               @if (group.children.length > 0) {
                 <ng-container
@@ -191,9 +226,7 @@
           @if (isGrouped(column.key)) {
             <ng-container *ngTemplateOutlet="groups; context: { $implicit: groupsOf(column) }" />
           } @else {
-            <ng-container
-              *ngTemplateOutlet="cards; context: { $implicit: column.tasks }"
-            />
+            <ng-container *ngTemplateOutlet="cards; context: { $implicit: column.tasks }" />
           }
         } @else if (column.empty === 'today') {
           <p class="column__empty">{{ 'Nessun task chiuso oggi.' | t }}</p>
