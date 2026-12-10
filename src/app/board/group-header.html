@@ -22,13 +22,13 @@
         }
         <span class="group__meta-text">{{ requestMeta() }}</span>
         <span class="group__here">{{ here() }}</span>
+        <app-request-ring
+          [counts]="r.counts"
+          [number]="r.number"
+          [tasks]="requestTasks()"
+          (wanted)="loadTasks()"
+        />
       </span>
-      <app-status-counters
-        class="group__progress"
-        [counts]="r.counts"
-        [tasks]="requestTasks()"
-        (wanted)="loadTasks()"
-      />
     </span>
   } @else if (group().project; as project) {
     <app-project-badge
@@ -36,6 +36,10 @@
       [name]="project.name"
       [color]="projectColor(project.id, project.color)"
     />&ngsp;
+    @if (focus()) {
+      <svg lucideSun class="group__focus" aria-hidden="true"></svg
+      ><span class="visually-hidden">{{ 'A fuoco oggi.' | t }}</span>
+    }
   } @else {
     <span class="group__label">
       @if (group().channel; as channel) {

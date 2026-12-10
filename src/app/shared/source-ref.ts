@@ -8,14 +8,21 @@ import { t } from '../i18n/i18n';
  * and can be searched. Screen readers hear «Richiesta 13, task 3 di 10».
  *
  * It is plain text: where it opens the request, the parent wraps it in a button.
+ *
+ * Under the heading of its request (board, issue #130) the task keeps only its part, **.3**: the
+ * «R13» is written right above it. Screen readers still hear the whole reference.
  */
 @Component({
   selector: 'app-source-ref',
   template: `
     @if (number(); as n) {
-      <span class="ref" [class.ref--large]="large()" aria-hidden="true"
-        ><span class="ref__r">R</span><span class="ref__number">{{ n }}</span></span
-      ><span class="visually-hidden">{{ spoken() }}</span>
+      <span class="ref" [class.ref--large]="large()" aria-hidden="true">
+        @if (short()) {
+          <span class="ref__number ref__number--short">{{ n }}</span>
+        } @else {
+          <span class="ref__r">R</span><span class="ref__number">{{ n }}</span>
+        }
+      </span><span class="visually-hidden">{{ spoken() }}</span>
     }
   `,
   styles: `
@@ -57,6 +64,10 @@ import { t } from '../i18n/i18n';
       background: var(--color-ref-surface);
       color: var(--color-ref-text);
     }
+    .ref__number--short {
+      border-left: 1.5px solid var(--color-ref-line);
+      border-radius: 0.3125rem;
+    }
     .visually-hidden {
       position: absolute;
       width: 1px;
@@ -76,15 +87,20 @@ export class SourceRef {
   readonly last = input<number | null>(null);
   /** The size of titles (14 px) instead of cards (12 px). */
   readonly large = input(false);
+  /** Under the heading of its request: «.3» instead of «R13.3» (issue #130). */
+  readonly short = input(false);
 
-  /** «13» or «13.3»; null without a request number. */
+  /** «13», «13.3», or «.3» when short; null without a request number. */
   protected readonly number = computed(() => {
     const source = this.source();
     if (source === null) {
       return null;
     }
     const position = this.position();
-    return position === null ? String(source) : `${source}.${position}`;
+    if (position === null) {
+      return String(source);
+    }
+    return this.short() ? `.${position}` : `${source}.${position}`;
   });
 
   /** «Richiesta 13, task 3 di 10: », read before the text it opens. */

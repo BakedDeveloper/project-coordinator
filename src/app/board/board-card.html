@@ -49,6 +49,7 @@
       [source]="sourceNumber()"
       [position]="task().requestPosition"
       [last]="request()?.lastPosition ?? null"
+      [short]="underRequest()"
     />
     <span [textContent]="task().title"></span>
   </span>

@@ -338,6 +338,29 @@ describe('BoardColumns', () => {
     expect(column(element, 'todo')).toEqual(['Export CSV']);
   });
 
+  it('does not repeat the project on the cards under its heading (issue #130)', async () => {
+    const { fixture, element } = await render(
+      [
+        boardTask({ id: 'a', title: 'Export CSV', projectId: 'pa', projectName: 'Alfa' }),
+        boardTask({ id: 'b', title: 'Fuori', projectId: 'pb', projectName: 'Beta' }),
+      ],
+      undefined,
+      {
+        loadBoardColumns: () => Promise.resolve(null),
+        saveBoardColumns: () => Promise.resolve(),
+        loadColumnGrouping: () => Promise.resolve<ColumnGrouping>({ todo: ['project'] }),
+      },
+    );
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    const todo = element.querySelector('[data-column="todo"]')!;
+    todo.querySelector<HTMLButtonElement>('.group')!.click();
+    await fixture.whenStable();
+    expect(column(element, 'todo')).toEqual(['Export CSV']);
+    expect(todo.querySelector('app-board-card .card__project')).toBeNull();
+  });
+
   it('puts a level first with its up button', async () => {
     const saveColumnGrouping = vi.fn(() => Promise.resolve());
     const { fixture, element } = await render([boardTask({ id: 'a', title: 'A1' })], undefined, {
@@ -1003,7 +1026,7 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     expect(cards[2]).not.toContain('Richiesta');
   });
 
-  it('heads a group by source with the request title and the bar of the whole request', async () => {
+  it('heads a group by source with the request title and the ring of the whole request', async () => {
     TestBed.overrideProvider(RequestsService, {
       useValue: {
         summaries: () => Promise.resolve(new Map([['r1', SUMMARY]])),
@@ -1031,11 +1054,11 @@ describe('BoardColumns, the request of the cards (issue #88)', () => {
     expect(headers[0]).toContain('Mail di Alfredo');
     expect(headers[0]).toContain('Email · Alfredo · 12 nov');
     expect(headers[0]).toContain('1 task qui');
-    expect(
-      element.querySelector(
-        '[data-column="todo"] app-group-header app-status-counters .visually-hidden',
-      )!.textContent,
-    ).toBe('2 task: 1 fatto, 1 si può fare');
+    const ring = element.querySelector('[data-column="todo"] app-group-header app-request-ring')!;
+    expect(ring.querySelector('.ring')!.textContent!.trim()).toBe('1/2');
+    expect(ring.querySelector('.visually-hidden')!.textContent).toBe(
+      'R3: 1 di 2 fatti, ne manca 1',
+    );
     expect(headers[1]).toBe('Senza fonte 1 task');
 
     // Under its request the card does not repeat it (issue #110); the button next to the

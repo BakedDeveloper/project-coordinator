@@ -168,7 +168,7 @@
   }
 }
 
-/* Cards inside groups (issue #67) move right with the level of their group. */
+/* Cards inside groups (issue #67) stay as wide as the column: no indent (issue 130). */
 .column__drop {
   display: grid;
   flex: 1;
@@ -176,10 +176,6 @@
   align-content: start;
   gap: 0.5rem;
   min-height: 3rem;
-}
-
-.column__list {
-  padding-inline-start: calc(var(--depth, 0) * 0.875rem);
 }
 
 /* Columns menu ------------------------------------------------------------ */

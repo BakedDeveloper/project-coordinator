@@ -1,5 +1,10 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { LucideChevronDown, LucideChevronRight, LucideExternalLink } from '@lucide/angular';
+import {
+  LucideChevronDown,
+  LucideChevronRight,
+  LucideExternalLink,
+  LucideSun,
+} from '@lucide/angular';
 
 import { projectColor } from '../all-projects/all-projects.model';
 import { ChannelIcon } from '../shared/channel-icon';
@@ -11,17 +16,18 @@ import { ProjectUpdatesNav } from '../project-updates/project-updates-nav';
 import { agoText, isRecent } from '../project-updates/project-updates.model';
 import { changedBy } from '../task-detail/task-detail.model';
 import { sortTasks } from '../project/requests.model';
-import { StatusCounters } from '../shared/status-counters';
 import { RequestDetailNav } from '../request-detail/request-detail-nav';
 import { CHANNEL_LABELS } from '../shared/source-labels';
 import { SourceRef } from '../shared/source-ref';
 import type { TaskGroup } from './board.model';
+import { RequestRing } from './request-ring';
 import { TranslatePipe, plural } from '../i18n/i18n';
 
 /**
  * The heading of a group in a grouped column (issue #67): the project badge, the channel with
  * its icon or the specific source, and how many tasks it holds. It is a button that opens and
- * closes what is under it; deeper levels are indented.
+ * closes what is under it. Since issue #130 the levels are flat headings, not boxes inside each
+ * other, so the column keeps its width at every level; a request shows a ring with its progress.
  */
 @Component({
   selector: 'app-group-header',
@@ -29,16 +35,16 @@ import { TranslatePipe, plural } from '../i18n/i18n';
     TranslatePipe,
     ProjectBadge,
     ChannelIcon,
-    StatusCounters,
+    RequestRing,
     SourceRef,
     LucideChevronDown,
     LucideChevronRight,
     LucideExternalLink,
+    LucideSun,
   ],
   templateUrl: './group-header.html',
   styleUrl: './group-header.css',
   host: {
-    '[style.--depth]': 'group().depth',
     '[class.has-request]': '!!request()',
     '[class.has-update]': '!!updated()',
   },
@@ -53,7 +59,7 @@ export class GroupHeader {
   readonly toggled = output<void>();
   /**
    * The request of a specific-source group (issue #88, sketch "Fonti A"): its title, channel,
-   * person and date, and a bar with the progress of the whole request, from the database.
+   * person and date, and a ring with the progress of the whole request, from the database.
    */
   readonly request = input<RequestSummary | null>(null);
   /**
@@ -76,6 +82,11 @@ export class GroupHeader {
   });
 
   protected readonly projectColor = projectColor;
+
+  /** The project is in focus today: the sun moves from its cards to its heading (issue #130). */
+  protected readonly focus = computed(
+    () => !!this.group().project && this.group().tasks.some((task) => task.projectFocus),
+  );
 
   /** The popup «Aggiornamenti del progetto» (issue #115), from the pill next to the heading. */
   protected openUpdates(event: Event): void {
@@ -110,7 +121,7 @@ export class GroupHeader {
       .join(' · ');
   });
 
-  /** Every task of the request, read the first time the pointer is over its counters. */
+  /** Every task of the request, read the first time the pointer is over its ring. */
   protected readonly requestTasks = signal<RequestTask[] | null>(null);
   private loading = false;
 
@@ -123,7 +134,7 @@ export class GroupHeader {
     try {
       this.requestTasks.set(sortTasks((await this.requests.detail(r.id)).tasks));
     } catch {
-      // The counters stay as they are: no details in the console (CLAUDE.md, Sicurezza).
+      // The ring stays as it is: no details in the console (CLAUDE.md, Sicurezza).
       this.loading = false;
     }
   }

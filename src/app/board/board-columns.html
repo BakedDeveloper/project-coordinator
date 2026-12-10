@@ -100,8 +100,8 @@
           </ul>
         }
         <!-- Declared inside the drop list, so the cards in groups still drag (issue #67). -->
-        <ng-template #cards let-tasks let-depth="depth" let-under="under">
-          <ol class="column__list" [style.--depth]="depth">
+        <ng-template #cards let-tasks let-under="under" let-inProject="inProject">
+          <ol class="column__list">
             @for (task of tasks; track task.id) {
               <li
                 class="item"
@@ -117,7 +117,7 @@
                 <app-board-card
                   [task]="task"
                   [today]="today()"
-                  [showProject]="showProject()"
+                  [showProject]="showProject() && !inProject"
                   [busy]="isPending(task)"
                   [showRank]="settings.showRank()"
                   [clean]="settings.cardStyle() === 'clean'"
@@ -135,7 +135,7 @@
                     <app-board-card
                       [task]="task"
                       [today]="today()"
-                      [showProject]="showProject()"
+                      [showProject]="showProject() && !inProject"
                       [showRank]="settings.showRank()"
                       [clean]="settings.cardStyle() === 'clean'"
                       [selecting]="selecting()"
@@ -150,7 +150,7 @@
             }
           </ol>
         </ng-template>
-        <ng-template #groups let-list let-under="under">
+        <ng-template #groups let-list let-under="under" let-inProject="inProject">
           @for (group of list; track group.key) {
             <app-group-header
               [group]="group"
@@ -164,7 +164,11 @@
                 <ng-container
                   *ngTemplateOutlet="
                     groups;
-                    context: { $implicit: group.children, under: under || !!group.requestId }
+                    context: {
+                      $implicit: group.children,
+                      under: under || !!group.requestId,
+                      inProject: inProject || !!group.project,
+                    }
                   "
                 />
               } @else {
@@ -173,8 +177,8 @@
                     cards;
                     context: {
                       $implicit: group.tasks,
-                      depth: group.depth + 1,
                       under: under || !!group.requestId,
+                      inProject: inProject || !!group.project,
                     }
                   "
                 />
@@ -188,7 +192,7 @@
             <ng-container *ngTemplateOutlet="groups; context: { $implicit: groupsOf(column) }" />
           } @else {
             <ng-container
-              *ngTemplateOutlet="cards; context: { $implicit: column.tasks, depth: 0 }"
+              *ngTemplateOutlet="cards; context: { $implicit: column.tasks }"
             />
           }
         } @else if (column.empty === 'today') {
