@@ -93,11 +93,21 @@
                   {{ open.item.description }}
                 </span>
                 @if (open.daysWaiting !== null) {
-                  <span class="since">
-                    @if (open.daysWaiting === 0) {
-                      {{ 'chiesto oggi' | t }}
-                    } @else {
-                      {{ open.daysWaiting | tp: 'da 1 giorno' : 'da {n} giorni' }}
+                  <span class="dates">
+                    <span class="since">
+                      @if (open.daysWaiting === 0) {
+                        {{ 'chiesto oggi' | t }}
+                      } @else {
+                        {{ open.daysWaiting | tp: 'da 1 giorno' : 'da {n} giorni' }}
+                      }
+                    </span>
+                    @if (looked(open); as when) {
+                      <span class="looked" [class.looked--behind]="open.behind">
+                        @if (open.behind) {
+                          {{ 'da ricontrollare' | t }} ·
+                        }
+                        {{ 'guardato {when}' | t: { when } }}
+                      </span>
                     }
                   </span>
                 }

@@ -316,6 +316,31 @@ export const ACTIVITY = [
   new_row: newRow,
 }));
 
+/** The history of the tasks (issue #140): A1 created 5 days ago, its description written yesterday. */
+const TASK_HISTORY = [
+  ...ACTIVITY,
+  {
+    id: 101,
+    changed_at: hoursAgo(26),
+    source: 'work',
+    table_name: 'tasks',
+    operation: 'UPDATE',
+    record_id: id('a1'),
+    old_row: { description: 'a' },
+    new_row: { description: 'b' },
+  },
+  {
+    id: 102,
+    changed_at: hoursAgo(120),
+    source: 'work',
+    table_name: 'tasks',
+    operation: 'INSERT',
+    record_id: id('a1'),
+    old_row: null,
+    new_row: { title: 'A1' },
+  },
+].sort((a, b) => b.changed_at.localeCompare(a.changed_at));
+
 /** A local time `n` days from today, ISO. */
 const at = (n, h, m) =>
   new Date(now.getFullYear(), now.getMonth(), now.getDate() + n, h, m).toISOString();
@@ -516,7 +541,10 @@ export function rows(name, theme, language = 'en') {
     case 'request_messages':
       return MESSAGES.map((m) => ({ ...m, request_id: id('r13') }));
     case 'waiting_items':
-      return WAITING;
+      // Last touched when asked (issue #140): the open ones asked days ago are to recheck.
+      return WAITING.map((w) => ({ ...w, updated_at: w.received_at ?? w.asked_at ?? at(-3, 9, 0) }));
+    case 'activity_log':
+      return TASK_HISTORY;
     default:
       return [];
   }

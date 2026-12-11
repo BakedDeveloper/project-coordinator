@@ -38,7 +38,15 @@ const DETAIL: TaskDetail = {
     { id: null, title: 'Marco', status: null, requestNumber: null, requestPosition: null },
   ],
   waiting: [
-    { person: 'Alfredo', description: 'Quante righe?', kind: 'question', asked: true, askBy: null },
+    {
+      person: 'Alfredo',
+      description: 'Quante righe?',
+      kind: 'question',
+      asked: true,
+      askBy: null,
+      askedAt: '2026-11-20T10:00:00Z',
+      lookedAt: '2026-11-20T10:00:00Z',
+    },
   ],
   hours: 1.5,
   source: NO_SOURCE,
@@ -56,6 +64,9 @@ const DETAIL: TaskDetail = {
   priorityRank: 2,
   priorityLevel: 1,
   projectColor: '#2f5f93',
+  createdAt: '2026-11-12T10:00:00Z',
+  updatedAt: '2026-12-01T16:30:00Z',
+  lastChangedBy: 'work',
 };
 
 async function setup(detail: TaskDetail = DETAIL, trashOne = vi.fn(() => Promise.resolve())) {
@@ -240,7 +251,8 @@ describe('TaskDetailPopup (issue #106, sketch B)', () => {
   });
 
   it('shows a description with labels in parts, and still edits the whole text', async () => {
-    const description = 'COSA: Un foglio per mese.\nDOVE SIAMO: scelta la libreria.\nCOSA MANCA: il nome; il formato\n10/12: provata SheetJS.';
+    const description =
+      'COSA: Un foglio per mese.\nDOVE SIAMO: scelta la libreria.\nCOSA MANCA: il nome; il formato\n10/12: provata SheetJS.';
     const { fixture, element, open } = await setup({ ...DETAIL, description });
     await open();
 
@@ -251,9 +263,22 @@ describe('TaskDetailPopup (issue #106, sketch B)', () => {
     expect([...view.querySelectorAll('details')].every((d) => !d.open)).toBe(true);
     expect(text(view.querySelector('.last'))).toContain('provata SheetJS.');
 
-    buttonNamed(element.querySelector('.block__head')!, 'Modifica').click();
+    buttonNamed(
+      element.querySelector('#task-detail-description')!.parentElement!,
+      'Modifica',
+    ).click();
     await fixture.whenStable();
     expect(element.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe(description);
+  });
+
+  it('says how old the task and each part are, and what to recheck (issue #140)', async () => {
+    const { element, open } = await setup();
+    await open();
+    const dialog = element.querySelector('dialog')!;
+    const stamps = [...dialog.querySelectorAll('.stamp')].map((e) => text(e));
+    expect(stamps[0]).toMatch(/^Aggiornato ieri \d{2}:\d{2} da Claude lavoro · creato il 12 nov/);
+    // The waiting item was looked at on 20/11; an account changed the task after.
+    expect(text(dialog.querySelector('.stale'))).toBe('da ricontrollare');
   });
 
   it('says when the task cannot be read', async () => {

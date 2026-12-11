@@ -550,6 +550,13 @@ export type Database = {
             foreignKeyName: "request_messages_request_id_fkey"
             columns: ["request_id"]
             isOneToOne: false
+            referencedRelation: "v_open_followups"
+            referencedColumns: ["request_id"]
+          },
+          {
+            foreignKeyName: "request_messages_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
             referencedRelation: "v_request_progress"
             referencedColumns: ["request_id"]
           },
@@ -566,6 +573,7 @@ export type Database = {
           person: string | null
           project_id: string
           request_date: string | null
+          reviewed_at: string | null
           source_text: string | null
           title: string
           updated_at: string
@@ -581,6 +589,7 @@ export type Database = {
           person?: string | null
           project_id: string
           request_date?: string | null
+          reviewed_at?: string | null
           source_text?: string | null
           title: string
           updated_at?: string
@@ -595,6 +604,7 @@ export type Database = {
           person?: string | null
           project_id?: string
           request_date?: string | null
+          reviewed_at?: string | null
           source_text?: string | null
           title?: string
           updated_at?: string
@@ -983,6 +993,37 @@ export type Database = {
       }
     }
     Views: {
+      v_open_followups: {
+        Row: {
+          asked_on: string | null
+          kind: string | null
+          person: string | null
+          project_id: string | null
+          request_id: string | null
+          request_number: number | null
+          request_position: number | null
+          reviewed_on: string | null
+          waiting_id: string | null
+          what: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
+          },
+        ]
+      }
       v_priorities: {
         Row: {
           blocks_others: boolean | null

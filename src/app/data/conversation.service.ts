@@ -44,6 +44,8 @@ export interface WaitingItem {
   askedInMessageId: string | null;
   answeredInMessageId: string | null;
   answer: string | null;
+  /** ISO timestamp of its last change (issue #140); null when unknown. */
+  updatedAt?: string | null;
 }
 
 export interface Conversation {
@@ -84,7 +86,7 @@ export class QuestionsNotLinkedError extends Error {
 const MESSAGE_COLUMNS =
   'id, kind, from_me, author, recipients, channel, subject, sent_at, body';
 const ITEM_COLUMNS =
-  'id, task_id, person_id, description, kind, asked_at, received_at, asked_in_message_id, answered_in_message_id, answer, person:people(name)';
+  'id, task_id, person_id, description, kind, asked_at, received_at, asked_in_message_id, answered_in_message_id, answer, updated_at, person:people(name)';
 
 /**
  * The conversation of a request (issue #124): its communications and the questions and
@@ -249,6 +251,7 @@ interface ItemRow {
   asked_in_message_id: string | null;
   answered_in_message_id: string | null;
   answer: string | null;
+  updated_at?: string | null;
   person: { name: string } | null;
 }
 
@@ -269,6 +272,7 @@ function toItem(row: ItemRow): WaitingItem[] {
       askedInMessageId: row.asked_in_message_id,
       answeredInMessageId: row.answered_in_message_id,
       answer: row.answer,
+      updatedAt: row.updated_at ?? null,
     },
   ];
 }

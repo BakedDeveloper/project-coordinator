@@ -105,7 +105,7 @@ const OPEN: Conversation = {
   ],
 };
 
-async function setup(conv: Conversation | 'reject' = EMPTY) {
+async function setup(conv: Conversation | 'reject' = EMPTY, detail: RequestDetail = DETAIL) {
   const conversations = {
     load: vi.fn(() => (conv === 'reject' ? Promise.reject(new Error('x')) : Promise.resolve(conv))),
     addMessage: vi.fn(() => Promise.resolve('m9')),
@@ -113,7 +113,7 @@ async function setup(conv: Conversation | 'reject' = EMPTY) {
   };
   const requests = {
     summaries: vi.fn(() => Promise.resolve(new Map([['r1', SUMMARY]]))),
-    detail: vi.fn(() => Promise.resolve(DETAIL)),
+    detail: vi.fn(() => Promise.resolve(detail)),
   };
   await TestBed.configureTestingModule({
     imports: [RequestDetailPopup],
@@ -189,6 +189,35 @@ describe('RequestDetailPopup (issue #110)', () => {
       ['Sezioni toccate', 'App, Microacquisti'],
       ['Nota', 'Aspetta i punti 1–4 per la demo.'],
     ]);
+  });
+
+  it('says when the request last changed and what stayed behind the tasks (issue #140)', async () => {
+    // An account changed task 2 on 11/12; the question was asked and last touched on 30/11.
+    const changed: RequestDetail = {
+      ...DETAIL,
+      tasks: DETAIL.tasks.map((t) =>
+        t.id === 'b'
+          ? { ...t, updatedAt: '2026-12-11T10:26:00Z', lastChangedBy: 'work' }
+          : { ...t, updatedAt: '2026-12-01T10:00:00Z', lastChangedBy: 'manual' },
+      ),
+    };
+    const open: Conversation = {
+      ...OPEN,
+      items: OPEN.items.map((i) => ({ ...i, updatedAt: '2026-11-30T16:40:00Z' })),
+    };
+    const { element, settle } = await setup(open, changed);
+    await TestBed.inject(Router).navigate([], { queryParams: { richiesta: 'r1' } });
+    await settle();
+
+    expect(text(element.querySelector('.stamp'))).toMatch(
+      /^Ultimo cambiamento .+: task 3\.2 da Claude lavoro$/,
+    );
+    expect(text(element.querySelector('.behind'))).toContain(
+      "Attese guardate l'ultima volta: 30 nov; ultimo messaggio: 30 nov. I task sono cambiati dopo (",
+    );
+    expect(text(element.querySelector('.looked--behind'))).toBe(
+      'da ricontrollare · guardato 30 nov',
+    );
   });
 
   it('opens on «Aperto» when something is open, and moves between tabs with the arrows', async () => {

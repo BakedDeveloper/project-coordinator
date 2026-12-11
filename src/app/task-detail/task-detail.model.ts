@@ -78,6 +78,11 @@ export function changedBy(source: string): string {
   }
 }
 
+/** Who made a change, after «da» (issue #140): «da Claude lavoro», «da te». */
+export function byWhom(source: string): string {
+  return ['work', 'personal', 'github'].includes(source) ? changedBy(source) : t('te');
+}
+
 const COLUMN_PHRASES: Readonly<Record<string, string>> = labels({
   title: 'ha cambiato il titolo',
   next_action: 'ha aggiornato la prossima azione',

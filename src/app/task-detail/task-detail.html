@@ -109,6 +109,9 @@
                 </p>
               }
             }
+            @if (stamp(); as s) {
+              <span class="stamp">{{ s }}</span>
+            }
 
             <div class="quick" role="group" [attr.aria-label]="'Azioni' | t">
               @if (canStart() && d.status !== 'in_progress') {
@@ -141,7 +144,12 @@
             }
 
             <section class="block block--next" aria-labelledby="task-detail-next">
-              <h3 class="label" id="task-detail-next">{{ 'Prossima azione' | t }}</h3>
+              <div class="block__head">
+                <h3 class="label" id="task-detail-next">{{ 'Prossima azione' | t }}</h3>
+                @if (partWhen().nextAction; as when) {
+                  <span class="stamp">{{ when }}</span>
+                }
+              </div>
               @if (editing() === 'nextAction') {
                 <form class="inline" (submit)="save($event)">
                   <textarea
@@ -171,12 +179,17 @@
             <section class="block" aria-labelledby="task-detail-description">
               <div class="block__head">
                 <h3 class="label" id="task-detail-description">{{ 'Descrizione' | t }}</h3>
-                @if (descriptionParts() && editing() !== 'description') {
-                  <button type="button" class="small" (click)="edit('description')">
-                    {{ 'Modifica' | t
-                    }}<span class="visually-hidden">{{ ' la descrizione' | t }}</span>
-                  </button>
-                }
+                <span class="block__end">
+                  @if (partWhen().description; as when) {
+                    <span class="stamp">{{ when }}</span>
+                  }
+                  @if (descriptionParts() && editing() !== 'description') {
+                    <button type="button" class="small" (click)="edit('description')">
+                      {{ 'Modifica' | t
+                      }}<span class="visually-hidden">{{ ' la descrizione' | t }}</span>
+                    </button>
+                  }
+                </span>
               </div>
               @if (editing() === 'description') {
                 <form class="inline" (submit)="save($event)">
@@ -448,10 +461,17 @@
                 <div class="prop prop--wide">
                   <dt>{{ 'Aspetta' | t }}</dt>
                   <dd>
-                    @for (w of d.waiting; track $index) {
+                    @for (w of waitingLines(); track $index) {
                       <span class="line"
                         ><b>{{ w.person }}</b
-                        >: {{ w.description }}{{ w.asked ? '' : ' · ' + ('da chiedere' | t) }}</span
+                        >: {{ w.description }}
+                        <span class="stamp"
+                          >{{ w.asked ?? ('da chiedere' | t) }}
+                          @if (w.behind) {
+                            · <span class="stale">{{ 'da ricontrollare' | t }}</span>
+                            {{ '(guardato {when})' | t: { when: w.looked } }}
+                          }
+                        </span></span
                       >
                     }
                   </dd>

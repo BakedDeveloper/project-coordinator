@@ -22,6 +22,13 @@ import { TaskDetailService, type TaskChange, type TaskDetail } from '../data/tas
 import { TaskService, type TaskEdit, type TaskImpact } from '../data/task.service';
 import { TrashHasHoursError, TrashService } from '../data/trash.service';
 import { CLOCK } from '../shared/clock';
+import {
+  isAccount,
+  isBehind,
+  lastAccountChange,
+  lastColumnChange,
+  latest,
+} from '../shared/freshness';
 import type { RequestSummary } from '../data/requests.service';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { SourceRef } from '../shared/source-ref';
@@ -34,6 +41,7 @@ import { MoveMenu } from './move-menu';
 import { TaskDetailNav } from './task-detail-nav';
 import { TaskHistory } from './task-history';
 import {
+  byWhom,
   changeText,
   statusMove,
   changedBy,
@@ -200,6 +208,55 @@ export class TaskDetailPopup {
   protected readonly questions = computed(() =>
     openQuestionLines(this.detail()?.closeNotes.openQuestions ?? null),
   );
+
+  /** «Aggiornato oggi 10:26 da Claude lavoro · creato il 1 dic» (issue #140). */
+  protected readonly stamp = computed(() => {
+    const d = this.detail();
+    if (d === null || d.updatedAt === '') {
+      return null;
+    }
+    const updated = t('Aggiornato {when} da {who}', {
+      when: whenText(d.updatedAt, this.clock()),
+      who: byWhom(d.lastChangedBy),
+    });
+    return d.createdAt === ''
+      ? updated
+      : `${updated} · ${t('creato il {date}', { date: this.shortDate(d.createdAt) })}`;
+  });
+
+  /** When the next action and the description were last written, from the history. */
+  protected readonly partWhen = computed(() => {
+    const now = this.clock();
+    const at = (column: string) => {
+      const change = lastColumnChange(this.changes(), column);
+      return change ? whenText(change.at, now) : null;
+    };
+    return { nextAction: at('next_action'), description: at('description') };
+  });
+
+  /**
+   * The last change an account made to the task: a waiting item looked at before that day is
+   * «da ricontrollare» (issue #140).
+   */
+  private readonly accountChange = computed(() => {
+    const d = this.detail();
+    return latest(
+      lastAccountChange(this.changes())?.at,
+      d !== null && isAccount(d.lastChangedBy) ? d.updatedAt : null,
+    );
+  });
+
+  protected readonly waitingLines = computed(() => {
+    const d = this.detail();
+    const now = this.clock();
+    const reference = this.accountChange();
+    return (d?.waiting ?? []).map((w) => ({
+      ...w,
+      asked: w.askedAt === null ? null : t('chiesto {when}', { when: whenText(w.askedAt, now) }),
+      behind: w.askedAt !== null && isBehind(w.lookedAt, reference),
+      looked: whenText(w.lookedAt, now),
+    }));
+  });
 
   protected readonly historyLines = computed(() => {
     const now = this.clock();

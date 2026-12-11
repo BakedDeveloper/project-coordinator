@@ -32,7 +32,8 @@ import { SourceRef } from '../shared/source-ref';
 import { TaskDetailNav } from '../task-detail/task-detail-nav';
 import { RequestDetailNav } from './request-detail-nav';
 import { TranslatePipe, locale, t } from '../i18n/i18n';
-import { conversation, openByPerson, openCount } from './conversation.model';
+import { byWhom, whenText } from '../task-detail/task-detail.model';
+import { conversation, openByPerson, openCount, requestFreshness } from './conversation.model';
 import { RequestConversation, type DraftMessage } from './request-conversation';
 import { RequestOpen, type AskedEvent } from './request-open';
 
@@ -133,9 +134,66 @@ export class RequestDetailPopup {
 
   protected readonly people = computed(() => {
     const c = this.conv();
-    return c ? openByPerson(c.items, this.loaded()?.detail.tasks ?? [], new Date()) : [];
+    const l = this.loaded();
+    return c
+      ? openByPerson(c.items, l?.detail.tasks ?? [], new Date(), l?.detail.reviewedAt ?? null)
+      : [];
   });
   protected readonly openTotal = computed(() => openCount(this.people()));
+  private readonly freshness = computed(() => {
+    const l = this.loaded();
+    return requestFreshness(
+      this.people(),
+      l?.detail.tasks ?? [],
+      this.conv()?.messages ?? [],
+      l?.summary.date ?? null,
+    );
+  });
+  /** «Ultimo cambiamento oggi 10:26: task 13.5 da Claude lavoro» (issue #140). */
+  protected readonly lastChange = computed(() => {
+    const change = this.freshness().lastChange;
+    if (change === null) {
+      return null;
+    }
+    const params = {
+      when: whenText(change.at, new Date()),
+      who: byWhom(change.source),
+      ref: `${this.loaded()?.summary.number ?? ''}.${change.position ?? ''}`,
+    };
+    return change.position === null || this.loaded()?.summary.number == null
+      ? t('Ultimo cambiamento {when} da {who}', params)
+      : t('Ultimo cambiamento {when}: task {ref} da {who}', params);
+  });
+  /** What stayed behind the tasks: the waiting items, the conversation, or both. */
+  protected readonly behindNote = computed(() => {
+    const f = this.freshness();
+    const now = new Date();
+    const params = {
+      waiting: f.waitingSince ? whenText(f.waitingSince, now) : '',
+      conversation: f.conversationSince ? whenText(f.conversationSince, now) : '',
+      tasks: f.tasksChanged ? whenText(f.tasksChanged, now) : '',
+    };
+    if (f.waitingSince && f.conversationSince) {
+      return t(
+        "Attese guardate l'ultima volta: {waiting}; ultimo messaggio: {conversation}. I task sono cambiati dopo ({tasks}): può esserci una risposta non ancora registrata.",
+        params,
+      );
+    }
+    if (f.waitingSince) {
+      return t(
+        "Attese guardate l'ultima volta: {waiting}. I task sono cambiati dopo ({tasks}): può esserci una risposta non ancora registrata.",
+        params,
+      );
+    }
+    if (f.conversationSince) {
+      return t(
+        'Ultimo messaggio: {conversation}. I task sono cambiati dopo ({tasks}): può esserci una risposta non ancora registrata.',
+        params,
+      );
+    }
+    return null;
+  });
+
   protected readonly entries = computed(() => {
     const l = this.loaded();
     const c = this.conv();

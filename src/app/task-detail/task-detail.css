@@ -88,12 +88,14 @@
 .crumbs__sep,
 .crumbs__section,
 .muted,
-.hint {
+.hint,
+.stamp {
   color: var(--color-text-secondary);
 }
 
 .crumbs__section,
-.hint {
+.hint,
+.stamp {
   font-size: 0.875rem;
 }
 
@@ -118,10 +120,12 @@
 }
 
 
-.block__head {
+.block__head,
+.block__end {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
 }
 
 .block {
@@ -260,7 +264,8 @@
   font-size: 0.875rem;
 }
 
-.line {
+.line,
+.line .stamp {
   display: block;
 }
 
@@ -269,7 +274,8 @@
   font-weight: 700;
 }
 
-.soon {
+.soon,
+.stale {
   color: var(--color-status-in-progress-text);
   font-weight: 700;
 }

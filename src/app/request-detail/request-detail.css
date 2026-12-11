@@ -30,6 +30,7 @@
 
 .head {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: none;
   gap: 0.5rem;
   padding: 0.75rem 1.5rem 1rem;
@@ -38,6 +39,7 @@
 
 .head__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
@@ -55,10 +57,23 @@
   overflow-wrap: anywhere;
 }
 
-.subtitle {
+.subtitle,
+.stamp {
   margin: 0;
   color: var(--color-text-secondary);
   font-size: 0.875rem;
+}
+
+/* What stayed behind the tasks (issue #140). */
+.behind {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-status-in-progress-text);
+  border-radius: 0.5rem;
+  background: var(--color-warning-surface);
+  color: var(--color-warning-text);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .tabs {

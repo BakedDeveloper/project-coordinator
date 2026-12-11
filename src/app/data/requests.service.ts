@@ -62,6 +62,9 @@ export interface RequestTask {
   sourceQuote: string | null;
   /** ISO timestamp. */
   completedAt: string | null;
+  /** ISO timestamp of its last change and who made it (issue #140); null when unknown. */
+  updatedAt?: string | null;
+  lastChangedBy?: string | null;
 }
 
 /** What a request shows when opened: its source, word for word, and all its tasks. */
@@ -69,6 +72,8 @@ export interface RequestDetail {
   id: string;
   note: string | null;
   sourceText: string | null;
+  /** When an account last checked the sources of its waiting items (issue #140). */
+  reviewedAt?: string | null;
   tasks: RequestTask[];
 }
 
@@ -141,7 +146,7 @@ export class RequestsService {
     const [request, groups, tasks] = await Promise.all([
       this.supabase
         .from('requests')
-        .select('id, note, source_text')
+        .select('id, note, source_text, reviewed_at')
         .eq('id', requestId)
         .maybeSingle()
         .then(
@@ -159,7 +164,7 @@ export class RequestsService {
       this.supabase
         .from('v_tasks')
         .select(
-          'id, title, feature_id, next_action, waiting_on, close_solution, close_open_questions, source_quote, completed_at, request_position',
+          'id, title, feature_id, next_action, waiting_on, close_solution, close_open_questions, source_quote, completed_at, request_position, updated_at, last_changed_by',
         )
         .eq('request_id', requestId)
         .then(
@@ -186,6 +191,7 @@ export class RequestsService {
       id: request.data.id,
       note: request.data.note,
       sourceText: request.data.source_text,
+      reviewedAt: request.data.reviewed_at ?? null,
       // Cancelled and trashed tasks have no group: they stay out, as in the counts.
       tasks: tasks.data.flatMap((t) => {
         const g = t.id ? byId.get(t.id) : undefined;
@@ -206,6 +212,8 @@ export class RequestsService {
             closeOpenQuestions: t.close_open_questions,
             sourceQuote: t.source_quote,
             completedAt: t.completed_at,
+            updatedAt: t.updated_at ?? null,
+            lastChangedBy: t.last_changed_by ?? null,
           },
         ];
       }),

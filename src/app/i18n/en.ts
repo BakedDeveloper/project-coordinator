@@ -712,4 +712,19 @@ export const EN: Readonly<Record<string, string>> = {
   Blocca: 'Blocks',
   Modifica: 'Edit',
   ' la descrizione': ' the description',
+  'Aggiornato {when} da {who}': 'Updated {when} by {who}',
+  'creato il {date}': 'created on {date}',
+  'chiesto {when}': 'asked {when}',
+  'da ricontrollare': 'to recheck',
+  '(guardato {when})': '(looked at {when})',
+  'guardato {when}': 'looked at {when}',
+  te: 'you',
+  'Ultimo cambiamento {when} da {who}': 'Last change {when} by {who}',
+  'Ultimo cambiamento {when}: task {ref} da {who}': 'Last change {when}: task {ref} by {who}',
+  "Attese guardate l'ultima volta: {waiting}; ultimo messaggio: {conversation}. I task sono cambiati dopo ({tasks}): può esserci una risposta non ancora registrata.":
+    'Waiting items last looked at: {waiting}; last message: {conversation}. The tasks changed later ({tasks}): an answer may not be recorded yet.',
+  "Attese guardate l'ultima volta: {waiting}. I task sono cambiati dopo ({tasks}): può esserci una risposta non ancora registrata.":
+    'Waiting items last looked at: {waiting}. The tasks changed later ({tasks}): an answer may not be recorded yet.',
+  'Ultimo messaggio: {conversation}. I task sono cambiati dopo ({tasks}): può esserci una risposta non ancora registrata.':
+    'Last message: {conversation}. The tasks changed later ({tasks}): an answer may not be recorded yet.',
 };

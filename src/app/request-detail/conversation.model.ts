@@ -1,6 +1,7 @@
 import type { RequestMessage, WaitingItem } from '../data/conversation.service';
 import type { SourceChannel } from '../data/request-source';
 import type { RequestTask } from '../data/requests.service';
+import { isAccount, isBehind, latest } from '../shared/freshness';
 
 /** A question or material still open, with the task it belongs to. */
 export interface OpenItem {
@@ -10,6 +11,13 @@ export interface OpenItem {
   taskTitle: string;
   /** Whole days since it was asked; null when not asked yet. */
   daysWaiting: number | null;
+  /**
+   * The last time someone looked at it (issue #140): its own last change or the last review of
+   * the request, whichever is newer; null when unknown.
+   */
+  lookedAt?: string | null;
+  /** Asked, and looked at before the last change an account made to the tasks. */
+  behind?: boolean;
 }
 
 /** What is still open with one person (issue #124, tab «Aperto»). */
@@ -47,7 +55,9 @@ export function openByPerson(
   items: readonly WaitingItem[],
   tasks: readonly RequestTask[],
   now: Date,
+  reviewedAt: string | null = null,
 ): PersonOpen[] {
+  const reference = lastAccountChange(tasks);
   const openTasks = new Map(tasks.filter((t) => t.group !== 'done').map((t) => [t.id, t]));
   const people = new Map<string, PersonOpen>();
   for (const item of items) {
@@ -65,6 +75,8 @@ export function openByPerson(
       position: task.position,
       taskTitle: task.title,
       daysWaiting: item.askedAt === null ? null : daysSince(item.askedAt, now),
+      lookedAt: lookedAt(item, reviewedAt),
+      behind: item.askedAt !== null && isBehind(lookedAt(item, reviewedAt), reference),
     };
     (item.askedAt === null ? person.toAsk : person.waiting).push(open);
   }
@@ -230,4 +242,53 @@ export function localDay(iso: string): string {
   }
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** When someone last looked at a waiting item: its own change, or the review of the request. */
+function lookedAt(item: WaitingItem, reviewedAt: string | null): string | null {
+  return latest(item.updatedAt, reviewedAt);
+}
+
+/** The newest change an account made to the tasks of the request; null when none is known. */
+export function lastAccountChange(tasks: readonly RequestTask[]): string | null {
+  return latest(...tasks.filter((t) => isAccount(t.lastChangedBy)).map((t) => t.updatedAt));
+}
+
+/** How fresh a request is (issue #140): its last change, and what stayed behind the tasks. */
+export interface RequestFreshness {
+  /** The newest change of its tasks, by anyone; null when unknown. */
+  lastChange: { at: string; source: string; position: number | null } | null;
+  /** The newest look at the open waiting items left behind; null when none is behind. */
+  waitingSince: string | null;
+  /** The last communication, when it is behind and something is still awaited; else null. */
+  conversationSince: string | null;
+  /** The account change they are behind of. */
+  tasksChanged: string | null;
+}
+
+export function requestFreshness(
+  people: readonly PersonOpen[],
+  tasks: readonly RequestTask[],
+  messages: readonly RequestMessage[],
+  requestDate: string | null,
+): RequestFreshness {
+  let lastChange: RequestFreshness['lastChange'] = null;
+  for (const t of tasks) {
+    if (
+      t.updatedAt &&
+      (lastChange === null || latest(t.updatedAt, lastChange.at) !== lastChange.at)
+    ) {
+      lastChange = { at: t.updatedAt, source: t.lastChangedBy ?? '', position: t.position };
+    }
+  }
+  const reference = lastAccountChange(tasks);
+  const awaited = people.flatMap((p) => p.waiting);
+  const behind = awaited.filter((o) => o.behind === true);
+  const lastMessage = latest(requestDate, ...messages.map((m) => m.sentAt));
+  return {
+    lastChange,
+    waitingSince: latest(...behind.map((o) => o.lookedAt)),
+    conversationSince: awaited.length > 0 && isBehind(lastMessage, reference) ? lastMessage : null,
+    tasksChanged: reference,
+  };
 }
