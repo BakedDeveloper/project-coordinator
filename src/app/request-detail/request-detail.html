@@ -52,6 +52,12 @@
             ></span>
           </h2>
           <p class="subtitle">{{ subtitle() }}</p>
+          @if (lastChange(); as change) {
+            <p class="stamp">{{ change }}</p>
+          }
+          @if (behindNote(); as note) {
+            <p class="behind" role="note">{{ note }}</p>
+          }
         </header>
         <div class="tabs" role="tablist" [attr.aria-label]="'Sezioni della richiesta' | t">
           <button

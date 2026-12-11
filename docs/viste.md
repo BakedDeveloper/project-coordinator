@@ -149,6 +149,14 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - **Si modifica sul posto**: un clic su un valore (titolo, prossima azione, descrizione o il suo «Modifica», scadenza, importanza, fonte, note) apre solo quel campo, con Salva e Annulla, e salva solo quello. Il titolo di un task GitHub non si cambia, e il popup dice perché. «Fatto» apre subito le note di chiusura.
 - **Spostamenti e cestino** con le regole di sempre: GitHub decide stato e titolo dei suoi task; un task con ore non va nel cestino e la conferma propone Annullato. Gli spostamenti valgono per Annulla e Ripeti (#85). **Su, Giù e Torna automatico** compaiono solo quando il popup è aperto sopra una board.
 
+### Da quando: l'età delle informazioni
+
+- Issue #140, variante A scelta l'11/12/2026 (canvas «Riorganizzazione», tavola T3). Ogni parte dice quando è stata scritta e da chi; ora esatta passando sopra le date brevi («oggi 10:26», «ieri», «4 dic»).
+- **Dettaglio del task**: sotto il titolo «Aggiornato oggi 10:26 da Claude lavoro · creato il 1 dic»; accanto a Prossima azione e Descrizione la data dell'ultima modifica di quel campo, presa dalla cronologia già caricata. In «Aspetta» ogni attesa dice quando è stata chiesta.
+- **Popup della richiesta**: sotto il sottotitolo «Ultimo cambiamento oggi 10:26: task 13.5 da Claude lavoro». In *Chiesto, aspetto risposta* ogni attesa dice anche «guardato 2 dic»: la sua ultima modifica o l'ultimo controllo della richiesta (`requests.reviewed_at`), il più recente dei due.
+- **«Da ricontrollare»**: un'attesa chiesta e guardata l'ultima volta in un giorno precedente all'ultimo cambiamento fatto da un account sui task (della richiesta, o del task nel dettaglio). Nessuna soglia di giorni: un progetto fermo non si riempie di avvisi, e quello che l'account aggiorna nella stessa sessione non è mai indietro. Nel popup un avviso giallo riassume: «Attese guardate l'ultima volta: 2 dic; ultimo messaggio: 4 dic. I task sono cambiati dopo (11 dic): può esserci una risposta non ancora registrata.» L'ultimo messaggio conta solo se c'è qualcosa in attesa.
+- **Gli account**: l'istruzione `followups` chiede di leggere le attese aperte con una sola query su `v_open_followups` (una riga corta per attesa) e di scrivere `requests.reviewed_at` per le richieste di cui hanno controllato le fonti. Così le date si aggiornano senza far leggere agli account messaggi e descrizioni.
+
 ### Riferimento fonte → task
 
 - Issue #110, scelto il 02/12/2026 (canvas, pagina «Numero della fonte», tavola «Riferimento fonte → task»). Ogni richiesta (fonte specifica) ha un **numero nel suo progetto** (`requests.number`): lo dà il database quando nasce e non cambia più. Le richieste che c'erano sono state numerate per data.

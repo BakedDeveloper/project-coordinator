@@ -6,6 +6,7 @@ import {
   draftMessage,
   openByPerson,
   openCount,
+  requestFreshness,
   type OpenItem,
 } from './conversation.model';
 
@@ -37,6 +38,7 @@ function item(over: Partial<WaitingItem> & { id: string; taskId: string }): Wait
     askedInMessageId: null,
     answeredInMessageId: null,
     answer: null,
+    updatedAt: null,
     ...over,
   };
 }
@@ -182,5 +184,50 @@ describe('conversation', () => {
   it('has no first entry when the text of the request was not saved', () => {
     const entries = conversation({ ...source, text: null }, messages, [], TASKS);
     expect(entries[0].id).toBe('ask');
+  });
+});
+
+describe('requestFreshness', () => {
+  // An account changed a task on the 11th; the questions were asked on 30/11 and last touched
+  // on the 2nd; the last message is of the 4th.
+  const tasks = [
+    { ...task('t1', 1), updatedAt: '2026-12-11T10:26:00', lastChangedBy: 'work' },
+    { ...task('t3', 3), updatedAt: '2026-12-12T09:00:00', lastChangedBy: 'manual' },
+  ];
+  const asked = item({
+    id: 'a',
+    taskId: 't1',
+    askedAt: '2026-11-30T12:00:00',
+    updatedAt: '2026-12-02T09:00:00',
+  });
+  const messages = [message({ id: 'm', sentAt: '2026-12-04T12:00:00' })];
+
+  it('says what stayed behind the last change of an account', () => {
+    const people = openByPerson([asked], tasks, NOW);
+    expect(people[0].waiting[0].behind).toBe(true);
+    const f = requestFreshness(people, tasks, messages, '2026-11-30');
+    expect(f.lastChange).toEqual({ at: '2026-12-12T09:00:00', source: 'manual', position: 3 });
+    expect(f.tasksChanged).toBe('2026-12-11T10:26:00');
+    expect(f.waitingSince).toBe('2026-12-02T09:00:00');
+    expect(f.conversationSince).toBe('2026-12-04T12:00:00');
+  });
+
+  it('counts the review of the request as a look at its waiting items', () => {
+    const people = openByPerson([asked], tasks, NOW, '2026-12-11T11:00:00');
+    expect(people[0].waiting[0].behind).toBe(false);
+    expect(people[0].waiting[0].lookedAt).toBe('2026-12-11T11:00:00');
+    expect(requestFreshness(people, tasks, messages, null).waitingSince).toBeNull();
+  });
+
+  it('never warns when nothing is awaited or no account changed the tasks', () => {
+    const toAsk = item({ id: 'b', taskId: 't1', updatedAt: '2026-12-02T09:00:00' });
+    const f = requestFreshness(openByPerson([toAsk], tasks, NOW), tasks, messages, null);
+    expect(f.waitingSince).toBeNull();
+    expect(f.conversationSince).toBeNull();
+
+    const manual = tasks.map((t) => ({ ...t, lastChangedBy: 'manual' }));
+    const people = openByPerson([asked], manual, NOW);
+    expect(people[0].waiting[0].behind).toBe(false);
+    expect(requestFreshness(people, manual, messages, null).conversationSince).toBeNull();
   });
 });

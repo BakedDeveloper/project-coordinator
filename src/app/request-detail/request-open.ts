@@ -1,6 +1,7 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 
 import { SourceRef } from '../shared/source-ref';
+import { whenText } from '../task-detail/task-detail.model';
 import { TranslatePipe, TranslatePluralPipe } from '../i18n/i18n';
 import { draftMessage, type OpenItem, type PersonOpen } from './conversation.model';
 
@@ -53,6 +54,11 @@ export class RequestOpen {
       }),
     );
   });
+
+  /** «guardato 2 dic» (issue #140): when someone last looked at an awaited item. */
+  protected looked(item: OpenItem): string | null {
+    return item.lookedAt ? whenText(item.lookedAt, new Date()) : null;
+  }
 
   protected isChosen(item: OpenItem): boolean {
     return !this.leftOut().has(item.item.id);

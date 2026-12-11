@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 
+import { latest } from '../shared/freshness';
 import { readCloseNotes, type CloseNotes } from './close-notes';
 import { readSource, type RequestSource } from './request-source';
 import { SUPABASE } from './supabase.client';
@@ -17,6 +18,13 @@ export interface TaskWaiting {
   asked: boolean;
   /** ISO date (`YYYY-MM-DD`) by which to ask; null when none. */
   askBy: string | null;
+  /** ISO timestamp it was asked; null when still to ask. */
+  askedAt: string | null;
+  /**
+   * The last time someone looked at it (issue #140): its own last change, or the last review of
+   * the request's waiting items by an account, whichever is newer.
+   */
+  lookedAt: string;
 }
 
 /**
@@ -84,6 +92,11 @@ export interface TaskDetail {
   priorityLevel: number | null;
   /** `projects.color`; null when the project has none. */
   projectColor: string | null;
+  /** ISO timestamps of the task (issue #140). */
+  createdAt: string;
+  updatedAt: string;
+  /** `work`, `personal`, `manual` or `github`: who made the last change. */
+  lastChangedBy: string;
 }
 
 /** One change of the task, from `activity_log` (issue #106). */
@@ -108,7 +121,7 @@ export class TaskDetailUnavailableError extends Error {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const DETAIL_COLUMNS =
-  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions, request_id, request_position, source_quote, estimated_hours, feature_id, checkpoint_due_date, blocks_others, is_blocked, has_question_to_ask, manual_rank';
+  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions, request_id, request_position, source_quote, estimated_hours, feature_id, checkpoint_due_date, blocks_others, is_blocked, has_question_to_ask, manual_rank, created_at, updated_at, last_changed_by';
 
 /** Reads the details of one task for the popup. Read only; writes go through TaskService. */
 @Injectable({ providedIn: 'root' })
@@ -129,7 +142,7 @@ export class TaskDetailService {
         .or(`blocking_task_id.eq.${id},blocked_task_id.eq.${id}`),
       this.supabase
         .from('waiting_items')
-        .select('person_id, description, kind, asked_at, ask_by')
+        .select('person_id, description, kind, asked_at, ask_by, updated_at')
         .eq('task_id', id)
         .is('received_at', null)
         .order('created_at'),
@@ -164,7 +177,7 @@ export class TaskDetailService {
       personIds.add(w.person_id);
     }
     const featureId = row.feature_id;
-    const [tasks, people, feature, project] = await Promise.all([
+    const [tasks, people, feature, project, request] = await Promise.all([
       taskIds.size === 0
         ? Promise.resolve({ data: [], error: null })
         : this.supabase
@@ -181,10 +194,17 @@ export class TaskDetailService {
         ? Promise.resolve({ data: null, error: null })
         : this.supabase.from('features').select('name').eq('id', featureId).maybeSingle(),
       this.supabase.from('projects').select('color').eq('id', row.project_id).maybeSingle(),
+      row.request_id === null
+        ? Promise.resolve({ data: null, error: null })
+        : this.supabase
+            .from('requests')
+            .select('reviewed_at')
+            .eq('id', row.request_id)
+            .maybeSingle(),
     ]).catch(() => {
       throw new TaskDetailUnavailableError();
     });
-    if (tasks.error || people.error || feature.error || project.error) {
+    if (tasks.error || people.error || feature.error || project.error || request.error) {
       throw new TaskDetailUnavailableError();
     }
     const taskById = new Map(tasks.data.map((t) => [t.id, t]));
@@ -246,6 +266,8 @@ export class TaskDetailService {
         kind: w.kind,
         asked: w.asked_at !== null,
         askBy: w.ask_by,
+        askedAt: w.asked_at,
+        lookedAt: latest(w.updated_at, request.data?.reviewed_at) ?? w.updated_at,
       })),
       hours: hours.data.reduce((sum, h) => sum + Number(h.hours), 0),
       source: readSource(row),
@@ -263,6 +285,9 @@ export class TaskDetailService {
       priorityRank: priority.data?.priority_rank ?? null,
       priorityLevel: priority.data?.priority_level ?? null,
       projectColor: project.data?.color ?? null,
+      createdAt: row.created_at ?? '',
+      updatedAt: row.updated_at ?? '',
+      lastChangedBy: row.last_changed_by ?? '',
     };
   }
 
