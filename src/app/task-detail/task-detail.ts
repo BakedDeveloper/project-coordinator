@@ -14,7 +14,7 @@ import { formatShortDate, projectColor, toIsoDate } from '../all-projects/all-pr
 import { BOARD_COLUMNS, moveTargets, type TargetColumn } from '../board/board.model';
 import { HistoryService } from '../board/history.service';
 import { IMPACTS } from '../board/new-task';
-import { SameRequest } from '../board/same-request';
+import { SameRequest, requestMeta } from '../board/same-request';
 import { SourceFields } from '../board/source-fields';
 import { NO_CLOSE_NOTES, openQuestionLines, type CloseNotes } from '../data/close-notes';
 import { NO_SOURCE, type RequestSource } from '../data/request-source';
@@ -27,6 +27,9 @@ import { ConfirmDialog } from '../shared/confirm-dialog';
 import { SourceRef } from '../shared/source-ref';
 import { ProjectBadge } from '../shared/project-badge';
 import { sourceSummary } from '../shared/source-labels';
+import { DescriptionView } from './description-view';
+import { readDescription } from './description.model';
+import { LinkedTasks } from './linked-tasks';
 import { MoveMenu } from './move-menu';
 import { TaskDetailNav } from './task-detail-nav';
 import { TaskHistory } from './task-history';
@@ -49,9 +52,10 @@ const COLUMN_LABELS = new Map(BOARD_COLUMNS.map((c) => [c.key, c.label]));
 
 /**
  * The detail of a task (issues #57 and #106, sketch B "Due colonne"): a modal popup over any
- * page, opened by `?task=<id>` in the address. On the left the content (title, quick actions,
- * next action, description, close notes, the source and its request, the history); on the
- * right the properties. Each value is edited in place and saved alone. Moves and the trash
+ * page, opened by `?task=<id>` in the address. Since issue #138 it is landscape (canvas board
+ * T2, variant A): on the left, scrolling, the content (title, quick actions, next action, the
+ * description in parts, close notes, the sentence of the source, the history); on the right the
+ * request card with all its tasks, «Collegati» and the properties. Each value is edited in place and saved alone. Moves and the trash
  * go through the same services as the board, with undo (#85); the page underneath loads again.
  */
 @Component({
@@ -70,6 +74,8 @@ const COLUMN_LABELS = new Map(BOARD_COLUMNS.map((c) => [c.key, c.label]));
     MoveMenu,
     TaskHistory,
     SourceRef,
+    DescriptionView,
+    LinkedTasks,
   ],
   templateUrl: './task-detail.html',
   styleUrls: ['./task-detail.css', './task-detail-buttons.css'],
@@ -174,6 +180,21 @@ export class TaskDetailPopup {
   protected readonly sourceText = computed(() => {
     const d = this.detail();
     return d === null ? null : sourceSummary(d.source);
+  });
+
+  /** The description in parts (issue #138); null when it has no labels: shown as written. */
+  protected readonly descriptionParts = computed(() =>
+    readDescription(this.detail()?.description ?? null),
+  );
+
+  /** Under the sentence of the source: the request it comes from, when known. */
+  protected readonly quoteCaption = computed(() => {
+    const summary = this.requestSummary();
+    if (summary === null) {
+      return t('Dalla fonte del task');
+    }
+    const meta = requestMeta(summary);
+    return meta ? `Da «${summary.title}» · ${meta}` : `Da «${summary.title}»`;
   });
 
   protected readonly questions = computed(() =>

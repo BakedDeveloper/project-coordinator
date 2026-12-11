@@ -81,8 +81,14 @@ describe('TaskDetailService', () => {
       ]),
       time_entries: ok([{ hours: 1.5 }, { hours: '2' }]),
       tasks: ok([
-        { id: OTHER, title: 'Avere il contratto', status: 'in_progress' },
-        { id: LATER, title: 'Consegnare', status: 'todo' },
+        {
+          id: OTHER,
+          title: 'Avere il contratto',
+          status: 'in_progress',
+          request_position: 2,
+          requests: { number: 13 },
+        },
+        { id: LATER, title: 'Consegnare', status: 'todo', request_position: null, requests: null },
       ]),
       people: ok([{ id: PERSON, name: 'Marco' }]),
     });
@@ -93,8 +99,19 @@ describe('TaskDetailService', () => {
       title: 'Preparare la demo',
       impact: 'high',
       dueDate: '2026-12-04',
-      blockedBy: ['Avere il contratto'],
-      blocks: ['Consegnare', 'Marco'],
+      blockedBy: [
+        {
+          id: OTHER,
+          title: 'Avere il contratto',
+          status: 'in_progress',
+          requestNumber: 13,
+          requestPosition: 2,
+        },
+      ],
+      blocks: [
+        { id: LATER, title: 'Consegnare', status: 'todo', requestNumber: null },
+        { id: null, title: 'Marco', status: null },
+      ],
       waiting: [{ person: 'Marco', description: 'I numeri', asked: true }],
       hours: 3.5,
       fromGithub: false,

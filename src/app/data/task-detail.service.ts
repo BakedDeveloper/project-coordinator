@@ -19,6 +19,20 @@ export interface TaskWaiting {
   askBy: string | null;
 }
 
+/**
+ * A task or a person linked to this one by a block (issue #138): a task carries its id, its
+ * reference and its status, so the detail can open it; a person is only a name.
+ */
+export interface LinkedItem {
+  /** The task's id; null for a person. */
+  id: string | null;
+  title: string;
+  status: TaskStatus | null;
+  /** The number of the task's request, the 13 of R13.3; null when none. */
+  requestNumber: number | null;
+  requestPosition: number | null;
+}
+
 /** Everything the detail popup shows about a task. */
 export interface TaskDetail {
   id: string;
@@ -36,9 +50,9 @@ export interface TaskDetail {
   effectiveDueDate: string | null;
   checkpointName: string | null;
   /** Open tasks this task waits for. */
-  blockedBy: string[];
+  blockedBy: LinkedItem[];
   /** Tasks and people this task blocks. */
-  blocks: string[];
+  blocks: LinkedItem[];
   /** Open waiting items (`received_at` empty). */
   waiting: TaskWaiting[];
   /** Hours logged on the task. */
@@ -155,7 +169,7 @@ export class TaskDetailService {
         ? Promise.resolve({ data: [], error: null })
         : this.supabase
             .from('tasks')
-            .select('id, title, status')
+            .select('id, title, status, request_position, requests(number)')
             .in('id', [...taskIds]),
       personIds.size === 0
         ? Promise.resolve({ data: [], error: null })
@@ -176,22 +190,38 @@ export class TaskDetailService {
     const taskById = new Map(tasks.data.map((t) => [t.id, t]));
     const personName = new Map(people.data.map((p) => [p.id, p.name]));
 
-    const blockedBy: string[] = [];
-    const blocksOthers: string[] = [];
+    const linked = (other: (typeof tasks.data)[number]): LinkedItem => ({
+      id: other.id,
+      title: other.title,
+      status: isStatus(other.status) ? other.status : null,
+      requestNumber: requestNumber(other.requests),
+      requestPosition: other.request_position,
+    });
+    const blockedBy: LinkedItem[] = [];
+    const blocksOthers: LinkedItem[] = [];
     for (const b of blocks.data) {
       if (b.blocked_task_id === id) {
         const other = taskById.get(b.blocking_task_id);
         // Only open blockers still block.
         if (other && other.status !== 'done' && other.status !== 'cancelled') {
-          blockedBy.push(other.title);
+          blockedBy.push(linked(other));
         }
       } else if (b.blocked_task_id !== null) {
         const other = taskById.get(b.blocked_task_id);
         if (other) {
-          blocksOthers.push(other.title);
+          blocksOthers.push(linked(other));
         }
       } else if (b.blocked_person_id !== null) {
-        blocksOthers.push(personName.get(b.blocked_person_id) ?? '');
+        const name = personName.get(b.blocked_person_id) ?? '';
+        if (name !== '') {
+          blocksOthers.push({
+            id: null,
+            title: name,
+            status: null,
+            requestNumber: null,
+            requestPosition: null,
+          });
+        }
       }
     }
 
@@ -209,7 +239,7 @@ export class TaskDetailService {
       effectiveDueDate: row.effective_due_date,
       checkpointName: row.checkpoint_name,
       blockedBy,
-      blocks: blocksOthers.filter((name) => name !== ''),
+      blocks: blocksOthers,
       waiting: waiting.data.map((w) => ({
         person: personName.get(w.person_id) ?? '',
         description: w.description,
@@ -305,6 +335,12 @@ function isStatus(value: string | null): value is TaskStatus {
     value === 'done' ||
     value === 'cancelled'
   );
+}
+
+/** The request number of an embedded `requests(number)`: an object, or a list of one. */
+function requestNumber(embedded: unknown): number | null {
+  const request = Array.isArray(embedded) ? (embedded[0] as unknown) : embedded;
+  return isRecord(request) && typeof request['number'] === 'number' ? request['number'] : null;
 }
 
 function isImpact(value: string | null): value is TaskImpact {
