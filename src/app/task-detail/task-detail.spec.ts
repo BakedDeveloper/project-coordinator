@@ -27,7 +27,16 @@ const DETAIL: TaskDetail = {
   effectiveDueDate: '2026-12-04',
   checkpointName: null,
   blockedBy: [],
-  blocks: ['Export pianificato'],
+  blocks: [
+    {
+      id: 't9',
+      title: 'Export pianificato',
+      status: 'todo',
+      requestNumber: 4,
+      requestPosition: 2,
+    },
+    { id: null, title: 'Marco', status: null, requestNumber: null, requestPosition: null },
+  ],
   waiting: [
     { person: 'Alfredo', description: 'Quante righe?', kind: 'question', asked: true, askBy: null },
   ],
@@ -112,7 +121,6 @@ describe('TaskDetailPopup (issue #106, sketch B)', () => {
     expect(props).toContain('4 dic · scade tra 2 giorni');
     expect(props).toContain('1,5 di 4 stimate');
     expect(props).toContain('Alfredo: Quante righe?');
-    expect(props).toContain('Export pianificato');
     expect(text(dialog.querySelector('app-task-history'))).toContain(
       'Claude lavoro ha creato il task',
     );
@@ -177,7 +185,7 @@ describe('TaskDetailPopup (issue #106, sketch B)', () => {
 
     expect(element.querySelector('.editable--title')).toBeNull();
     expect(text(element.querySelector('.hint'))).toContain('GitHub');
-    expect(element.querySelector('.quick')!.textContent).not.toContain('Elimina');
+    expect(element.querySelector('.bar')!.textContent).not.toContain('Elimina');
     expect(element.querySelector('app-move-menu')).toBeNull();
   });
 
@@ -211,6 +219,41 @@ describe('TaskDetailPopup (issue #106, sketch B)', () => {
 
     expect(dialog.hasAttribute('open')).toBe(false);
     expect(TestBed.inject(Location).path()).not.toContain('task=');
+  });
+
+  it('lists the linked tasks with their reference, and opens one in place of this', async () => {
+    const { fixture, element, nav, open } = await setup();
+    await open();
+    const openTask = vi.spyOn(nav, 'open');
+
+    const linked = element.querySelector('app-linked-tasks')!;
+    expect(text(linked.querySelector('h3'))).toBe('Collegati');
+    expect(text(linked.querySelector('h4'))).toBe('Blocca');
+    expect(text(buttonNamed(linked, 'Export pianificato'))).toContain('R4.2');
+    // A person is a name, not a link.
+    expect(buttonNamed(linked, 'Marco')).toBeUndefined();
+    expect(text(linked)).toContain('Marco');
+
+    buttonNamed(linked, 'Export pianificato').click();
+    await fixture.whenStable();
+    expect(openTask).toHaveBeenCalledWith('t9');
+  });
+
+  it('shows a description with labels in parts, and still edits the whole text', async () => {
+    const description = 'COSA: Un foglio per mese.\nDOVE SIAMO: scelta la libreria.\nCOSA MANCA: il nome; il formato\n10/12: provata SheetJS.';
+    const { fixture, element, open } = await setup({ ...DETAIL, description });
+    await open();
+
+    const view = element.querySelector('app-description-view')!;
+    expect([...view.querySelectorAll('h4')].map(text)).toContain('Dove siamo');
+    expect(text(view.querySelector('.text--strong'))).toBe('Un foglio per mese.');
+    expect(text(view.querySelector('.chips'))).toBe('2 cose da chiarire aggiornato 10/12');
+    expect([...view.querySelectorAll('details')].every((d) => !d.open)).toBe(true);
+    expect(text(view.querySelector('.last'))).toContain('provata SheetJS.');
+
+    buttonNamed(element.querySelector('.block__head')!, 'Modifica').click();
+    await fixture.whenStable();
+    expect(element.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe(description);
   });
 
   it('says when the task cannot be read', async () => {

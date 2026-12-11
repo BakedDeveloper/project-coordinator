@@ -28,6 +28,26 @@
     @case ('ready') {
       @if (detail(); as d) {
         <div class="layout">
+          <div class="bar">
+            <button type="button" class="button button--ghost" (click)="copyLink()">
+              <svg lucideLink class="icon" aria-hidden="true"></svg>{{ 'Copia link' | t }}
+            </button>
+            @if (!d.fromGithub) {
+              <button
+                type="button"
+                class="button button--ghost button--danger"
+                [disabled]="busy()"
+                (click)="askTrash()"
+              >
+                <svg lucideTrash2 class="icon" aria-hidden="true"></svg>{{ 'Elimina' | t }}
+              </button>
+            }
+            <button type="button" class="icon-button" (click)="close()">
+              <svg lucideX class="icon" aria-hidden="true"></svg
+              ><span class="visually-hidden">{{ 'Chiudi' | t }}</span>
+            </button>
+          </div>
+
           <!-- Content ---------------------------------------------------------------- -->
           <div class="main">
             <p class="crumbs">
@@ -114,16 +134,6 @@
               @if (targets().length > 0) {
                 <app-move-menu [targets]="targets()" [disabled]="busy()" (picked)="move($event)" />
               }
-              @if (!d.fromGithub) {
-                <button
-                  type="button"
-                  class="button button--danger quick__end"
-                  [disabled]="busy()"
-                  (click)="askTrash()"
-                >
-                  <svg lucideTrash2 class="icon" aria-hidden="true"></svg>{{ 'Elimina' | t }}
-                </button>
-              }
             </div>
 
             @if (message(); as m) {
@@ -159,12 +169,20 @@
             </section>
 
             <section class="block" aria-labelledby="task-detail-description">
-              <h3 class="label" id="task-detail-description">{{ 'Descrizione' | t }}</h3>
+              <div class="block__head">
+                <h3 class="label" id="task-detail-description">{{ 'Descrizione' | t }}</h3>
+                @if (descriptionParts() && editing() !== 'description') {
+                  <button type="button" class="small" (click)="edit('description')">
+                    {{ 'Modifica' | t
+                    }}<span class="visually-hidden">{{ ' la descrizione' | t }}</span>
+                  </button>
+                }
+              </div>
               @if (editing() === 'description') {
                 <form class="inline" (submit)="save($event)">
                   <textarea
                     class="input"
-                    rows="5"
+                    rows="14"
                     maxlength="10000"
                     aria-labelledby="task-detail-description"
                     [value]="draft()"
@@ -179,6 +197,8 @@
                     </button>
                   </span>
                 </form>
+              } @else if (descriptionParts(); as parts) {
+                <app-description-view [parts]="parts" />
               } @else {
                 <button type="button" class="editable editable--text" (click)="edit('description')">
                   {{ d.description || ('Nessuna descrizione: aggiungila' | t) }}
@@ -254,14 +274,11 @@
               </section>
             }
 
-            @if (d.requestId || d.sourceQuote) {
-              <app-same-request
-                [requestId]="d.requestId"
-                [taskId]="d.id"
-                [projectId]="d.projectId"
-                [quote]="d.sourceQuote"
-                (loaded)="requestSummary.set($event)"
-              />
+            @if (d.sourceQuote; as q) {
+              <figure class="quote">
+                <blockquote class="quote__text" [textContent]="q"></blockquote>
+                <figcaption class="muted">{{ quoteCaption() }}</figcaption>
+              </figure>
             }
 
             @if (historyLines().length > 0) {
@@ -271,15 +288,14 @@
 
           <!-- Properties -------------------------------------------------------------- -->
           <aside class="side" [attr.aria-label]="'Proprietà del task' | t">
-            <div class="side__bar">
-              <button type="button" class="button button--ghost" (click)="copyLink()">
-                <svg lucideLink class="icon" aria-hidden="true"></svg>{{ 'Copia link' | t }}
-              </button>
-              <button type="button" class="icon-button" (click)="close()">
-                <svg lucideX class="icon" aria-hidden="true"></svg
-                ><span class="visually-hidden">{{ 'Chiudi' | t }}</span>
-              </button>
-            </div>
+            @if (d.requestId; as requestId) {
+              <app-same-request
+                [requestId]="requestId"
+                [taskId]="d.id"
+                (loaded)="requestSummary.set($event)"
+              />
+            }
+            <app-linked-tasks [blockedBy]="d.blockedBy" [blocks]="d.blocks" />
             <dl class="props">
               <div class="prop">
                 <dt>{{ 'Stato' | t }}</dt>
@@ -437,26 +453,6 @@
                         ><b>{{ w.person }}</b
                         >: {{ w.description }}{{ w.asked ? '' : ' · ' + ('da chiedere' | t) }}</span
                       >
-                    }
-                  </dd>
-                </div>
-              }
-              @if (d.blockedBy.length > 0) {
-                <div class="prop prop--wide">
-                  <dt>{{ 'Bloccato da' | t }}</dt>
-                  <dd>
-                    @for (b of d.blockedBy; track $index) {
-                      <span class="line">{{ b }}</span>
-                    }
-                  </dd>
-                </div>
-              }
-              @if (d.blocks.length > 0) {
-                <div class="prop prop--wide">
-                  <dt>{{ 'Sblocca' | t }}</dt>
-                  <dd>
-                    @for (b of d.blocks; track $index) {
-                      <span class="line">{{ b }}</span>
                     }
                   </dd>
                 </div>

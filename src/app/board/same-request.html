@@ -1,10 +1,3 @@
-@if (quote(); as q) {
-  <figure class="quote">
-    <blockquote class="quote__text" [textContent]="q"></blockquote>
-    <figcaption class="quote__caption">{{ caption() }}</figcaption>
-  </figure>
-}
-
 @switch (state().kind) {
   @case ('loading') {
     <p class="same__status" role="status">{{ 'Carico la richiesta…' | t }}</p>
@@ -20,28 +13,46 @@
 @if (state(); as s) {
   @if (s.kind === 'ready') {
     <section class="same" aria-labelledby="same-request-title">
-      <h3 class="same__label" id="same-request-title">{{ 'Stessa richiesta' | t }}</h3>
-      <button type="button" class="same__row" (click)="openRequest(s.summary.id, $event)">
-        <span class="same__title"
-          ><app-source-ref
-            [source]="s.summary.number"
-            [position]="s.position"
-            [last]="s.summary.lastPosition"
-          /><span [textContent]="s.summary.title"></span
+      <h3 class="same__label" id="same-request-title">{{ heading() }}</h3>
+      <p class="same__title">
+        <app-source-ref [source]="s.summary.number" [large]="true" /><span
+          [textContent]="s.summary.title"
         ></span>
-        <span class="same__meta">
+      </p>
+      @if (meta(s.summary) || s.openWith) {
+        <p class="same__meta">
           @if (meta(s.summary); as m) {
             <span>{{ m }}</span>
           }
           @if (s.openWith; as o) {
             <span class="same__open-with"><span class="visually-hidden">, </span>{{ o }}</span>
           }
-        </span>
-        <app-status-counters class="same__counters" [counts]="s.summary.counts" [tasks]="s.tasks" />
-        <span class="same__go"
-          >{{ 'Apri la richiesta' | t }}
-          <svg lucideArrowRight class="same__arrow" aria-hidden="true"></svg
-        ></span>
+        </p>
+      }
+      <ol class="same__tasks">
+        @for (task of s.tasks; track task.id) {
+          @let current = task.id === taskId();
+          <li>
+            <button
+              type="button"
+              class="same__task"
+              [class.same__task--current]="current"
+              [class.same__task--done]="task.group === 'done'"
+              [attr.aria-current]="current ? 'true' : null"
+              (click)="openTask(task.id)"
+            >
+              <app-group-icon [group]="task.group" /><span class="visually-hidden"
+                >{{ groupLabels[task.group] }}: </span
+              >@if (task.position !== null) {
+                <span class="same__n">.{{ task.position }}</span>
+              }<span class="same__task-title" [textContent]="task.title"></span>
+            </button>
+          </li>
+        }
+      </ol>
+      <button type="button" class="same__go" (click)="openRequest(s.summary.id, $event)">
+        {{ 'Apri la richiesta' | t }}
+        <svg lucideArrowRight class="same__arrow" aria-hidden="true"></svg>
       </button>
     </section>
   }

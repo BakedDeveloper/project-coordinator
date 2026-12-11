@@ -169,7 +169,18 @@ export const TASKS = [
     pos: 9,
     feature: 'f1',
     next: 'Decidere come portare in Test e Prod le correzioni dell’app (a mano o export da Dev)',
-    description: 'COSA:\n- refusi nelle etichette;\n- il pulsante «Finalizza» si vede appena.',
+    description: [
+      'COSA: correggere i refusi nelle etichette e rendere visibile il pulsante «Finalizza» in «Da correggere».',
+      'FONTE: mail di Marco del 09/12, con due schermate.',
+      'DOVE SIAMO: refusi corretti in Dev, il pulsante è ancora grigio chiaro.',
+      'COSA MANCA / DA CHIARIRE:',
+      '- il colore giusto del pulsante;',
+      '- se portare le correzioni in Test a mano o con l’export',
+      'DETTAGLI: le etichette stanno nella tabella delle traduzioni; il pulsante usa lo stile secondario.',
+      '09/12: ricevuta la mail di Marco, letti i punti.',
+      '10/12 11:40: corretti tre refusi in Dev; il quarto è nel modulo di stampa.',
+      '10/12 16:05: provato il colore primario sul pulsante: si legge, da far vedere a Marco.',
+    ].join('\n'),
   }),
   task({
     key: 'a2',
@@ -454,6 +465,15 @@ export function preferences(theme, language = 'en') {
   };
 }
 
+/** a1 waits for a2, and blocks a4 and Marco. */
+export const BLOCKS = [
+  { blocking_task_id: id('a2'), blocked_task_id: id('a1'), blocked_person_id: null },
+  { blocking_task_id: id('a1'), blocked_task_id: id('a4'), blocked_person_id: null },
+  { blocking_task_id: id('a1'), blocked_task_id: null, blocked_person_id: id('marco') },
+];
+
+export const PEOPLE = [{ id: id('marco'), name: 'Marco' }];
+
 /** The rows of a table or view, as PostgREST would return them before filtering. */
 export function rows(name, theme, language = 'en') {
   switch (name) {
@@ -462,8 +482,17 @@ export function rows(name, theme, language = 'en') {
     case 'v_priorities':
       return TASKS.filter((t) => t.status === 'todo' || t.status === 'in_progress');
     case 'v_tasks':
-    case 'tasks':
       return TASKS;
+    case 'tasks':
+      // With the request embedded, as `requests(number)` reads it.
+      return TASKS.map((t) => ({
+        ...t,
+        requests: t.request_number === null ? null : { number: t.request_number },
+      }));
+    case 'blocks':
+      return BLOCKS;
+    case 'people':
+      return PEOPLE;
     case 'requests':
     case 'v_request_progress':
       return REQUESTS;
