@@ -115,7 +115,7 @@
             <p class="block__end">
               <app-origin-mark
                 [requested]="d.requested"
-                [person]="d.source.person"
+                [person]="d.source.person ?? requestSummary()?.person ?? null"
                 [kind]="d.kind"
                 [date]="requestedOn()"
                 [long]="true"

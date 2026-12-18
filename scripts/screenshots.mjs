@@ -46,8 +46,15 @@ const SHOTS = [
   ['request', `/?richiesta=${id('r13')}`, 1600, 950],
   ['request-phone', `/?richiesta=${id('r13')}`, 390, 844],
   ['request-conversation', `/?richiesta=${id('r13')}`, 1600, 950, '#request-tab-conversation'],
+  // What Marco asked, and apart what we added (issue #142).
+  ['request-tasks', `/?richiesta=${id('r13')}`, 1600, 950, '#request-tab-tasks'],
+  ['request-tasks-phone', `/?richiesta=${id('r13')}`, 390, 844, '#request-tab-tasks'],
   ['request-conversation-phone', `/?richiesta=${id('r13')}`, 390, 844, '#request-tab-conversation'],
   ['tasks', `/task?dividi=richieste&ramo=${id('p1')}`, 1600, 950],
+  // The Panoramica, first tab of a project (issue #142).
+  ['overview', `/progetti/${id('p1')}`, 1600, 950],
+  ['overview-laptop', `/progetti/${id('p1')}`, 1280, 800],
+  ['overview-phone', `/progetti/${id('p1')}`, 390, 844],
   ['project-requests', `/progetti/${id('p1')}?vista=richieste`, 1600, 950],
   // The counters of a request under the pointer: the row of its tasks (issue #128).
   [

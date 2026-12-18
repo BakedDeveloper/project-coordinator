@@ -228,7 +228,7 @@ export class TaskDetailPopup {
 
   /** «30 nov», the day the request was made, for «Chiesto da Marco il 30 nov» (issue #142). */
   protected readonly requestedOn = computed(() => {
-    const date = this.detail()?.source.date ?? null;
+    const date = this.detail()?.source.date ?? this.requestSummary()?.date ?? null;
     return date ? this.shortDate(date) : null;
   });
 

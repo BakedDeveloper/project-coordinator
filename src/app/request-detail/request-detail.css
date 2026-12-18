@@ -300,12 +300,12 @@
 .origin-head {
   display: flex;
   gap: 0.25rem;
-  margin-top: 0.75rem;
 }
 
 .origin-head--ours,
 .kind {
   color: var(--color-ours-text);
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -316,3 +316,4 @@
 .origin-head__icon {
   width: 0.85rem;
 }
+

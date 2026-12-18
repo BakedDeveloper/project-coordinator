@@ -71,7 +71,7 @@
     <app-origin-mark
       class="card__origin"
       [requested]="task().requested"
-      [person]="task().source.person"
+      [person]="task().source.person ?? request()?.person ?? null"
       [kind]="task().kind"
     />
     @if (busy()) {
