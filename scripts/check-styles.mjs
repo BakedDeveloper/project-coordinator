@@ -88,6 +88,8 @@ const TEXT_ON_SURFACES = [
   '--color-status-on-hold',
   '--color-line-today',
   '--color-line-checkpoint',
+  '--color-ours-text',
+  '--color-ref-text',
 ];
 const SURFACES = ['--color-background', '--color-surface', '--color-surface-muted'];
 const PAIRS = [

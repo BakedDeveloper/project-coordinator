@@ -78,6 +78,9 @@
 
   /* Horizontal lines of the project views: today and the checkpoints. */
   --color-line-today: #6b3fa0;
+  /* Tasks we added ourselves (issue #142): purple, next to the request blue. */
+  --color-ours-text: #5b2f96;
+  --color-ours-line: #7a4bb8;
   --color-line-checkpoint: #b42328;
 
   /* Project colours on cards and in the menu (docs/viste.md, "Scheda di un task"):
@@ -136,6 +139,8 @@
     --color-warning-border: #6b5528;
 
     --color-line-today: #c4a5ff;
+    --color-ours-text: #d4bff7;
+    --color-ours-line: #a88be0;
     --color-line-checkpoint: #ff8a8e;
 
     --project-edge-amount: 65%;
@@ -191,6 +196,8 @@
   --color-warning-border: #6b5528;
 
   --color-line-today: #c4a5ff;
+  --color-ours-text: #d4bff7;
+  --color-ours-line: #a88be0;
   --color-line-checkpoint: #ff8a8e;
 
   --project-edge-amount: 65%;

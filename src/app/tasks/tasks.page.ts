@@ -14,6 +14,7 @@ import { SectionsService, type SectionTask } from '../data/sections.service';
 import { FiltersStore } from '../filters/filters.store';
 import { injectRequestFilter, matchesRequest } from '../filters/request-filter';
 import { sortTasks } from '../project/requests.model';
+import { OriginMark } from '../shared/origin-mark';
 import { StatusCounters, type StatusTask } from '../shared/status-counters';
 import { TaskFiltersBar, type FilterProject } from '../filters/task-filters';
 import { RequestDetailNav } from '../request-detail/request-detail-nav';
@@ -44,6 +45,7 @@ type LoadState = 'loading' | 'ready' | 'error';
   imports: [
     TranslatePluralPipe,
     TranslatePipe,
+    OriginMark,
     StatusLabel,
     StatusCounters,
     TaskFiltersBar,

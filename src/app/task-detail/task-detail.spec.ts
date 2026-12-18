@@ -67,6 +67,8 @@ const DETAIL: TaskDetail = {
   createdAt: '2026-11-12T10:00:00Z',
   updatedAt: '2026-12-01T16:30:00Z',
   lastChangedBy: 'work',
+  requested: true,
+  kind: null,
 };
 
 async function setup(detail: TaskDetail = DETAIL, trashOne = vi.fn(() => Promise.resolve())) {
@@ -117,6 +119,18 @@ const buttonNamed = (root: Element, name: string) =>
 
 describe('TaskDetailPopup (issue #106, sketch B)', () => {
   afterEach(() => document.body.querySelectorAll('app-task-detail').forEach((e) => e.remove()));
+
+  it('says who asked for the task, and Simone can mark it as ours (issue #142)', async () => {
+    const { element, tasks, open } = await setup();
+    await open();
+
+    const dialog = element.querySelector('dialog')!;
+    expect(text(dialog.querySelector('app-origin-mark'))).toBe('Chiesto da qualcuno');
+    buttonNamed(dialog, 'Segna come nostro').click();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(tasks.update).toHaveBeenCalledWith('t1', { requested: false }, false);
+  });
 
   it('opens over the page from ?task= in the address, with content and properties', async () => {
     const { element, details, open } = await setup();

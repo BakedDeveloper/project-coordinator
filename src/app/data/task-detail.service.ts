@@ -67,6 +67,10 @@ export interface TaskDetail {
   hours: number;
   /** Where the request came from (issue #67). */
   source: RequestSource;
+  /** Someone explicitly asked for it; false when we added it ourselves (issue #142). */
+  requested: boolean;
+  /** The nature of the task (feature, security…); null when none. */
+  kind: string | null;
   /** The close notes (issue #68). */
   closeNotes: CloseNotes;
   /** The request the task comes from (issue #87); null when none. */
@@ -121,7 +125,7 @@ export class TaskDetailUnavailableError extends Error {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const DETAIL_COLUMNS =
-  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions, request_id, request_position, source_quote, estimated_hours, feature_id, checkpoint_due_date, blocks_others, is_blocked, has_question_to_ask, manual_rank, created_at, updated_at, last_changed_by';
+  'id, title, status, project_id, project_name, origin, next_action, description, impact, due_date, effective_due_date, checkpoint_name, source_channel, source_person, source_date, source_note, close_request, close_solution, close_open_questions, request_id, request_position, source_quote, estimated_hours, feature_id, checkpoint_due_date, blocks_others, is_blocked, has_question_to_ask, manual_rank, created_at, updated_at, last_changed_by, requested, kind';
 
 /** Reads the details of one task for the popup. Read only; writes go through TaskService. */
 @Injectable({ providedIn: 'root' })
@@ -288,6 +292,8 @@ export class TaskDetailService {
       createdAt: row.created_at ?? '',
       updatedAt: row.updated_at ?? '',
       lastChangedBy: row.last_changed_by ?? '',
+      requested: row.requested ?? false,
+      kind: row.kind ?? null,
     };
   }
 

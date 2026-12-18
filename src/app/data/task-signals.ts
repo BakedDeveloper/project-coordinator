@@ -11,6 +11,8 @@ export interface SignalRow {
   request_id: string | null;
   request_position: number | null;
   project_focus_today: boolean | null;
+  requested?: boolean | null;
+  kind?: string | null;
 }
 
 export interface TaskSignals {
@@ -27,6 +29,13 @@ export interface TaskSignals {
   requestPosition: number | null;
   /** The project of the task is in focus today (issue #70). */
   projectFocus: boolean;
+  /**
+   * Someone explicitly asked for it (issue #142); false when we added it ourselves, of any
+   * nature, even inside a request.
+   */
+  requested: boolean;
+  /** The nature of the task (feature, security, release, infra, fix…); null when none. */
+  kind: string | null;
 }
 
 export function readSignals(row: SignalRow): TaskSignals {
@@ -37,5 +46,7 @@ export function readSignals(row: SignalRow): TaskSignals {
     requestId: row.request_id ?? null,
     requestPosition: row.request_position ?? null,
     projectFocus: row.project_focus_today === true,
+    requested: row.requested === true,
+    kind: row.kind ?? null,
   };
 }

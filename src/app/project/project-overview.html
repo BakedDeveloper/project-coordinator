@@ -1,0 +1,209 @@
+@switch (state()) {
+  @case ('loading') {
+    <p class="message" role="status">{{ 'Carico la panoramica…' | t }}</p>
+  }
+  @case ('error') {
+    <div class="message message--error" role="alert">
+      <p>{{ 'Non riesco a caricare la panoramica.' | t }}</p>
+      <button type="button" class="button" (click)="load()">{{ 'Riprova' | t }}</button>
+    </div>
+  }
+  @default {
+    <div class="levels" role="group" [attr.aria-label]="'Livello di lettura' | t">
+      @for (l of levels; track l) {
+        <button
+          type="button"
+          class="levels__option"
+          [attr.aria-pressed]="level() === l"
+          (click)="choose(l)"
+        >
+          {{ levelLabels[l] }}
+        </button>
+      }
+    </div>
+
+    <ng-template #missing let-elsewhere>
+      <p class="missing">
+        {{
+          "L'account non ha ancora scritto questo testo in «{level}». Lo scrive al prossimo aggiornamento del progetto."
+            | t: { level: levelLabels[level()] }
+        }}
+        @if (elsewhere) {
+          <button type="button" class="link" (click)="choose(elsewhere)">
+            {{ 'C’è in «{level}»' | t: { level: levelName(elsewhere) } }} →
+          </button>
+        }
+      </p>
+    </ng-template>
+
+    <div class="grid">
+      <div class="column">
+        <section class="box" aria-labelledby="overview-about">
+          <h2 class="box__label" id="overview-about">{{ aboutLabel() }}</h2>
+          @if (about(); as a) {
+            @if (a.text) {
+              <p class="box__text">{{ a.text }}</p>
+            } @else {
+              <ng-container *ngTemplateOutlet="missing; context: { $implicit: a.elsewhere }" />
+            }
+          }
+        </section>
+
+        <section class="box" aria-labelledby="overview-done">
+          <h2 class="box__label" id="overview-done">{{ 'Fatto negli ultimi 14 giorni' | t }}</h2>
+          @if (done().length === 0) {
+            <p class="muted">{{ 'Nessun task chiuso negli ultimi 14 giorni.' | t }}</p>
+          } @else {
+            <ul class="done">
+              @for (d of done(); track d.requestId ?? d.kind) {
+                <li class="done__item">
+                  <p class="done__head">
+                    @if (d.requestId) {
+                      <app-source-ref [source]="d.requestNumber" />
+                      <app-origin-mark [requested]="true" [chip]="true" />
+                    } @else {
+                      <app-origin-mark [requested]="false" [kind]="d.kind" [chip]="true" />
+                    }
+                    <strong class="done__title">{{ doneTitle(d) }}</strong>
+                  </p>
+                  @if (d.shown.text) {
+                    <p class="box__text">{{ d.shown.text }}</p>
+                  } @else {
+                    <ng-container
+                      *ngTemplateOutlet="missing; context: { $implicit: d.shown.elsewhere }"
+                    />
+                  }
+                  @if (d.behind) {
+                    <p class="behind">{{ behindText(d.writtenAt) }}</p>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <section class="box box--asked" aria-labelledby="overview-asked">
+          <h2 class="box__label box__label--asked" id="overview-asked">
+            <svg lucideMessageCircle class="box__icon" aria-hidden="true"></svg>
+            {{ 'Chiesto da altri' | t }} ·
+            {{ openRequests().length | tp: '1 richiesta aperta' : '{n} richieste aperte' }}
+          </h2>
+          @if (openRequests().length === 0) {
+            <p class="muted">{{ 'Nessuna richiesta aperta.' | t }}</p>
+          } @else {
+            <ul class="rows">
+              @for (r of openRequests(); track r.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="row"
+                    [class.row--current]="r.id === nav.requestId()"
+                    (click)="openRequest(r.id, $event)"
+                  >
+                    <span class="row__title"
+                      ><app-source-ref [source]="r.number" />{{ r.title }}</span
+                    >
+                    @if (r.person) {
+                      <app-origin-mark [requested]="true" [person]="r.person" />
+                    }
+                    <app-status-counters class="row__counters" [counts]="r.counts" />
+                    @if (r.ours > 0) {
+                      <span class="row__ours">{{ r.ours | tp: '+1 nostro' : '+{n} nostri' }}</span>
+                    }
+                    <svg lucideArrowRight class="row__arrow" aria-hidden="true"></svg>
+                    <span class="visually-hidden">{{ 'Apri la richiesta' | t }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        @if (split(); as s) {
+          <section class="box box--ours" aria-labelledby="overview-ours">
+            <h2 class="box__label box__label--ours" id="overview-ours">
+              <svg lucideDiamond class="box__icon" aria-hidden="true"></svg>
+              {{ 'Lavoro nostro' | t }} · {{ s.ours.total | tp: '1 task' : '{n} task' }}
+            </h2>
+            @if (s.oursByKind.length === 0) {
+              <p class="muted">{{ 'Nessun task aggiunto da noi.' | t }}</p>
+            } @else {
+              <ul class="rows">
+                @for (o of s.oursByKind; track o.kind) {
+                  <li class="row row--static">
+                    <strong class="row__kind">{{ kindLabel(o.kind) }}</strong>
+                    <app-status-counters class="row__counters" [counts]="o.counts" />
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+      </div>
+
+      <div class="column">
+        @if (split(); as s) {
+          <section class="box" aria-labelledby="overview-progress">
+            <h2 class="box__label" id="overview-progress">
+              {{ 'A che punto siamo' | t }} · {{ total() | tp: '1 task' : '{n} task' }}
+            </h2>
+            <div class="part">
+              <p class="part__name part__name--asked">
+                <svg lucideMessageCircle class="box__icon" aria-hidden="true"></svg>
+                {{ 'Chiesti' | t }} · {{ s.requested.total }}
+              </p>
+              <app-status-counters [counts]="s.requested" />
+            </div>
+            <div class="part part--ours">
+              <p class="part__name part__name--ours">
+                <svg lucideDiamond class="box__icon" aria-hidden="true"></svg>
+                {{ 'Nostri' | t }} · {{ s.ours.total }}
+              </p>
+              <app-status-counters [counts]="s.ours" />
+            </div>
+            @if (nextCheckpoint(); as c) {
+              <p class="muted">
+                {{ 'Prossimo checkpoint:' | t }}
+                <strong>{{ shortDate(c.dueDate) }}</strong>, {{ c.name }}
+              </p>
+            }
+          </section>
+        }
+
+        <section class="box" aria-labelledby="overview-waiting">
+          <h2 class="box__label box__label--waiting" id="overview-waiting">
+            {{ 'Cosa aspettiamo, e da chi' | t }}
+          </h2>
+          @if (overview()!.waiting.length === 0) {
+            <p class="muted">{{ 'Non aspettiamo niente da nessuno.' | t }}</p>
+          } @else {
+            <ul class="waiting">
+              @for (w of overview()!.waiting; track w.id) {
+                <li class="waiting__item">
+                  <strong>{{ w.person }}</strong><span class="visually-hidden">: </span>
+                  <span>{{ w.what }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <section class="box box--call" aria-labelledby="overview-call">
+          <h2 class="box__label box__label--call" id="overview-call">
+            {{ 'La frase per la call' | t }}
+          </h2>
+          @if (overview()!.texts.callLine; as line) {
+            <p class="box__text">{{ line }}</p>
+            <button type="button" class="button" (click)="copyCallLine(line)">
+              {{ (copied() ? 'Copiata' : 'Copia') | t }}
+            </button>
+          } @else {
+            <p class="missing">
+              {{ "L'account non l'ha ancora scritta. La scrive al prossimo aggiornamento." | t }}
+            </p>
+          }
+        </section>
+      </div>
+    </div>
+  }
+}

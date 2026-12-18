@@ -20,6 +20,7 @@ export type FilterableTask = Pick<
   | 'hasQuestionToAsk'
   | 'hasOpenQuestions'
   | 'changedByProjectAt'
+  | 'requested'
 >;
 
 export const SCOPE_LABELS: Readonly<Record<ProjectScope, string>> = labels({
@@ -74,6 +75,9 @@ export function matchesFilters(task: FilterableTask, filters: TaskFilters, now: 
     return false;
   }
   if (filters.signals && !filters.signals.some((s) => hasSignal(task, s, now))) {
+    return false;
+  }
+  if (filters.origin && task.requested !== (filters.origin === 'requested')) {
     return false;
   }
   return true;

@@ -112,6 +112,19 @@
             @if (stamp(); as s) {
               <span class="stamp">{{ s }}</span>
             }
+            <p class="block__end">
+              <app-origin-mark
+                [requested]="d.requested"
+                [person]="d.source.person"
+                [kind]="d.kind"
+                [date]="requestedOn()"
+                [long]="true"
+                [chip]="true"
+              />
+              <button type="button" class="small" [disabled]="busy()" (click)="toggleRequested()">
+                {{ (d.requested ? 'Segna come nostro' : 'Segna come chiesto') | t }}
+              </button>
+            </p>
 
             <div class="quick" role="group" [attr.aria-label]="'Azioni' | t">
               @if (canStart() && d.status !== 'in_progress') {

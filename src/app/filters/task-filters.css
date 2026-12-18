@@ -259,3 +259,12 @@ button {
     flex: 1;
   }
 }
+
+/* «Chiesti» in the request blue, «Nostri» in purple (issue #142), as their marks on the cards. */
+.origin-requested {
+  color: var(--color-ref-text);
+}
+
+.origin-ours {
+  color: var(--color-ours-text);
+}

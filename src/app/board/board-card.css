@@ -249,3 +249,7 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.card__origin {
+  max-width: 100%;
+}

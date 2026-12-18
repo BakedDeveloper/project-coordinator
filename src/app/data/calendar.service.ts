@@ -48,11 +48,14 @@ export interface CalendarTask {
   requestId: string | null;
   requestNumber: number | null;
   requestPosition: number | null;
+  /** Someone asked for it, or we added it (issue #142). */
+  requested: boolean;
+  kind: string | null;
 }
 
 // Literal string: supabase-js derives the row type from it.
 const TASK_COLUMNS =
-  'id, title, status, project_id, effective_due_date, is_blocked, is_waiting, has_question_to_ask, source_channel, source_person, source_date, source_note, close_open_questions, last_changed_by, updated_at, request_id, request_position, request_number, project_focus_today';
+  'id, title, status, project_id, effective_due_date, is_blocked, is_waiting, has_question_to_ask, source_channel, source_person, source_date, source_note, close_open_questions, last_changed_by, updated_at, request_id, request_position, request_number, project_focus_today, requested, kind';
 
 /** Raised when the calendar cannot be read. It carries no database data. */
 export class CalendarError extends Error {
@@ -241,5 +244,7 @@ function calendarTask(row: TaskRow): CalendarTask {
     requestId: signals.requestId,
     requestNumber: row.request_number,
     requestPosition: signals.requestPosition,
+    requested: signals.requested,
+    kind: signals.kind,
   };
 }

@@ -3,7 +3,10 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter, type ParamMap } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 
+import { OverviewService, readSplit, type Overview } from '../data/overview.service';
+import { PreferencesService } from '../data/preferences.service';
 import { RequestsService } from '../data/requests.service';
+import { SectionsService } from '../data/sections.service';
 import { ProjectService, type Project, type ProjectDetail } from '../data/project.service';
 import { CLOCK } from '../shared/clock';
 import { doneProjectTask, projectTask as task } from '../../testing/project-task.fixture';
@@ -16,6 +19,13 @@ const PROJECT: Project = {
   status: 'active',
   color: '#2f5f93',
   weeklyHours: null,
+};
+
+const EMPTY_OVERVIEW: Overview = {
+  texts: { about: { call: null, simple: null, tech: null }, callLine: null, writtenAt: null },
+  done: [],
+  split: readSplit([]),
+  waiting: [],
 };
 
 function detail(overrides: Partial<ProjectDetail> = {}): ProjectDetail {
@@ -210,7 +220,11 @@ describe('ProjectPage', () => {
 
   it('suspends an active project and reads it again', async () => {
     const setStatus = vi.fn(() => Promise.resolve());
-    const { fixture, element, projects } = await setup(async () => detail(), {}, setStatus);
+    const { fixture, element, projects } = await setup(
+      async () => detail(),
+      { vista: 'board' },
+      setStatus,
+    );
 
     const button = element.querySelector<HTMLButtonElement>('.status-toggle')!;
     expect(text(button)).toBe('Sospendi progetto');
@@ -225,7 +239,7 @@ describe('ProjectPage', () => {
     const setStatus = vi.fn(() => Promise.reject(new Error('offline')));
     const { fixture, element } = await setup(
       async () => detail({ project: { ...PROJECT, status: 'paused' } }),
-      {},
+      { vista: 'board' },
       setStatus,
     );
 
@@ -317,11 +331,12 @@ describe('ProjectPage', () => {
               task({ id: 'b', title: 'Bloccato', status: 'in_progress', isBlocked: true }),
             ],
           }),
-        {},
+        { vista: 'board' },
       );
 
       expect(tabs(element)).toEqual([
-        { text: 'Board', href: '/progetti/p1', current: 'page' },
+        { text: 'Panoramica', href: '/progetti/p1', current: null },
+        { text: 'Board', href: '/progetti/p1?vista=board', current: 'page' },
         { text: 'Cronologia', href: '/progetti/p1?vista=cronologia', current: null },
         { text: 'Sezioni', href: '/progetti/p1?vista=sezioni', current: null },
         { text: 'Richieste', href: '/progetti/p1?vista=richieste', current: null },
@@ -346,7 +361,7 @@ describe('ProjectPage', () => {
               doneProjectTask({ id: 'd', title: 'Finito', completedAt: '2026-11-24T16:00:00Z' }),
             ],
           }),
-        {},
+        { vista: 'board' },
       );
 
       const done = element.querySelector('[data-column="done"]')!;
@@ -358,17 +373,41 @@ describe('ProjectPage', () => {
       const { element, fixture, projects, queryParams } = await setup(
         async () =>
           detail({ tasks: [task({ title: 'Con data', effectiveDueDate: '2026-11-30' })] }),
-        {},
+        { vista: 'board' },
       );
 
       queryParams.next(convertToParamMap({ vista: 'cronologia' }));
       await fixture.whenStable();
 
-      expect(tabs(element).map((t) => t.current)).toEqual([null, 'page', null, null, null]);
+      expect(tabs(element).map((t) => t.current)).toEqual([null, null, 'page', null, null, null]);
       expect(element.querySelector('.timeline')).not.toBeNull();
       expect(element.querySelector('app-board-columns')).toBeNull();
       expect((fixture.nativeElement as HTMLElement).classList).toContain('narrow');
       expect(projects.load).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens on the Panoramica (issue #142)', async () => {
+      TestBed.overrideProvider(OverviewService, {
+        useValue: { load: vi.fn(() => Promise.resolve(EMPTY_OVERVIEW)) },
+      });
+      TestBed.overrideProvider(PreferencesService, {
+        useValue: {
+          loadOverviewLevel: vi.fn(() => Promise.resolve(null)),
+          loadTaskFilters: vi.fn(() => Promise.resolve({})),
+        },
+      });
+      TestBed.overrideProvider(RequestsService, {
+        useValue: { listForProject: vi.fn(() => Promise.resolve([])) },
+      });
+      TestBed.overrideProvider(SectionsService, {
+        useValue: { tasks: vi.fn(() => Promise.resolve([])) },
+      });
+      const { element } = await setup(async () => detail({ tasks: [task()] }), {});
+
+      expect(tabs(element).map((t) => t.current)).toEqual(['page', null, null, null, null, null]);
+      expect(element.querySelector('app-project-overview')).not.toBeNull();
+      expect(element.querySelector('app-board-columns')).toBeNull();
+      expect(element.textContent).toContain('Nessuna richiesta aperta.');
     });
 
     it('shows the requests of the project in Richieste (issue #88)', async () => {
@@ -382,7 +421,7 @@ describe('ProjectPage', () => {
         vista: 'richieste',
       });
 
-      expect(tabs(element).map((t) => t.current)).toEqual([null, null, null, 'page', null]);
+      expect(tabs(element).map((t) => t.current)).toEqual([null, null, null, null, 'page', null]);
       expect(element.querySelector('app-requests-list')).not.toBeNull();
       expect(element.querySelector('app-board-columns')).toBeNull();
       expect(element.textContent).toContain('Nessuna richiesta per ora');

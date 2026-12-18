@@ -19,6 +19,7 @@ import {
 import type { BoardTask } from '../data/board.service';
 import type { RequestSummary } from '../data/requests.service';
 import { SourceRef } from '../shared/source-ref';
+import { OriginMark } from '../shared/origin-mark';
 import { hasCloseNotes, openQuestionLines } from '../data/close-notes';
 import { ChannelIcon } from '../shared/channel-icon';
 import { ProjectBadge } from '../shared/project-badge';
@@ -38,6 +39,7 @@ import { TranslatePipe, t, TranslatePluralPipe } from '../i18n/i18n';
   imports: [
     TranslatePluralPipe,
     TranslatePipe,
+    OriginMark,
     ProjectBadge,
     ChannelIcon,
     LucideCheck,

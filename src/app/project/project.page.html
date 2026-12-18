@@ -57,6 +57,13 @@
         <a
           class="tab"
           [routerLink]="['/progetti', p.id]"
+          [attr.aria-current]="tab() === 'panoramica' ? 'page' : null"
+          >{{ 'Panoramica' | t }}</a
+        >
+        <a
+          class="tab"
+          [routerLink]="['/progetti', p.id]"
+          [queryParams]="{ vista: 'board' }"
           [attr.aria-current]="tab() === 'board' ? 'page' : null"
           >{{ 'Board' | t }}</a
         >
@@ -104,6 +111,12 @@
           [showProject]="false"
           [totals]="totals()"
           (moved)="refresh()"
+        />
+      } @else if (tab() === 'panoramica') {
+        <app-project-overview
+          [projectId]="p.id"
+          [checkpoints]="detail()!.checkpoints"
+          [today]="today()"
         />
       } @else if (tab() === 'incroci') {
         <app-cross-table [projectId]="p.id" />

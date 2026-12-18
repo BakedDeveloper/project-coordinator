@@ -12,6 +12,7 @@ import { ProjectBadge } from '../shared/project-badge';
 import { RequestsList } from './requests-list';
 import { SectionsMap } from './sections-map';
 import { CrossTable } from './cross-table';
+import { ProjectOverview } from './project-overview';
 import {
   buildColumns,
   doneSince,
@@ -43,16 +44,24 @@ import { TranslatePipe, t } from '../i18n/i18n';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
 /** The tab of the project page, from the `vista` query parameter. */
-export type ProjectTab = 'board' | 'cronologia' | 'sezioni' | 'richieste' | 'incroci';
+export type ProjectTab =
+  'panoramica' | 'board' | 'cronologia' | 'sezioni' | 'richieste' | 'incroci';
 
 const APP_NAME = 'Coordinatore';
 
-const TABS: readonly ProjectTab[] = ['board', 'cronologia', 'sezioni', 'richieste', 'incroci'];
+const TABS: readonly ProjectTab[] = [
+  'panoramica',
+  'board',
+  'cronologia',
+  'sezioni',
+  'richieste',
+  'incroci',
+];
 
 const ALL: BoardFilter = { scope: 'all', projectId: null };
 
 /**
- * One project (docs/viste.md): its board, the Cronologia tab with the open tasks by date
+ * One project (docs/viste.md): the Panoramica first (issue #142), its board, the Cronologia tab with the open tasks by date
  * (former view G), and the Sezioni, Richieste and Incroci tabs with the progress of its sections
  * and requests (issue #88).
  */
@@ -69,6 +78,7 @@ const ALL: BoardFilter = { scope: 'all', projectId: null };
     RequestsList,
     SectionsMap,
     CrossTable,
+    ProjectOverview,
   ],
   templateUrl: './project.page.html',
   styleUrl: './project.page.css',
@@ -103,10 +113,10 @@ export class ProjectPage {
     this.route.queryParamMap.pipe(
       map((params): ProjectTab => {
         const tab = params.get('vista');
-        return TABS.includes(tab as ProjectTab) ? (tab as ProjectTab) : 'board';
+        return TABS.includes(tab as ProjectTab) ? (tab as ProjectTab) : 'panoramica';
       }),
     ),
-    { initialValue: 'board' as ProjectTab },
+    { initialValue: 'panoramica' as ProjectTab },
   );
 
   protected readonly columns = COLUMNS;

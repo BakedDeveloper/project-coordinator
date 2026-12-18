@@ -98,6 +98,8 @@ describe('calendarMatches (issue #134)', () => {
       requestId: 'r1',
       requestNumber: 13,
       requestPosition: 3,
+      requested: true,
+      kind: null,
     },
   });
   const checkpoint = item({ kind: 'checkpoint', taskId: null, projectId: 'p1' });

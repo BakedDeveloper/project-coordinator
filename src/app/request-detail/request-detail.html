@@ -139,8 +139,18 @@
               }
             </div>
             @if (tasks().length > 0) {
+              @if (ourTasks().length > 0) {
+                <h3 class="label origin-head">
+                  <app-origin-mark
+                    [requested]="true"
+                    [person]="l.summary.person"
+                    [long]="true"
+                    [date]="requestDay()"
+                  />
+                </h3>
+              }
               <ul class="tasks">
-                @for (task of tasks(); track task.id) {
+                @for (task of askedTasks(); track task.id) {
                   <li class="task" [class.task--done]="task.group === 'done'">
                     <app-group-icon class="task__icon" [group]="task.group" />
                     <app-source-ref
@@ -157,6 +167,31 @@
                   </li>
                 }
               </ul>
+              @if (ourTasks().length > 0) {
+                <h3 class="label origin-head origin-head--ours">
+                  <svg lucideDiamond class="origin-head__icon" aria-hidden="true"></svg>
+                  {{ 'Aggiunti da noi per questa richiesta' | t }}
+                </h3>
+                <ul class="tasks">
+                  @for (task of ourTasks(); track task.id) {
+                    <li class="task" [class.task--done]="task.group === 'done'">
+                      <app-group-icon class="task__icon" [group]="task.group" />
+                      <app-source-ref
+                        [source]="task.position === null ? null : l.summary.number"
+                        [position]="task.position"
+                        [last]="l.summary.lastPosition"
+                      />
+                      <button type="button" class="task__title" (click)="openTask(task, $event)">
+                        {{ task.title }}
+                      </button>
+                      <span class="kind">{{ kindLabel(task.kind ?? null) }}&ngsp;</span>
+                      <span class="state" [class]="'state state--' + task.group">{{
+                        groupLabels[task.group]
+                      }}</span>
+                    </li>
+                  }
+                </ul>
+              }
             } @else {
               <p class="muted">{{ 'Nessun task aperto o fatto.' | t }}</p>
             }
