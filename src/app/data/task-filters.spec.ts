@@ -73,6 +73,8 @@ describe('readSignals', () => {
       requestId: 'r1',
       requestPosition: 2,
       projectFocus: true,
+      requested: false,
+      kind: null,
     });
     expect(
       readSignals({
@@ -89,6 +91,8 @@ describe('readSignals', () => {
       requestId: null,
       requestPosition: null,
       projectFocus: false,
+      requested: false,
+      kind: null,
     });
     expect(
       readSignals({
@@ -110,5 +114,12 @@ describe('readSignals', () => {
         project_focus_today: null,
       }).changedByProjectAt,
     ).toBe(at);
+  });
+});
+
+describe('the requested / ours filter (issue #142)', () => {
+  it('is never stored: the database accepts only the known keys', () => {
+    expect(taskFiltersColumn({ origin: 'ours' })).toBeNull();
+    expect(taskFiltersColumn({ due: 'today', origin: 'requested' })).toEqual({ due: 'today' });
   });
 });

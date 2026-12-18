@@ -156,7 +156,12 @@
                     </button>
                     <span class="task__meta">
                       <app-status [status]="task.status" />
-                      @if (sourceShort(task.source); as source) {
+                      <app-origin-mark
+                        [requested]="task.requested"
+                        [person]="task.source.person"
+                        [kind]="task.kind"
+                      />
+                      @if (!task.requested && sourceShort(task.source); as source) {
                         <span>{{ source }}</span>
                       }
                       @if (d) {

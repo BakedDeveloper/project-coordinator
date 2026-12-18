@@ -15,6 +15,18 @@
       <span class="trigger__count">· {{ activeCount() }}</span>
     }
   </button>
+  <div class="segmented" role="group" [attr.aria-label]="'Chi ha chiesto il task' | t">
+    @for (o of origins; track o.key) {
+      <button
+        type="button"
+        [class]="'segmented__option origin-' + o.key"
+        [attr.aria-pressed]="(filters().origin ?? 'all') === o.key"
+        (click)="chooseOrigin(o.key)"
+      >
+        {{ o.label | t }}
+      </button>
+    }
+  </div>
   @if (activeCount() > 0) {
     <ul class="chips" [attr.aria-label]="'Filtri attivi' | t">
       @for (chip of chips(); track chip.key) {

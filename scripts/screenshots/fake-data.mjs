@@ -39,6 +39,18 @@ export const PROJECTS = [
   icon: null,
   client: null,
   focus_on: key === 'p1' ? day(0) : null,
+  // The texts of the Panoramica (issue #142); written for Alfa only.
+  about_call: key === 'p1' ? 'Un’app per gli acquisti: togliamo i passaggi a mano dalle firme.' : null,
+  about_simple:
+    key === 'p1'
+      ? 'L’azienda usa un’app per gestire gli acquisti. In alcuni momenti qualcuno deve firmare un documento.\nPrima lo si scaricava, firmava e ricaricava a mano: stiamo portando tutti a firmare da una cartellina online.'
+      : null,
+  about_tech: null,
+  call_line:
+    key === 'p1'
+      ? '«Le firme ora arrivano da sole a chi deve firmare. È tutto pronto in prova; manca solo chi dà gli accessi.»'
+      : null,
+  about_written_at: key === 'p1' ? nowIso : null,
   weekly_hours: null,
   start_date: null,
   description: null,
@@ -151,7 +163,9 @@ function task(o) {
     request_number: request ? request.number : null,
     estimated_hours: null,
     position,
-    kind: 'task',
+    // Asked for by someone (a request or a person), unless added by us (issue #142).
+    requested: !o.ours && !!(request || o.person),
+    kind: o.kind ?? null,
     trashed_at: null,
     github_issue_number: null,
     last_activity: nowIso,
@@ -238,7 +252,30 @@ export const TASKS = [
     channel: 'email',
     person: 'Giulia Rossi del Procurement',
   }),
-  task({ key: 'b2', title: 'Aggiornare Angular alla 22', project: 'p7' }),
+  // Our own work on Alfa (issue #142): not asked by anyone, one even inside R13.
+  task({
+    key: 'a9',
+    title: 'Aggiornare le librerie con falle note',
+    ours: true,
+    kind: 'security',
+  }),
+  task({
+    key: 'a10',
+    title: 'Portare in produzione le firme',
+    ours: true,
+    kind: 'release',
+    request: 'r13',
+    pos: 11,
+  }),
+  task({
+    key: 'a11',
+    title: 'Copia notturna dei documenti firmati',
+    status: 'done',
+    ours: true,
+    kind: 'infra',
+    doneDay: -3,
+  }),
+  task({ key: 'b2', title: 'Aggiornare Angular alla 22', project: 'p7', kind: 'release' }),
   task({ key: 'b3', title: 'Testi newsletter', status: 'in_progress', project: 'p5', due: day(1) }),
   task({ key: 'b4', title: 'Export viaggi', status: 'on_hold', project: 'p3' }),
 ];
@@ -499,6 +536,67 @@ export const BLOCKS = [
 
 export const PEOPLE = [{ id: id('marco'), name: 'Marco' }];
 
+/** Requested and ours by project, as `v_work_split` counts them (issue #142). */
+function workSplit() {
+  const groups = new Map();
+  for (const t of TASKS) {
+    const kind = t.requested ? null : (t.kind ?? 'other');
+    const key = `${t.project_id}|${t.requested}|${kind}`;
+    const row = groups.get(key) ?? {
+      project_id: t.project_id,
+      requested: t.requested,
+      kind,
+      total: 0,
+      done: 0,
+      ready: 0,
+      needs_answer: 0,
+      blocked: 0,
+      on_hold: 0,
+    };
+    row.total += 1;
+    if (t.status === 'done') row.done += 1;
+    else if (t.status === 'on_hold') row.on_hold += 1;
+    else row.ready += 1;
+    groups.set(key, row);
+  }
+  return [...groups.values()];
+}
+
+/** «Fatto negli ultimi 14 giorni» of Alfa: R13 with a text written before its tasks changed. */
+function overviewDone() {
+  return [
+    {
+      project_id: id('p1'),
+      request_id: id('r13'),
+      request_number: 13,
+      kind: null,
+      title: REQUESTS[0].title,
+      done_call: 'L’Excel su SharePoint torna automatico.',
+      done_simple:
+        'Finalizzando una richiesta si crea di nuovo da solo il suo Excel su SharePoint, e lo abbiamo controllato in produzione.',
+      done_tech: null,
+      written_at: `${day(-2)}T09:00:00Z`,
+      text_behind: true,
+      done_recently: 2,
+      last_done_at: `${day(-1)}T10:00:00Z`,
+    },
+    {
+      project_id: id('p1'),
+      request_id: null,
+      request_number: null,
+      kind: 'infra',
+      title: 'Copia notturna',
+      done_call: null,
+      done_simple: null,
+      done_tech: 'Job notturno che copia i firmati in una seconda libreria, con log degli errori.',
+      written_at: `${day(-3)}T18:00:00Z`,
+      text_behind: false,
+      done_recently: 1,
+      last_done_at: `${day(-3)}T10:00:00Z`,
+    },
+  ];
+}
+
 /** The rows of a table or view, as PostgREST would return them before filtering. */
 export function rows(name, theme, language = 'en') {
   switch (name) {
@@ -531,7 +629,13 @@ export function rows(name, theme, language = 'en') {
         feature_id: t.feature_id,
         progress_group: t.status === 'done' ? 'done' : 'ready',
         has_open_questions: !!t.close_open_questions,
+        requested: t.requested,
+        kind: t.kind,
       }));
+    case 'v_work_split':
+      return workSplit();
+    case 'v_overview_done':
+      return overviewDone();
     case 'v_project_updates':
       return UPDATES;
     case 'v_project_activity':

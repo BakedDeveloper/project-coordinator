@@ -191,6 +191,30 @@ describe('RequestDetailPopup (issue #110)', () => {
     ]);
   });
 
+  it('lists the tasks we added apart from what was asked (issue #142)', async () => {
+    const withOurs: RequestDetail = {
+      ...DETAIL,
+      tasks: DETAIL.tasks.map((t) =>
+        t.id === 'c' ? { ...t, requested: false, kind: 'release' } : { ...t, requested: true },
+      ),
+    };
+    const { element, fixture, settle } = await setup(EMPTY, withOurs);
+    await TestBed.inject(Router).navigate([], { queryParams: { richiesta: 'r1' } });
+    await settle();
+    element.querySelector<HTMLButtonElement>('#request-tab-tasks')!.click();
+    await fixture.whenStable();
+
+    const lists = [...element.querySelectorAll('.tasks')];
+    expect(lists).toHaveLength(2);
+    expect(text(element.querySelector('.origin-head'))).toBe('Chiesto da Alfredo il 30 nov');
+    expect(text(element.querySelector('.origin-head--ours'))).toBe(
+      'Aggiunti da noi per questa richiesta',
+    );
+    expect([...lists[1].querySelectorAll('.task')].map((li) => text(li))).toEqual([
+      'Offerta dei microacquisti Rilascio Si può fare',
+    ]);
+  });
+
   it('says when the request last changed and what stayed behind the tasks (issue #140)', async () => {
     // An account changed task 2 on 11/12; the question was asked and last touched on 30/11.
     const changed: RequestDetail = {

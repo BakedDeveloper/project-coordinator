@@ -8,9 +8,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { LucideX } from '@lucide/angular';
+import { LucideDiamond, LucideX } from '@lucide/angular';
 
-import { projectColor } from '../all-projects/all-projects.model';
+import { formatShortDate, projectColor } from '../all-projects/all-projects.model';
 import {
   ConversationService,
   QuestionsNotLinkedError,
@@ -29,6 +29,7 @@ import { StatusCounters } from '../shared/status-counters';
 import { ProjectBadge } from '../shared/project-badge';
 import { CHANNEL_LABELS } from '../shared/source-labels';
 import { SourceRef } from '../shared/source-ref';
+import { OriginMark, kindLabel } from '../shared/origin-mark';
 import { TaskDetailNav } from '../task-detail/task-detail-nav';
 import { RequestDetailNav } from './request-detail-nav';
 import { TranslatePipe, locale, t } from '../i18n/i18n';
@@ -63,6 +64,8 @@ const longDate = () =>
   imports: [
     TranslatePipe,
     LucideX,
+    LucideDiamond,
+    OriginMark,
     GroupIcon,
     StatusCounters,
     ProjectBadge,
@@ -131,6 +134,16 @@ export class RequestDetailPopup {
       (a, b) => (a.position ?? Infinity) - (b.position ?? Infinity),
     ),
   );
+
+  /** What the person asked for, and apart what we added to complete it (issue #142). */
+  protected readonly askedTasks = computed(() => this.tasks().filter((t) => t.requested !== false));
+  protected readonly ourTasks = computed(() => this.tasks().filter((t) => t.requested === false));
+  protected readonly kindLabel = kindLabel;
+  /** «30 nov», for «Chiesto da Marco il 30 nov». */
+  protected readonly requestDay = computed(() => {
+    const date = this.loaded()?.summary.date ?? null;
+    return date ? formatShortDate(date) : null;
+  });
 
   protected readonly people = computed(() => {
     const c = this.conv();

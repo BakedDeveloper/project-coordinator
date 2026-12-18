@@ -37,6 +37,8 @@ export interface TaskEdit {
   source?: RequestSource;
   /** The close notes (issue #68): the three columns are written together. */
   closeNotes?: CloseNotes;
+  /** Asked for by someone, or added by us (issue #142). */
+  requested?: boolean;
 }
 
 /** One field that undo and redo write back (issue #85). */
@@ -106,6 +108,7 @@ export class TaskService {
       close_request?: string | null;
       close_solution?: string | null;
       close_open_questions?: string | null;
+      requested?: boolean;
     } = {};
     if (edit.title !== undefined && !fromGithub) {
       const title = edit.title.trim();
@@ -131,6 +134,9 @@ export class TaskService {
     }
     if (edit.closeNotes !== undefined) {
       Object.assign(changes, closeNotesColumns(edit.closeNotes));
+    }
+    if (edit.requested !== undefined) {
+      changes.requested = edit.requested;
     }
     if (Object.keys(changes).length === 0) {
       return;

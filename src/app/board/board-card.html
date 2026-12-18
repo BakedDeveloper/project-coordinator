@@ -68,12 +68,18 @@
         >
       }
     }
+    <app-origin-mark
+      class="card__origin"
+      [requested]="task().requested"
+      [person]="task().source.person ?? request()?.person ?? null"
+      [kind]="task().kind"
+    />
     @if (busy()) {
       <span class="card__date">{{ 'Salvo…' | t }}</span>
     } @else if (date(); as d) {
       <span class="card__date" [class.card__date--overdue]="d.overdue">{{ d.text }}</span>
     }
-    @if (!request() && source(); as s) {
+    @if (!request() && !task().requested && source(); as s) {
       <span class="card__source">
         @if (task().source.channel; as channel) {
           <app-channel-icon [channel]="channel" />

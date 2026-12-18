@@ -426,6 +426,11 @@ export type Database = {
       }
       projects: {
         Row: {
+          about_call: string | null
+          about_simple: string | null
+          about_tech: string | null
+          about_written_at: string | null
+          call_line: string | null
           client: string | null
           closed_at: string | null
           color: string | null
@@ -448,6 +453,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          about_call?: string | null
+          about_simple?: string | null
+          about_tech?: string | null
+          about_written_at?: string | null
+          call_line?: string | null
           client?: string | null
           closed_at?: string | null
           color?: string | null
@@ -469,6 +479,11 @@ export type Database = {
           weekly_hours?: number | null
         }
         Update: {
+          about_call?: string | null
+          about_simple?: string | null
+          about_tech?: string | null
+          about_written_at?: string | null
+          call_line?: string | null
           client?: string | null
           closed_at?: string | null
           color?: string | null
@@ -566,6 +581,10 @@ export type Database = {
         Row: {
           channel: string | null
           created_at: string
+          done_call: string | null
+          done_simple: string | null
+          done_tech: string | null
+          done_written_at: string | null
           id: string
           last_changed_by: string
           note: string | null
@@ -582,6 +601,10 @@ export type Database = {
         Insert: {
           channel?: string | null
           created_at?: string
+          done_call?: string | null
+          done_simple?: string | null
+          done_tech?: string | null
+          done_written_at?: string | null
           id?: string
           last_changed_by?: string
           note?: string | null
@@ -597,6 +620,10 @@ export type Database = {
         Update: {
           channel?: string | null
           created_at?: string
+          done_call?: string | null
+          done_simple?: string | null
+          done_tech?: string | null
+          done_written_at?: string | null
           id?: string
           last_changed_by?: string
           note?: string | null
@@ -650,6 +677,7 @@ export type Database = {
           project_id: string
           request_id: string | null
           request_position: number | null
+          requested: boolean
           source_channel: string | null
           source_date: string | null
           source_note: string | null
@@ -684,6 +712,7 @@ export type Database = {
           project_id: string
           request_id?: string | null
           request_position?: number | null
+          requested?: boolean
           source_channel?: string | null
           source_date?: string | null
           source_note?: string | null
@@ -717,6 +746,7 @@ export type Database = {
           project_id?: string
           request_id?: string | null
           request_position?: number | null
+          requested?: boolean
           source_channel?: string | null
           source_date?: string | null
           source_note?: string | null
@@ -859,6 +889,7 @@ export type Database = {
           done_today_only: boolean
           grouping_all: Json | null
           language: string | null
+          overview_level: string | null
           task_filters: Json | null
           theme: string
           updated_at: string
@@ -871,6 +902,7 @@ export type Database = {
           done_today_only?: boolean
           grouping_all?: Json | null
           language?: string | null
+          overview_level?: string | null
           task_filters?: Json | null
           theme?: string
           updated_at?: string
@@ -882,6 +914,7 @@ export type Database = {
           done_today_only?: boolean
           grouping_all?: Json | null
           language?: string | null
+          overview_level?: string | null
           task_filters?: Json | null
           theme?: string
           updated_at?: string
@@ -991,6 +1024,64 @@ export type Database = {
           },
         ]
       }
+      work_notes: {
+        Row: {
+          created_at: string
+          done_call: string | null
+          done_simple: string | null
+          done_tech: string | null
+          id: string
+          kind: string
+          last_changed_by: string
+          project_id: string
+          title: string
+          updated_at: string
+          written_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          done_call?: string | null
+          done_simple?: string | null
+          done_tech?: string | null
+          id?: string
+          kind: string
+          last_changed_by?: string
+          project_id: string
+          title: string
+          updated_at?: string
+          written_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          done_call?: string | null
+          done_simple?: string | null
+          done_tech?: string | null
+          id?: string
+          kind?: string
+          last_changed_by?: string
+          project_id?: string
+          title?: string
+          updated_at?: string
+          written_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_notes_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_notes_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
+          },
+        ]
+      }
     }
     Views: {
       v_open_followups: {
@@ -1005,6 +1096,40 @@ export type Database = {
           reviewed_on: string | null
           waiting_id: string | null
           what: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
+          },
+        ]
+      }
+      v_overview_done: {
+        Row: {
+          done_call: string | null
+          done_recently: number | null
+          done_simple: string | null
+          done_tech: string | null
+          kind: string | null
+          last_done_at: string | null
+          last_task_change: string | null
+          project_id: string | null
+          request_id: string | null
+          request_number: number | null
+          text_behind: boolean | null
+          title: string | null
+          written_at: string | null
         }
         ComputedFields: never
         Relationships: [
@@ -1064,6 +1189,7 @@ export type Database = {
           request_id: string | null
           request_number: number | null
           request_position: number | null
+          requested: boolean | null
           source_channel: string | null
           source_date: string | null
           source_note: string | null
@@ -1238,10 +1364,12 @@ export type Database = {
           feature_id: string | null
           has_open_questions: boolean | null
           id: string | null
+          kind: string | null
           progress_group: string | null
           project_id: string | null
           request_id: string | null
           request_position: number | null
+          requested: boolean | null
           status: string | null
           title: string | null
         }
@@ -1322,6 +1450,7 @@ export type Database = {
           request_id: string | null
           request_number: number | null
           request_position: number | null
+          requested: boolean | null
           source_channel: string | null
           source_date: string | null
           source_note: string | null
@@ -1376,6 +1505,36 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_request_progress"
             referencedColumns: ["request_id", "project_id"]
+          },
+        ]
+      }
+      v_work_split: {
+        Row: {
+          blocked: number | null
+          done: number | null
+          kind: string | null
+          needs_answer: number | null
+          on_hold: number | null
+          project_id: string | null
+          ready: number | null
+          requested: boolean | null
+          total: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "v_project_progress"
+            referencedColumns: ["project_id"]
           },
         ]
       }

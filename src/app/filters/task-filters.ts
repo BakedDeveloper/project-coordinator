@@ -20,6 +20,7 @@ import {
   NO_FILTERS,
   TASK_SIGNALS,
   type DueFilter,
+  type OriginFilter,
   type TaskFilters,
   type TaskSignal,
 } from '../data/task-filters';
@@ -224,6 +225,17 @@ export class TaskFiltersBar {
 
   protected toggleProject(id: string): void {
     this.update('projects', toggled(this.filters().projects, id));
+  }
+
+  /** «Tutti · Chiesti · Nostri» (issue #142): always in view, next to «Filtri». */
+  protected readonly origins = [
+    { key: 'all', label: 'Tutti' },
+    { key: 'requested', label: 'Chiesti' },
+    { key: 'ours', label: 'Nostri' },
+  ] as const;
+
+  protected chooseOrigin(key: 'all' | OriginFilter): void {
+    this.update('origin', key === 'all' ? undefined : key);
   }
 
   protected chooseScope(scope: ProjectScope | undefined): void {

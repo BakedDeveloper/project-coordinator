@@ -38,7 +38,15 @@ export interface TaskFilters {
   noSource?: true;
   /** The tasks with at least one of these signals. */
   signals?: TaskSignal[];
+  /**
+   * Only the tasks someone asked for, or only ours (issue #142). Kept on this device:
+   * `user_preferences.task_filters` accepts only the keys above, and the column is not saved.
+   */
+  origin?: OriginFilter;
 }
+
+/** Requested by someone, or added by us (issue #142). */
+export type OriginFilter = 'requested' | 'ours';
 
 export const NO_FILTERS: TaskFilters = {};
 

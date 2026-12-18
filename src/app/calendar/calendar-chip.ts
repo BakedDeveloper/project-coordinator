@@ -5,6 +5,7 @@ import { LucideFlag, LucideHourglass } from '@lucide/angular';
 import { projectColor } from '../all-projects/all-projects.model';
 import type { CalendarItem } from '../data/calendar.service';
 import { SourceRef } from '../shared/source-ref';
+import { OriginMark } from '../shared/origin-mark';
 import { TaskDetailNav } from '../task-detail/task-detail-nav';
 import { TranslatePipe } from '../i18n/i18n';
 
@@ -15,7 +16,7 @@ import { TranslatePipe } from '../i18n/i18n';
  */
 @Component({
   selector: 'app-calendar-chip',
-  imports: [TranslatePipe, NgTemplateOutlet, LucideFlag, LucideHourglass, SourceRef],
+  imports: [TranslatePipe, NgTemplateOutlet, LucideFlag, LucideHourglass, SourceRef, OriginMark],
   template: `
     @let i = item();
     @if (i.taskId; as taskId) {
@@ -46,6 +47,14 @@ import { TranslatePipe } from '../i18n/i18n';
         <svg lucideHourglass class="icon" aria-hidden="true"></svg>
       }
       <span class="text">
+        @if (i.task; as task) {
+          <app-origin-mark
+            [requested]="task.requested"
+            [person]="task.source.person"
+            [kind]="task.kind"
+            [bare]="true"
+          />
+        }
         @if (wide() && i.kind === 'task' && i.task?.requestNumber) {
           <app-source-ref [source]="i.task!.requestNumber" [position]="i.task!.requestPosition" />
         }

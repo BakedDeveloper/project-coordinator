@@ -229,6 +229,35 @@ export class PreferencesService {
     return result.data?.done_today_only ?? false;
   }
 
+  /** The reading level of the Panoramica (issue #142); null when never chosen. */
+  async loadOverviewLevel(): Promise<OverviewLevel | null> {
+    let result;
+    try {
+      result = await this.supabase.from('user_preferences').select('overview_level').maybeSingle();
+    } catch {
+      throw new PreferencesUnavailableError();
+    }
+    if (result.error) {
+      throw new PreferencesUnavailableError();
+    }
+    const level = result.data?.overview_level;
+    return isOverviewLevel(level) ? level : null;
+  }
+
+  async saveOverviewLevel(level: OverviewLevel): Promise<void> {
+    let result;
+    try {
+      result = await this.supabase
+        .from('user_preferences')
+        .upsert({ overview_level: level }, { onConflict: 'user_id' });
+    } catch {
+      throw new PreferencesUnavailableError();
+    }
+    if (result.error) {
+      throw new PreferencesUnavailableError();
+    }
+  }
+
   /** The saved task filters (issue #69); none when never chosen. */
   async loadTaskFilters(): Promise<TaskFilters> {
     let result;
@@ -274,6 +303,15 @@ export class PreferencesService {
 }
 
 /** A grouping level of a board column (issue #67). `source`: channel + date + person. */
+/** The reading levels of the Panoramica (issue #142): for a call, simple, technical. */
+export type OverviewLevel = 'call' | 'simple' | 'tech';
+
+export const OVERVIEW_LEVELS: readonly OverviewLevel[] = ['call', 'simple', 'tech'];
+
+export function isOverviewLevel(value: unknown): value is OverviewLevel {
+  return OVERVIEW_LEVELS.includes(value as OverviewLevel);
+}
+
 export type GroupLevel = 'project' | 'channel' | 'source';
 
 export const GROUP_LEVELS: readonly GroupLevel[] = ['project', 'channel', 'source'];

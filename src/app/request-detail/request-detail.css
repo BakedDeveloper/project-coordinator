@@ -295,3 +295,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Asked by the person, then ours apart: dashed and purple (issue #142). */
+.origin-head {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.origin-head--ours,
+.kind {
+  color: var(--color-ours-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.origin-head--ours + .tasks {
+  border-style: dashed;
+}
+
+.origin-head__icon {
+  width: 0.85rem;
+}
+

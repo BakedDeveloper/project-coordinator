@@ -32,6 +32,7 @@ import {
 import type { RequestSummary } from '../data/requests.service';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { SourceRef } from '../shared/source-ref';
+import { OriginMark } from '../shared/origin-mark';
 import { ProjectBadge } from '../shared/project-badge';
 import { sourceSummary } from '../shared/source-labels';
 import { DescriptionView } from './description-view';
@@ -82,6 +83,7 @@ const COLUMN_LABELS = new Map(BOARD_COLUMNS.map((c) => [c.key, c.label]));
     MoveMenu,
     TaskHistory,
     SourceRef,
+    OriginMark,
     DescriptionView,
     LinkedTasks,
   ],
@@ -222,6 +224,12 @@ export class TaskDetailPopup {
     return d.createdAt === ''
       ? updated
       : `${updated} · ${t('creato il {date}', { date: this.shortDate(d.createdAt) })}`;
+  });
+
+  /** «30 nov», the day the request was made, for «Chiesto da Marco il 30 nov» (issue #142). */
+  protected readonly requestedOn = computed(() => {
+    const date = this.detail()?.source.date ?? this.requestSummary()?.date ?? null;
+    return date ? this.shortDate(date) : null;
   });
 
   /** When the next action and the description were last written, from the history. */
@@ -428,6 +436,18 @@ export class TaskDetailPopup {
               : { [field]: this.draft() };
     await this.write(
       () => this.tasks.update(d.id, edit, d.fromGithub),
+      'Non sono riuscito a salvare. Riprova.',
+    );
+  }
+
+  /** «Chiesto» becomes «Nostro» and back (issue #142): Simone corrects what an account wrote. */
+  protected toggleRequested(): void {
+    const d = this.detail();
+    if (d === null || this.busy()) {
+      return;
+    }
+    void this.write(
+      () => this.tasks.update(d.id, { requested: !d.requested }, d.fromGithub),
       'Non sono riuscito a salvare. Riprova.',
     );
   }

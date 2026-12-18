@@ -189,3 +189,18 @@ describe('sourcePeople', () => {
     expect(sourcePeople(TASKS)).toEqual(['Alfredo', 'Marta']);
   });
 });
+
+describe('matchesFilters, requested or ours (issue #142)', () => {
+  const asked = boardTask({ id: 'asked', requested: true });
+  const ours = boardTask({ id: 'ours', requested: false, kind: 'security' });
+
+  it('keeps only the tasks someone asked for, or only ours', () => {
+    const now = new Date(2026, 10, 25, 9, 0);
+    const pick = (filters: TaskFilters) =>
+      [asked, ours].filter((t) => matchesFilters(t, filters, now)).map((t) => t.id);
+
+    expect(pick({})).toEqual(['asked', 'ours']);
+    expect(pick({ origin: 'requested' })).toEqual(['asked']);
+    expect(pick({ origin: 'ours' })).toEqual(['ours']);
+  });
+});

@@ -28,6 +28,8 @@ const task = (t: Partial<TreeTask>): TreeTask => ({
   requestId: null,
   requestPosition: null,
   projectFocus: false,
+  requested: false,
+  kind: null,
   ...t,
 });
 

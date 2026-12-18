@@ -125,7 +125,7 @@ export class SectionsService {
       this.supabase
         .from('v_tasks')
         .select(
-          'id, title, feature_id, request_id, request_position, next_action, waiting_on, close_solution, close_open_questions, source_quote, completed_at',
+          'id, title, feature_id, request_id, request_position, next_action, waiting_on, close_solution, close_open_questions, source_quote, completed_at, requested, kind',
         )
         .eq('project_id', projectId)
         .then(
@@ -174,6 +174,8 @@ export class SectionsService {
           closeOpenQuestions: t.close_open_questions,
           sourceQuote: t.source_quote,
           completedAt: t.completed_at,
+          requested: t.requested ?? true,
+          kind: t.kind ?? null,
           featureId: t.feature_id,
           requestId: t.request_id,
           requestTitle: t.request_id ? (titles.get(t.request_id) ?? null) : null,

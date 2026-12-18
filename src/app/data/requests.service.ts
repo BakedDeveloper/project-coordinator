@@ -65,6 +65,9 @@ export interface RequestTask {
   /** ISO timestamp of its last change and who made it (issue #140); null when unknown. */
   updatedAt?: string | null;
   lastChangedBy?: string | null;
+  /** Asked for by someone, or added by us to complete the request (issue #142). */
+  requested?: boolean;
+  kind?: string | null;
 }
 
 /** What a request shows when opened: its source, word for word, and all its tasks. */
@@ -164,7 +167,7 @@ export class RequestsService {
       this.supabase
         .from('v_tasks')
         .select(
-          'id, title, feature_id, next_action, waiting_on, close_solution, close_open_questions, source_quote, completed_at, request_position, updated_at, last_changed_by',
+          'id, title, feature_id, next_action, waiting_on, close_solution, close_open_questions, source_quote, completed_at, request_position, updated_at, last_changed_by, requested, kind',
         )
         .eq('request_id', requestId)
         .then(
@@ -214,6 +217,8 @@ export class RequestsService {
             completedAt: t.completed_at,
             updatedAt: t.updated_at ?? null,
             lastChangedBy: t.last_changed_by ?? null,
+            requested: t.requested ?? true,
+            kind: t.kind ?? null,
           },
         ];
       }),

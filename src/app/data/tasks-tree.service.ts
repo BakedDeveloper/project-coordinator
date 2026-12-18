@@ -85,7 +85,7 @@ const ALL: TreeTaskStatus[] = [...OPEN, 'done', 'cancelled'];
 
 // Literal string: supabase-js derives the row type from it.
 const TASK_COLUMNS =
-  'id, title, status, project_id, project_scope, feature_id, effective_due_date, is_blocked, is_waiting, has_question_to_ask, source_channel, source_person, source_date, source_note, close_open_questions, last_changed_by, updated_at, request_id, request_position, request_number, project_focus_today';
+  'id, title, status, project_id, project_scope, feature_id, effective_due_date, is_blocked, is_waiting, has_question_to_ask, source_channel, source_person, source_date, source_note, close_open_questions, last_changed_by, updated_at, request_id, request_position, request_number, project_focus_today, requested, kind';
 
 /**
  * Reads the Tasks section (issue #72): the active projects, their sections, their requests and

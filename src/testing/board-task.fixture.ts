@@ -30,6 +30,8 @@ export function boardTask(overrides: Partial<BoardTask> = {}): BoardTask {
     requestId: null,
     requestPosition: null,
     projectFocus: false,
+    requested: false,
+    kind: null,
     completedAt: null,
     ...overrides,
   };
