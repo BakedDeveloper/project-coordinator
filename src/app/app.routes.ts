@@ -27,12 +27,12 @@ export const routes: Routes = [
         loadComponent: () => import('./work/work.page').then((m) => m.WorkPage),
       },
       {
-        // The priority list (former view F) until the Oggi view replaces it (#31).
-        path: 'priorita',
-        title: 'Priorità · Coordinatore',
-        loadComponent: () =>
-          import('./all-projects/all-projects.page').then((m) => m.AllProjectsPage),
+        // Suggestions and the plan of the day (issue #31). It replaces the priority list.
+        path: 'oggi',
+        title: 'Oggi · Coordinatore',
+        loadComponent: () => import('./today/today.page').then((m) => m.TodayPage),
       },
+      { path: 'priorita', redirectTo: 'oggi' },
       {
         // Every task as a tree, by section or by request (issue #72).
         path: 'task',

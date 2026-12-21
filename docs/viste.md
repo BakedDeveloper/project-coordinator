@@ -141,7 +141,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 
 ### Popup di dettaglio
 
-- **Si apre da tutta l'app** (issue #106): l'indirizzo della pagina più `?task=<id>`. Un clic su un task (card della board, titolo nella pagina Priorità, nella Cronologia, nelle schede Richieste, Sezioni e Incroci, nella scheda della richiesta e in «Collegati») aggiunge il parametro e il popup si apre sopra la pagina, che resta com'era. Chiudi, Esc o Indietro lo chiudono e il focus torna dov'era; ricaricando, o aprendo un link salvato, si riapre. **«Copia link»** copia l'indirizzo. Dopo ogni modifica fatta nel popup la pagina sotto si ricarica.
+- **Si apre da tutta l'app** (issue #106): l'indirizzo della pagina più `?task=<id>`. Un clic su un task (card della board, riga della pagina Oggi, nella Cronologia, nelle schede Richieste, Sezioni e Incroci, nella scheda della richiesta e in «Collegati») aggiunge il parametro e il popup si apre sopra la pagina, che resta com'era. Chiudi, Esc o Indietro lo chiudono e il focus torna dov'era; ricaricando, o aprendo un link salvato, si riapre. **«Copia link»** copia l'indirizzo. Dopo ogni modifica fatta nel popup la pagina sotto si ricarica.
 - **Orizzontale** (issue #138, tavola T2 variante A, scelta l'11/12/2026; prima due colonne, bozza B del 02/12/2026): largo circa 72rem e alto l'80% dello schermo, la pagina resta visibile intorno. A sinistra, e scorre, il contenuto: progetto e sezione, titolo, le azioni rapide (**Inizia**, **Fatto**, **Sposta in…**), la prossima azione in evidenza, la descrizione, le note di chiusura (solo sui task fatti), la frase della fonte e la **cronologia** (da `activity_log`: chi ha cambiato cosa e quando, Claude lavoro, Claude personale o tu). A destra, ferma: **Copia link**, **Elimina** e Chiudi; la **scheda della richiesta**; **«Collegati»**; le proprietà: stato, priorità con il suo perché («#2 · scade tra 2 giorni», dal livello di `v_priorities`), scadenza (rossa se passata, ambra se vicina), checkpoint, importanza, ore registrate sulle stimate, fonte, chi si aspetta. Al telefono è a tutto schermo, in una colonna sola: i bottoni, il contenuto, poi la colonna destra.
 - **Scheda della richiesta**: «Richiesta · task 9 di 10», il biglietto R13 con il titolo, canale · persona · data e «4 aperte con Marco e Laura»; poi tutti i task della richiesta in ordine, con l'icona del gruppo, «.n» e il titolo: questo evidenziato, i fatti barrati. Un clic apre quel task al posto di questo. «Apri la richiesta →» apre il popup della richiesta.
 - **«Collegati»**: «Bloccato da» (i task aperti da cui dipende) e «Blocca», con il biglietto R13.3 quando hanno una richiesta; un clic li apre. Le persone bloccate restano un nome.
@@ -219,7 +219,7 @@ Le board hanno sei colonne, sempre in quest'ordine (issue #39):
 - Scelto il 28/11/2026 dalle bozze (issue #66): a sinistra un **menu con etichette** (Board, Priorità), poi i **progetti** con il loro colore e un selettore Tutti / Lavoro / Personale; i progetti in pausa e chiusi stanno chiusi sotto. In fondo Cestino (con il numero dei task), Personalizza ed Esci.
 - "Riduci il menu" lo trasforma in una **barra di icone** con una piccola etichetta; nella barra restano solo i riquadri dei progetti attivi.
 - Sul telefono il menu si apre dal pulsante in alto, sopra la pagina; Esc o un clic fuori lo chiudono.
-- Le sezioni, in ordine: Lavoro (#134: Board, Elenco e Calendario in una pagina), Priorità. Oggi si aggiungerà con la #31. Gli indirizzi `/`, `/task` e `/calendario` funzionano ancora, fino al menu nuovo (passo 8 della #127).
+- Le sezioni, in ordine: Oggi (#31, al posto di Priorità), Lavoro (#134: Board, Elenco e Calendario in una pagina). Gli indirizzi `/`, `/task` e `/calendario` funzionano ancora, fino al menu nuovo (passo 8 della #127).
 - Con molti progetti l'elenco non si stringe: scorre tutto il menu, e Cestino, Personalizza ed Esci restano sotto, mai coperti.
 
 ### Personalizzazione
@@ -339,12 +339,14 @@ Prende il posto della Cronologia nei progetti con un piano (`projects.weekly_hou
 
 ## Oggi
 
-Per decidere cosa fare oggi in tutti i progetti e in che ordine. Prende il posto dell'elenco per priorità (ex vista F), che diventa la sua prima colonna.
+Per decidere cosa fare oggi in tutti i progetti e in che ordine (issue #31, board «Oggi» del canvas approvata il 03/12/2026). Prende il posto dell'elenco per priorità (ex vista F): `/priorita` porta a `/oggi`, prima voce del menu.
 
-- **Suggeriti** (a sinistra): i task di livello 1 e 2 di `v_priorities`, ordinati per `priority_rank`, raggruppati per livello con un'intestazione che dice il livello, la regola e quanti task contiene. Non mostra i task già nel piano di oggi.
-- **Piano di oggi** (a destra): i task scelti per oggi, nell'ordine deciso a mano, ognuno con il suo stato.
-- Si aggiunge, si toglie e si riordina trascinando, con un'alternativa da tastiera.
-- Il piano del giorno sta nel database (una tabella con task, data e posizione). L'ordine scelto a mano è una decisione per la giornata, non una priorità: l'unica regola di priorità resta `v_priorities`.
+- In alto la data, il focus di oggi e due bottoni con il numero: **Checkpoint** (giorni che mancano, task da chiudere prima; rosso entro 2 giorni, ambra entro 7) e **Da chiedere** (persone con domande da fare e attese). Si aprono in un riquadro che Esc chiude.
+- **Suggeriti** (a sinistra): i task di livello 1 e 2 di `v_priorities`, raggruppati per richiesta. Le richieste vengono nell'ordine del loro suggerito migliore, i task sempre nell'ordine della richiesta; quelli senza richiesta in fondo. Ogni task ha il suo numero (#1 = il primo per `priority_rank`) e il perché in parole (focus di oggi, scadenza, sblocca altri task, da chiedere a…). Un suggerito già nel piano resta, segnato «✓ Nel piano». Filtri Tutti / Lavoro / Personale e per progetto, solo sui suggeriti. La colonna si riduce a una striscia con i totali.
+- **Piano di oggi** (a destra): i task scelti, anche fuori dai filtri, raggruppati per richiesta; una richiesta sta dove sta il suo primo task. Ogni task con stato, «suggerito #n» o «aggiuntivo», e × per toglierlo.
+- **Intestazione della richiesta**: progetto, R13, titolo e gli anelli «5/7 da fare» (grigio), «4/6 da fare oggi 2+2» (blu i suggeriti, viola gli aggiuntivi) e, nel piano, «1/4 fatti oggi» (verde). Sotto, «Tutti i N task della richiesta» elenca ogni task per aggiungere anche gli altri.
+- Si riordinano le richieste del piano trascinandole o con Su e Giù (bottoni veri, per la tastiera).
+- Il piano sta in `day_plan` (migrazione `20261221095955_day_plan.sql`): giorno, task, posizione. L'app legge e scrive solo `v_day_plan_today`, così la data è quella di Roma e la mette il database. Un task fatto resta nel piano del giorno; un task non fatto non passa da solo al giorno dopo. L'ordine scelto a mano è una decisione per la giornata, non una priorità: l'unica regola di priorità resta `v_priorities`.
 
 ## Ordine di costruzione
 

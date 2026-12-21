@@ -28,6 +28,12 @@ const PROJECT_REF = 'cmyocabucpfzsvqyvspc';
  * element to drag (stopped halfway, over the next column); boards open every group first.
  */
 const SHOTS = [
+  // Suggestions and the plan of the day (issue #31).
+  ['today', '/oggi', 1600, 950],
+  ['today-laptop', '/oggi', 1280, 800],
+  ['today-phone', '/oggi', 390, 844],
+  ['today-all', '/oggi', 1600, 950, 'app-today-group .all__toggle'],
+  ['today-checkpoints', '/oggi', 1600, 950, '.tools .tool'],
   ['board-wide', '/', 1900, 950],
   ['board-laptop', '/', 1280, 800],
   ['board-phone', '/', 390, 844],
