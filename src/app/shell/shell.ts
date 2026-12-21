@@ -12,13 +12,13 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import {
   LucideDynamicIcon,
   LucideLayoutGrid,
-  LucideListOrdered,
   LucideLogOut,
   LucideMenu,
   LucidePalette,
   LucidePanelLeftClose,
   LucidePanelLeftOpen,
   LucideSquareKanban,
+  LucideSun,
   LucideTrash2,
 } from '@lucide/angular';
 
@@ -40,8 +40,8 @@ import { LanguageService } from '../i18n/language.service';
  * #134); their old addresses still work until the new menu (step 8 of #127).
  */
 const SECTIONS = [
+  { path: '/oggi', label: 'Oggi', icon: LucideSun },
   { path: '/lavoro', label: 'Lavoro', icon: LucideSquareKanban },
-  { path: '/priorita', label: 'Priorità', icon: LucideListOrdered },
 ] as const;
 
 /** A section is current at its address, whatever the mode or the filters in it. */

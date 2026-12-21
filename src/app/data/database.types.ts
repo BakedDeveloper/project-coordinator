@@ -266,6 +266,57 @@ export type Database = {
         }
         Relationships: []
       }
+      day_plan: {
+        Row: {
+          created_at: string
+          plan_date: string
+          position: number
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          plan_date?: string
+          position: number
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          plan_date?: string
+          position?: number
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_plan_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_plan_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "v_priorities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_plan_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "v_task_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_plan_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "v_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       features: {
         Row: {
           color: string | null
@@ -1084,6 +1135,54 @@ export type Database = {
       }
     }
     Views: {
+      v_day_plan_today: {
+        Row: {
+          created_at: string | null
+          position: number | null
+          task_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          position?: number | null
+          task_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          position?: number | null
+          task_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_plan_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_plan_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "v_priorities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_plan_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "v_task_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_plan_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "v_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       v_open_followups: {
         Row: {
           asked_on: string | null

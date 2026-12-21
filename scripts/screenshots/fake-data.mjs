@@ -281,11 +281,38 @@ export const TASKS = [
 ];
 
 let rank = 0;
+/** The suggestions of the Oggi page (issue #31): levels 1 and 2 of `v_priorities`. */
+const SUGGESTED = { a1: 1, a3: 1, a9: 2, b3: 1, b2: 2 };
 for (const t of TASKS) {
   if (t.status === 'todo' || t.status === 'in_progress') {
     rank += 1;
     t.priority_rank = rank;
+    t.priority_level = SUGGESTED[Object.keys(SUGGESTED).find((k) => id(k) === t.id)] ?? 3;
   }
+}
+
+/** Today's plan (issue #31): two suggested, one more of request 13 and a done one. */
+const DAY_PLAN = ['a3', 'a4', 'b3', 'a1', 'a5'].map((key, position) => ({
+  task_id: id(key),
+  position,
+  created_at: nowIso,
+}));
+
+/** Open checkpoints: one tomorrow, one in five days, one far. */
+const CHECKPOINTS = [
+  ['c1', 'Prova in Test con il cliente', 1, 'p1'],
+  ['c2', 'Fine migrazione', 5, 'p2'],
+  ['c3', 'Prima versione online', 18, 'p5'],
+].map(([key, name, n, projectKey]) => ({
+  id: id(key),
+  name,
+  due_date: day(n),
+  project_id: id(projectKey),
+  completed_at: null,
+}));
+// Three open tasks to close before the checkpoint of tomorrow.
+for (const key of ['a1', 'a3', 'a4']) {
+  TASKS.find((t) => t.id === id(key)).checkpoint_id = id('c1');
 }
 
 /** The updates of the projects by the accounts (issue #115): recent for Alfa, older for Beta. */
@@ -606,6 +633,10 @@ export function rows(name, theme, language = 'en') {
       return TASKS.filter((t) => t.status === 'todo' || t.status === 'in_progress');
     case 'v_tasks':
       return TASKS;
+    case 'v_day_plan_today':
+      return DAY_PLAN;
+    case 'checkpoints':
+      return CHECKPOINTS;
     case 'tasks':
       // With the request embedded, as `requests(number)` reads it.
       return TASKS.map((t) => ({

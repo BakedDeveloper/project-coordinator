@@ -31,7 +31,7 @@ async function setup() {
     providers: [
       provideRouter([
         { path: '', component: Blank },
-        { path: 'priorita', component: Blank },
+        { path: 'oggi', component: Blank },
         { path: 'cestino', component: Blank },
         { path: 'personalizzazione', component: Blank },
       ]),
@@ -70,8 +70,8 @@ describe('Shell', () => {
         a.getAttribute('href'),
       ]),
     ).toEqual([
+      ['Oggi', '/oggi'],
       ['Lavoro', '/lavoro'],
-      ['Priorità', '/priorita'],
       ['Cestino', '/cestino'],
       ['Personalizza', '/personalizzazione'],
     ]);
@@ -95,11 +95,11 @@ describe('Shell', () => {
 
   it('marks the current section with aria-current', async () => {
     const { fixture, element } = await setup();
-    await TestBed.inject(Router).navigateByUrl('/priorita');
+    await TestBed.inject(Router).navigateByUrl('/oggi');
     await fixture.whenStable();
 
     const current = element.querySelectorAll('a[aria-current="page"]');
-    expect(Array.from(current).map((a) => a.textContent?.trim())).toEqual(['Priorità']);
+    expect(Array.from(current).map((a) => a.textContent?.trim())).toEqual(['Oggi']);
   });
 
   it('"Esci" signs out and goes to the login', async () => {
@@ -157,7 +157,7 @@ describe('Shell', () => {
     menu.click();
     await fixture.whenStable();
 
-    await TestBed.inject(Router).navigateByUrl('/priorita');
+    await TestBed.inject(Router).navigateByUrl('/oggi');
     await fixture.whenStable();
 
     expect(menu.getAttribute('aria-expanded')).toBe('false');

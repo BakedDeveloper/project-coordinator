@@ -1,0 +1,241 @@
+@let g = group();
+@let c = g.counts;
+<section class="group" [class.group--loose]="!g.request" [attr.aria-label]="title()">
+  <div class="head">
+    <div class="head__line">
+      <button
+        type="button"
+        class="head__toggle"
+        [attr.aria-expanded]="!closed()"
+        [attr.aria-label]="(closed() ? 'Apri {title}' : 'Chiudi {title}') | t: { title: title() }"
+        (click)="toggleClosed.emit()"
+      >
+        <span aria-hidden="true">{{ closed() ? '▸' : '▾' }}</span>
+      </button>
+      @if (g.project; as p) {
+        <app-project-badge [projectId]="p.id" [name]="p.name" [color]="color(p.id, p.color)" />
+      }
+      @if (g.request; as r) {
+        <button type="button" class="head__title" (click)="openRequest($event)">
+          <app-source-ref [source]="r.number" /><span [textContent]="r.title"></span>
+        </button>
+      } @else {
+        <span class="head__title head__title--loose">{{ 'Senza richiesta' | t }}</span>
+      }
+      @if (mode() === 'plan') {
+        <span class="head__move">
+          <button
+            type="button"
+            class="icon"
+            [disabled]="busy() || index() === 0"
+            [attr.aria-label]="'Sposta su {title}' | t: { title: title() }"
+            (click)="move.emit(-1)"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            class="icon"
+            [disabled]="busy() || index() >= count() - 1"
+            [attr.aria-label]="'Sposta giù {title}' | t: { title: title() }"
+            (click)="move.emit(1)"
+          >
+            ↓
+          </button>
+          <span class="icon icon--drag" cdkDragHandle aria-hidden="true">⠿</span>
+        </span>
+      }
+    </div>
+    <div class="rings">
+      @if (g.request) {
+        <app-today-ring
+          kind="left"
+          [a]="c.open"
+          [total]="c.total"
+          [label]="'da fare' | t"
+          [spoken]="spokenLeft()"
+        />
+        @if (c.pickable > 0) {
+          <app-today-ring
+            kind="plan"
+            [a]="c.suggestedToday"
+            [b]="c.additionalToday"
+            [total]="c.pickable"
+            [label]="'da fare oggi' | t"
+            [spoken]="spokenPlan()"
+            [split]="true"
+          />
+        }
+      }
+      @if (mode() === 'plan') {
+        <app-today-ring
+          class="rings__done"
+          kind="done"
+          [a]="c.doneToday"
+          [total]="c.planned"
+          [label]="'fatti oggi' | t"
+          [spoken]="spokenDone()"
+        />
+      }
+    </div>
+  </div>
+
+  @if (!closed()) {
+    @if (mode() === 'suggestions' && g.request) {
+      <button
+        type="button"
+        class="pick pick--all"
+        [attr.aria-pressed]="allIn()"
+        [disabled]="busy()"
+        (click)="addSuggested()"
+      >
+        {{ allLabel() }}
+      </button>
+    }
+    <ul class="rows">
+      @for (row of g.rows; track row.task.id) {
+        <li class="row" [class.row--on]="mode() === 'suggestions' && row.planned">
+          @if (mode() === 'suggestions') {
+            <span class="row__rank">#{{ row.suggestion?.rank }}</span>
+          } @else {
+            <app-status class="row__state" [status]="row.task.status" [showName]="false" />
+          }
+          <span class="row__main">
+            <button
+              type="button"
+              class="row__title"
+              [class.row__title--done]="row.task.status === 'done'"
+              (click)="openTask(row.task.id, $event)"
+            >
+              @if (!g.request) {
+                <app-project-badge
+                  [projectId]="row.task.projectId"
+                  [name]="row.task.projectName"
+                  [color]="color(row.task.projectId, row.task.projectColor)"
+                />
+              }
+              <app-source-ref
+                [source]="row.task.requestNumber"
+                [position]="row.task.requestPosition"
+              /><span [textContent]="row.task.title"></span>
+            </button>
+            @if (mode() === 'suggestions') {
+              <span class="row__why">{{ reason(row) }}</span>
+            } @else if (row.suggestion) {
+              <span class="row__origin">{{
+                'suggerito #{n}' | t: { n: row.suggestion.rank }
+              }}</span>
+            } @else {
+              <span class="row__origin row__origin--extra">{{ 'aggiuntivo' | t }}</span>
+            }
+          </span>
+          @if (mode() === 'suggestions') {
+            <button
+              type="button"
+              class="pick"
+              [attr.aria-pressed]="row.planned"
+              [attr.aria-label]="
+                (row.planned ? 'Togli dal piano {title}' : 'Aggiungi al piano {title}')
+                  | t: { title: row.task.title }
+              "
+              [disabled]="busy()"
+              (click)="toggle(row)"
+            >
+              {{ (row.planned ? '✓ Nel piano' : '+ Aggiungi') | t }}
+            </button>
+          } @else {
+            <app-status class="row__word" [status]="row.task.status" />
+            <button
+              type="button"
+              class="icon"
+              [attr.aria-label]="'Togli dal piano {title}' | t: { title: row.task.title }"
+              [disabled]="busy()"
+              (click)="remove.emit([row.task.id])"
+            >
+              ×
+            </button>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (g.request && g.all.length > 0) {
+      <div class="all">
+        <button
+          type="button"
+          class="all__toggle"
+          [attr.aria-expanded]="allOpen()"
+          (click)="allOpen.set(!allOpen())"
+        >
+          <span aria-hidden="true">{{ allOpen() ? '▾' : '▸' }}</span>
+          {{
+            g.all.length | tp: 'L’unico task della richiesta' : 'Tutti i {n} task della richiesta'
+          }}
+        </button>
+        <span class="all__counts">
+          @if (suggestedRows().length > 0) {
+            <span class="all__sugg">{{
+              '{n}/{total} suggeriti'
+                | t: { n: planned(suggestedRows()), total: suggestedRows().length }
+            }}</span>
+          }
+          @if (extraRows().length > 0) {
+            <span class="all__extra">{{
+              '{n}/{total} aggiuntivi' | t: { n: planned(extraRows()), total: extraRows().length }
+            }}</span>
+          }
+        </span>
+        @if (allOpen()) {
+          <ul class="rows rows--all">
+            @for (row of g.all; track row.task.id) {
+              <li class="row" [class.row--on]="row.planned">
+                <span class="row__main">
+                  <button
+                    type="button"
+                    class="row__title"
+                    [class.row__title--done]="row.task.status === 'done'"
+                    (click)="openTask(row.task.id, $event)"
+                  >
+                    <app-source-ref
+                      [source]="row.task.requestNumber"
+                      [position]="row.task.requestPosition"
+                    /><span [textContent]="row.task.title"></span>
+                  </button>
+                  <span class="row__marks">
+                    @if (row.suggestion) {
+                      <span class="row__origin">{{
+                        '☆ suggerito #{n}' | t: { n: row.suggestion.rank }
+                      }}</span>
+                    }
+                    @if (row.planned) {
+                      <span class="row__today">{{ '✓ per oggi' | t }}</span>
+                    }
+                  </span>
+                </span>
+                <app-status class="row__word" [status]="row.task.status" />
+                <button
+                  type="button"
+                  class="icon"
+                  [attr.aria-pressed]="row.planned"
+                  [attr.aria-label]="
+                    (row.planned ? 'Togli dal piano {title}' : 'Aggiungi al piano {title}')
+                      | t: { title: row.task.title }
+                  "
+                  [disabled]="busy() || (row.task.status === 'done' && !row.planned)"
+                  (click)="toggle(row)"
+                >
+                  {{ row.planned ? '✓' : '+' }}
+                </button>
+              </li>
+            }
+          </ul>
+          @if (rest().length > 1) {
+            <button type="button" class="pick" [disabled]="busy()" (click)="add.emit(rest())">
+              {{ '+ Tutti gli altri aperti come aggiuntivi · {n}' | t: { n: rest().length } }}
+            </button>
+          }
+        }
+      </div>
+    }
+  }
+</section>

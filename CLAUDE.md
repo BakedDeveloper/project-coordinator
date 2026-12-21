@@ -82,6 +82,6 @@ docs/                architettura e specifica delle viste
 ## Accesso (fatto il 23/11/2026)
 
 - In Supabase la registrazione pubblica è disattivata e c'è un solo utente, quello di Simone.
-- Migrazione `20261123132056_owner_policies.sql`: le policy RLS aprono lettura e scrittura solo a quell'utente (funzione `public.is_coordinator_owner()`); il registro `activity_log` è in sola lettura; si possono cancellare solo righe di `blocks`, `waiting_items`, `time_entries` e `inbox_items`. Ogni altro utente, autenticato o anonimo, non vede niente.
+- Migrazione `20261123132056_owner_policies.sql`: le policy RLS aprono lettura e scrittura solo a quell'utente (funzione `public.is_coordinator_owner()`); il registro `activity_log` è in sola lettura; si possono cancellare solo righe di `blocks`, `waiting_items`, `time_entries`, `inbox_items` e, dalla migrazione `20261221095955_day_plan.sql`, `day_plan` (togliere un task dal piano di oggi). Ogni altro utente, autenticato o anonimo, non vede niente.
 - Se l'utente di Simone viene ricreato, l'identificativo cambia: serve una nuova migrazione con quello nuovo.
 - La protezione dalle password compromesse di Supabase non è disponibile sul piano Free: password lunga e unica, nel gestore di password.

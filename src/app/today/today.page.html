@@ -1,0 +1,258 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title">{{ 'Oggi' | t }}</h1>
+    <p class="date">
+      <span class="date__day">{{ dateLine() }}</span>
+      @if (data().focus.length > 0) {
+        · {{ 'focus su {projects}' | t: { projects: data().focus.join(', ') } }}
+      }
+    </p>
+  </div>
+  <div class="tools">
+    <button
+      type="button"
+      class="tool"
+      [attr.aria-expanded]="popup() === 'checkpoints'"
+      aria-controls="today-popup"
+      (click)="togglePopup('checkpoints')"
+    >
+      {{ 'Checkpoint' | t }} <strong>{{ checkpoints().length }}</strong>
+    </button>
+    <button
+      type="button"
+      class="tool"
+      [attr.aria-expanded]="popup() === 'ask'"
+      aria-controls="today-popup"
+      (click)="togglePopup('ask')"
+    >
+      {{ 'Da chiedere' | t }} <strong>{{ toAskCount() }}</strong>
+    </button>
+  </div>
+</div>
+
+@if (popup(); as which) {
+  <div
+    id="today-popup"
+    class="popup"
+    role="region"
+    [attr.aria-label]="(which === 'checkpoints' ? 'Checkpoint' : 'Da chiedere') | t"
+  >
+    <div class="popup__head">
+      <h2>{{ (which === 'checkpoints' ? 'Checkpoint' : 'Da chiedere oggi') | t }}</h2>
+      <button
+        type="button"
+        class="popup__close"
+        [attr.aria-label]="'Chiudi' | t"
+        (click)="popup.set(null)"
+      >
+        ×
+      </button>
+    </div>
+    <ul class="popup__list">
+      @if (which === 'checkpoints') {
+        @for (c of checkpoints(); track c.id) {
+          <li class="cp" [attr.data-tone]="c.tone">
+            <span class="cp__days"
+              ><strong>{{ c.days }}</strong> {{ c.days | tp: 'giorno' : 'giorni' }}</span
+            >
+            <span>
+              <app-project-badge
+                [projectId]="c.projectId"
+                [name]="c.projectName"
+                [color]="c.color"
+              />
+              <span [textContent]="c.name"></span>
+              <span class="cp__meta"
+                >{{ c.date }}
+                @if (c.openTasks > 0) {
+                  ·
+                  {{ c.openTasks | tp: '1 task da chiudere prima' : '{n} task da chiudere prima' }}
+                }
+              </span>
+            </span>
+          </li>
+        } @empty {
+          <li>{{ 'Nessun checkpoint aperto.' | t }}</li>
+        }
+      } @else {
+        @for (p of data().toAsk; track p.personId) {
+          <li class="person">
+            <span class="person__initial" aria-hidden="true">{{ p.name.charAt(0) }}</span>
+            <span>
+              <strong [textContent]="p.name"></strong>
+              <span class="cp__meta"
+                >{{ p.toAsk | tp: '1 da chiedere' : '{n} da chiedere' }}
+                @if (p.waiting > 0) {
+                  · {{ p.waiting | tp: '1 in attesa' : '{n} in attesa' }}
+                }
+                · {{ p.projects.join(', ') }}</span
+              >
+            </span>
+          </li>
+        } @empty {
+          <li>{{ 'Niente da chiedere.' | t }}</li>
+        }
+      }
+    </ul>
+  </div>
+}
+
+@switch (state()) {
+  @case ('loading') {
+    <p class="message" role="status">{{ 'Carico il piano di oggi…' | t }}</p>
+  }
+  @case ('error') {
+    <div class="message message--error" role="alert">
+      <p>{{ 'Non riesco a caricare il piano di oggi.' | t }}</p>
+      <button type="button" class="tool" (click)="load()">{{ 'Riprova' | t }}</button>
+    </div>
+  }
+  @default {
+    @if (saveFailed()) {
+      <p class="message message--error" role="alert">
+        {{ 'Non riesco a salvare il piano. Riprova tra poco.' | t }}
+      </p>
+    }
+    <div class="columns" [class.columns--narrow]="suggestionsHidden()">
+      @if (suggestionsHidden()) {
+        <button
+          type="button"
+          class="strip"
+          [attr.aria-label]="'Mostra i suggeriti' | t"
+          aria-expanded="false"
+          (click)="suggestionsHidden.set(false)"
+        >
+          <span aria-hidden="true">›</span>
+          <strong>{{ totals().total }}</strong>
+          <span>{{ 'oggi' | t }}</span>
+          <span class="strip__a">{{ totals().suggested }}</span>
+          <span class="strip__b">+{{ totals().additional }}</span>
+        </button>
+      } @else {
+        <section class="column" aria-labelledby="sugg-title">
+          <div class="column__head">
+            <h2 id="sugg-title">{{ 'Suggeriti · dalle priorità' | t }}</h2>
+            @if (suggestions().length > 0) {
+              <button type="button" class="link" (click)="toggleAll(suggestions(), 's')">
+                {{ allLabel(suggestions(), 's') }}
+              </button>
+            }
+            <button
+              type="button"
+              class="link"
+              aria-expanded="true"
+              (click)="suggestionsHidden.set(true)"
+            >
+              ‹ {{ 'Riduci' | t }}
+            </button>
+          </div>
+          <p class="column__sum">
+            {{
+              '{total} da fare oggi = {a} dei {n} suggeriti + {b} aggiuntivi'
+                | t
+                  : {
+                      total: totals().total,
+                      a: totals().suggested,
+                      n: suggestedCount(),
+                      b: totals().additional,
+                    }
+            }}
+          </p>
+          <div class="filters">
+            <div class="scopes" role="group" [attr.aria-label]="'Ambito dei progetti' | t">
+              @for (s of scopes; track s.value) {
+                <button
+                  type="button"
+                  class="scope"
+                  [attr.aria-pressed]="scope() === s.value"
+                  (click)="chooseScope(s.value)"
+                >
+                  {{ s.label | t }}
+                </button>
+              }
+            </div>
+            <div class="chips" role="group" [attr.aria-label]="'Solo un progetto' | t">
+              @for (p of projects(); track p.id) {
+                <button
+                  type="button"
+                  class="chip"
+                  [attr.aria-pressed]="projectId() === p.id"
+                  (click)="chooseProject(p.id)"
+                >
+                  <span class="chip__dot" [style.background]="p.color"></span>{{ p.name }}
+                </button>
+              }
+            </div>
+          </div>
+          <div class="groups">
+            @for (g of suggestions(); track g.key) {
+              <app-today-group
+                [group]="g"
+                mode="suggestions"
+                [today]="today()"
+                [closed]="isClosed(g, 's')"
+                [busy]="busy()"
+                (toggleClosed)="toggleGroup(g, 's')"
+                (add)="add($event)"
+                (remove)="remove($event)"
+              />
+            } @empty {
+              <p class="message">{{ 'Nessun suggerito con questi filtri.' | t }}</p>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="column" aria-labelledby="plan-title">
+        <div class="column__head">
+          <h2 id="plan-title">{{ 'Piano di oggi' | t }}</h2>
+          @if (plan().length > 0) {
+            <button type="button" class="link" (click)="toggleAll(plan(), 'p')">
+              {{ allLabel(plan(), 'p') }}
+            </button>
+          }
+        </div>
+        <p class="column__sum">
+          {{
+            '{total} da fare oggi = {a} suggeriti + {b} aggiuntivi'
+              | t: { total: totals().total, a: totals().suggested, b: totals().additional }
+          }}
+          · {{ totals().done | tp: '1 fatto' : '{n} fatti' }}
+        </p>
+        <div
+          class="groups"
+          cdkDropList
+          [cdkDropListDisabled]="busy()"
+          (cdkDropListDropped)="dropped($event)"
+        >
+          @for (g of plan(); track g.key; let i = $index) {
+            <app-today-group
+              cdkDrag
+              [group]="g"
+              mode="plan"
+              [today]="today()"
+              [closed]="isClosed(g, 'p')"
+              [index]="i"
+              [count]="plan().length"
+              [busy]="busy()"
+              (toggleClosed)="toggleGroup(g, 'p')"
+              (add)="add($event)"
+              (remove)="remove($event)"
+              (move)="move(i, $event)"
+            />
+          } @empty {
+            <p class="message">
+              {{ 'Niente nel piano: aggiungi dai suggeriti un task o una richiesta.' | t }}
+            </p>
+          }
+        </div>
+        <p class="note">
+          {{
+            'Il piano mostra sempre tutto ciò che hai scelto, anche fuori dai filtri. L’ordine qui è una scelta della giornata, non cambia le priorità.'
+              | t
+          }}
+        </p>
+      </section>
+    </div>
+  }
+}
